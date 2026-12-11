@@ -1,0 +1,13 @@
+{
+  "name": "Bitcomp",
+  "short_name": "Bitcomp",
+  "description": "GPUs paid in BCU for AI work they can prove.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06120F",
+  "theme_color": "#06120F",
+  "icons": [
+    { "src": "/bitcomp-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/bitcomp-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

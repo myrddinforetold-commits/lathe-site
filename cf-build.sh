@@ -2,5 +2,5 @@
 # Cloudflare Pages build: publish only the site's own files (not the Vercel or Cloudflare config) into dist/.
 set -e
 rm -rf dist && mkdir -p dist
-cp *.html *.txt *.xml *.ico *.svg *.png *.jpg _headers dist/
+cp *.html *.txt *.xml *.ico *.svg *.png *.jpg *.webmanifest _headers dist/
 cp -r m h b dist/

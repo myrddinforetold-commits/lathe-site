@@ -1,2 +1,3 @@
 dist
 src/bitcomp/node_modules
+.wrangler
