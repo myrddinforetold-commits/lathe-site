@@ -209,7 +209,7 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
       <div class="specs">
         <div><span class="fig" id="sMem">--</span><p>GPU memory</p></div>
         <div><span class="fig" id="sTf">--</span><p>TFLOPS measured in your browser</p></div>
-        <div><span class="fig" id="sCount">1</span><p>GPUs committed</p></div>
+        <div><span class="fig" id="sCount">1</span><p id="sCountLabel">Cards of this model</p></div>
       </div>
       <ul class="can" id="canList"></ul>
     </div>
@@ -500,7 +500,8 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
     $("tierTag").textContent = c.tag; $("vTitle").textContent = c.title; $("vText").textContent = c.text;
     $("sMem").textContent = state.card && state.card.vram ? state.card.vram + " GB" : "--";
     $("sTf").textContent = state.tflops ? fmt(state.tflops, 1) : "--";
-    $("sCount").textContent = $("count").value || "1";
+    $("sCount").textContent = c.form ? ($("count").value || "1") : "--";
+    $("sCountLabel").textContent = "Cards of this model";
     var list = $("canList"); list.innerHTML = "";
     c.can.forEach(function (x) { var li = document.createElement("li"); li.textContent = x; list.appendChild(li); });
     $("provForm").hidden = !c.form;
@@ -537,6 +538,7 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
       .then(function (res) {
         if (res.ok) {
           msg.className = "msg ok";
+          $("sCountLabel").textContent = state.tier === "waitlist" ? "Cards on the waitlist" : "GPUs committed";
           msg.textContent = state.tier === "waitlist" ? "You're on the waitlist. We'll email you when your card can take work." : "Committed. " + count + (count === 1 ? " GPU is" : " GPUs are") + " on the record, and we'll email you before the provider network opens.";
           regBtn.textContent = "Committed";
         } else { msg.className = "msg err"; msg.textContent = (res.j && res.j.error) || "That didn't go through. Try again in a minute."; regBtn.disabled = false; }
