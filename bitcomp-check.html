@@ -347,23 +347,23 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
   fetch("/api/gpu-stats").then(function (r) { return r.ok ? r.json() : null; }).then(showCommitted).catch(function () {});
 
   /* ---- background: a field of cells that the scan sweeps across ---- */
-  var cv = $("grid"), ctx = cv.getContext("2d"), cells = [], cols = 0, rows = 0, size = 16, sweep = -1, raf = 0;
+  var cv = $("grid"), ctx = cv.getContext("2d"), cells = [], gridCols = 0, gridRows = 0, size = 16, sweep = -1, raf = 0;
   function layout() {
     var r = Math.min(devicePixelRatio || 1, 2); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0);
-    cols = Math.ceil(cv.clientWidth / size); rows = Math.ceil(cv.clientHeight / size); cells = [];
-    for (var i = 0; i < cols * rows; i++) cells.push(0.06 + Math.random() * 0.3);
+    gridCols = Math.ceil(cv.clientWidth / size); gridRows = Math.ceil(cv.clientHeight / size); cells = [];
+    for (var i = 0; i < gridCols * gridRows; i++) cells.push(0.06 + Math.random() * 0.3);
   }
   function draw(t) {
     ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
-    for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
-      var i = y * cols + x, a = cells[i];
+    for (var y = 0; y < gridRows; y++) for (var x = 0; x < gridCols; x++) {
+      var i = y * gridCols + x, a = cells[i];
       if (!reduce) { a += Math.sin(t / 900 + i * 1.7) * 0.04; }
       var hot = 0;
       if (sweep >= 0) { var d = x - sweep; if (d < 0 && d > -10) hot = (10 + d) / 10; }
       ctx.fillStyle = hot > 0 ? "rgba(240,194,90," + (0.15 + hot * 0.6) + ")" : "rgba(64,120,102," + Math.max(0.08, a) + ")";
       ctx.fillRect(x * size + 3, y * size + 3, size - 6, size - 6);
     }
-    if (sweep >= 0) { sweep += 0.55; if (sweep > cols + 10) sweep = 0; }
+    if (sweep >= 0) { sweep += 0.55; if (sweep > gridCols + 10) sweep = 0; }
     raf = requestAnimationFrame(draw);
   }
   layout(); addEventListener("resize", layout);
@@ -397,100 +397,117 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
       "for(var k=0u;k<T;k++){acc+=As[l.y*T+k]*Bs[k*T+l.x];}workgroupBarrier();}C[row*N+col]=acc;}";
   }
 
-  // Times an N x N matrix multiply on the GPU; returns milliseconds per multiply (best of `rounds`).
-  async function timeMatmul(device, N, budgetMs, rounds, onProgress, p0, p1) {
-    var bytes = N * N * 4, U = GPUBufferUsage;
-    var mk = function (u) { return device.createBuffer({ size: bytes, usage: u }); };
-    var A = mk(U.STORAGE | U.COPY_DST), B = mk(U.STORAGE | U.COPY_DST), C = mk(U.STORAGE);
-    var data = new Float32Array(N * N); for (var i = 0; i < data.length; i++) data[i] = (i % 13) * 0.01;
-    device.queue.writeBuffer(A, 0, data); device.queue.writeBuffer(B, 0, data);
-    var pipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: wgsl(N) }), entryPoint: "main" } });
-    var bind = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: A } }, { binding: 1, resource: { buffer: B } }, { binding: 2, resource: { buffer: C } }] });
-    async function run(reps) {
-      var enc = device.createCommandEncoder();
-      for (var r = 0; r < reps; r++) { var p = enc.beginComputePass(); p.setPipeline(pipe); p.setBindGroup(0, bind); p.dispatchWorkgroups(N / 16, N / 16); p.end(); }
-      var t0 = performance.now(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone();
-      return performance.now() - t0;
-    }
-    var first = await run(1);
-    var reps = Math.max(1, Math.min(40, Math.round(budgetMs / Math.max(first, 0.5))));
-    var best = first;
-    for (var k = 0; k < rounds; k++) { var ms = await run(reps); best = Math.min(best, ms / reps); onProgress(p0 + (p1 - p0) * (k + 1) / rounds); }
-    A.destroy(); B.destroy(); C.destroy();
-    return best;
+  // Rejects if a step takes longer than `ms`, so no browser can leave the check waiting.
+  function within(promise, ms, what) {
+    return Promise.race([promise, new Promise(function (_, no) { setTimeout(function () { no(new Error(what + " took too long")); }, ms); })]);
   }
 
+  // Times an N x N matrix multiply on the GPU; returns milliseconds per multiply (best of `rounds`).
+  // Each submit is kept to about `budgetMs` of GPU work so no single job can stall the screen.
+  async function timeMatmul(device, N, budgetMs, rounds, onProgress, p0, p1) {
+    var bytes = N * N * 4, U = GPUBufferUsage, bufs = [];
+    var mk = function (u) { var b = device.createBuffer({ size: bytes, usage: u }); bufs.push(b); return b; };
+    try {
+      var A = mk(U.STORAGE | U.COPY_DST), B = mk(U.STORAGE | U.COPY_DST), C = mk(U.STORAGE);
+      var data = new Float32Array(N * N); for (var i = 0; i < data.length; i++) data[i] = (i % 13) * 0.01;
+      device.queue.writeBuffer(A, 0, data); device.queue.writeBuffer(B, 0, data);
+      var pipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: wgsl(N) }), entryPoint: "main" } });
+      var bind = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: A } }, { binding: 1, resource: { buffer: B } }, { binding: 2, resource: { buffer: C } }] });
+      var run = async function (reps) {
+        var enc = device.createCommandEncoder();
+        for (var r = 0; r < reps; r++) { var p = enc.beginComputePass(); p.setPipeline(pipe); p.setBindGroup(0, bind); p.dispatchWorkgroups(N / 16, N / 16); p.end(); }
+        var t0 = performance.now(); device.queue.submit([enc.finish()]);
+        await within(device.queue.onSubmittedWorkDone(), 4000, "GPU work");
+        return performance.now() - t0;
+      };
+      var first = await run(1);
+      var reps = Math.max(1, Math.min(20, Math.round(budgetMs / Math.max(first, 0.5))));
+      var best = first;
+      for (var k = 0; k < rounds; k++) { var ms = await run(reps); best = Math.min(best, ms / reps); onProgress(p0 + (p1 - p0) * (k + 1) / rounds); }
+      return best;
+    } finally { bufs.forEach(function (b) { try { b.destroy(); } catch (e) {} }); }
+  }
+
+  var liveDevice = null;
   async function benchmark(onProgress) {
     var none = { tflops: null, info: null };
     if (!navigator.gpu) return none;
-    var adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    var adapter = await within(navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), 4000, "Finding the GPU");
     if (!adapter) return none;
-    var info = adapter.info || (adapter.requestAdapterInfo ? await adapter.requestAdapterInfo() : null);
+    var info = adapter.info || null;
+    if (!info && adapter.requestAdapterInfo) { try { info = await within(adapter.requestAdapterInfo(), 2000, "GPU details"); } catch (e) { info = null; } }
     var infoText = info ? [info.vendor, info.architecture, info.device, info.description].join(" ").toLowerCase() : "";
     if ((info && info.isFallbackAdapter) || adapter.isFallbackAdapter || NOT_GPU.test(infoText)) return { tflops: null, info: info };
-    var device = await adapter.requestDevice();
-    onProgress(0.1);
-    // a small probe first, so a weak or software GPU never runs the full test
-    var probe = await timeMatmul(device, 512, 150, 1, onProgress, 0.1, 0.3);
-    var N = probe < 40 ? 2048 : 512;
-    var ms = N === 512 ? probe : await timeMatmul(device, N, 500, 3, onProgress, 0.3, 1);
-    device.destroy();
-    return { tflops: (2 * Math.pow(N, 3)) / (ms / 1000) / 1e12, info: info };
-  }
-
-  function withTimeout(promise, ms) {
-    return Promise.race([promise, new Promise(function (r) { setTimeout(function () { r({ tflops: null, info: null, timedOut: true }); }, ms); })]);
+    var device = liveDevice = await within(adapter.requestDevice(), 4000, "Opening the GPU");
+    try {
+      onProgress(0.1);
+      // a small probe first, then a size that keeps each multiply well under a fifth of a second
+      var probe = await timeMatmul(device, 512, 100, 1, onProgress, 0.1, 0.3);
+      var N = probe < 2.5 ? 2048 : probe < 20 ? 1024 : 512;
+      var ms = N === 512 ? probe : await timeMatmul(device, N, 150, 3, onProgress, 0.3, 1);
+      return { tflops: (2 * Math.pow(N, 3)) / (ms / 1000) / 1e12, info: info };
+    } finally { liveDevice = null; try { device.destroy(); } catch (e) {} }
   }
 
   /* ---- flow ---- */
   var state = { card: null, tflops: null, source: "check", tier: "unknown" };
-  var rows = { gpu: $("rGpu"), mem: $("rMem"), cpu: $("rCpu"), ram: $("rRam"), tf: $("rTf") };
-  function mark(row, cls) { row.className = cls; }
+  var scanRows = { gpu: $("rGpu"), mem: $("rMem"), cpu: $("rCpu"), ram: $("rRam"), tf: $("rTf") };
+  function mark(row, cls) { if (row) row.className = cls; }
 
   async function check() {
-    var btn = $("run"); btn.disabled = true; btn.textContent = "Checking…";
+    var btn = $("run"); if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = "Checking…";
     $("scanner").classList.add("running"); sweep = 0; $("phase").textContent = "Checking";
-    Object.keys(rows).forEach(function (k) { mark(rows[k], ""); });
+    Object.keys(scanRows).forEach(function (k) { mark(scanRows[k], ""); });
     $("tfBar").style.width = "0";
-
     var phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) && !navigator.gpu);
+    var card = null, res = { tflops: null, info: null };
+    try {
+      mark(scanRows.gpu, "busy"); await sleep(500);
+      var raw = webglRenderer() || "";
+      card = identify(raw);
+      var software = NOT_GPU.test(raw.toLowerCase());
+      var shown = !raw ? "Hidden by the browser" : software ? "Software graphics only" : prettyRenderer(raw);
+      $("vGpu").textContent = card ? card.name : shown; $("vGpu").title = raw;
+      mark(scanRows.gpu, card ? (tierOf(card) === "none" ? "bad" : "ok") : software ? "bad" : "warn");
 
-    mark(rows.gpu, "busy"); await sleep(500);
-    var raw = webglRenderer(), card = identify(raw);
-    var software = NOT_GPU.test(raw.toLowerCase());
-    var shown = !raw ? "Hidden by the browser" : software ? "Software graphics only" : prettyRenderer(raw);
-    $("vGpu").textContent = card ? card.name : shown; $("vGpu").title = raw;
-    mark(rows.gpu, card ? (tierOf(card) === "none" ? "bad" : "ok") : software ? "bad" : "warn");
+      mark(scanRows.mem, "busy"); await sleep(400);
+      $("vMem").textContent = card && card.vram ? card.vram + " GB" : "--";
+      mark(scanRows.mem, card && card.vram ? (card.vram >= 10 ? "ok" : "bad") : "warn");
 
-    mark(rows.mem, "busy"); await sleep(400);
-    $("vMem").textContent = card && card.vram ? card.vram + " GB" : "--";
-    mark(rows.mem, card && card.vram ? (card.vram >= 10 ? "ok" : "bad") : "warn");
+      mark(scanRows.cpu, "busy"); await sleep(300);
+      var threads = navigator.hardwareConcurrency || 0;
+      $("vCpu").textContent = threads ? String(threads) : "--";
+      mark(scanRows.cpu, threads >= 8 ? "ok" : "warn");
 
-    mark(rows.cpu, "busy"); await sleep(300);
-    var threads = navigator.hardwareConcurrency || 0;
-    $("vCpu").textContent = threads ? String(threads) : "--";
-    mark(rows.cpu, threads >= 8 ? "ok" : threads ? "warn" : "warn");
+      mark(scanRows.ram, "busy"); await sleep(300);
+      var ram = navigator.deviceMemory;
+      $("vRam").textContent = ram ? (ram >= 8 ? "8 GB or more" : ram + " GB") : "Not reported";
+      mark(scanRows.ram, ram ? (ram >= 8 ? "ok" : "warn") : "warn");
 
-    mark(rows.ram, "busy"); await sleep(300);
-    var ram = navigator.deviceMemory;
-    $("vRam").textContent = ram ? (ram >= 8 ? "8 GB or more" : ram + " GB") : "Not reported";
-    mark(rows.ram, ram ? (ram >= 8 ? "ok" : "warn") : "warn");
-
-    mark(rows.tf, "busy");
-    var res = { tflops: null, info: null };
-    try { res = await withTimeout(benchmark(function (p) { $("tfBar").style.width = Math.round(p * 100) + "%"; }), 20000); } catch (e) { res = { tflops: null, info: null }; }
-    $("tfBar").style.width = "100%";
-    if (!card && res.info) {
-      var guess = identify([res.info.description, res.info.device, res.info.vendor].join(" "));
-      if (guess) { card = guess; $("vGpu").textContent = card.name; $("vMem").textContent = card.vram ? card.vram + " GB" : "--"; mark(rows.gpu, "ok"); mark(rows.mem, card.vram >= 10 ? "ok" : "bad"); }
+      mark(scanRows.tf, "busy"); $("vTf").textContent = "Running";
+      try {
+        res = await within(benchmark(function (p) { $("tfBar").style.width = Math.round(p * 100) + "%"; $("vTf").textContent = "Running " + Math.round(p * 100) + "%"; }), 12000, "The compute test");
+      } catch (e) {
+        console.warn("[gpu check]", e && e.message);
+        if (liveDevice) { try { liveDevice.destroy(); } catch (x) {} liveDevice = null; }
+        res = { tflops: null, info: null };
+      }
+      if (!card && res.info) {
+        var guess = identify([res.info.description, res.info.device, res.info.vendor].join(" "));
+        if (guess) { card = guess; $("vGpu").textContent = card.name; $("vMem").textContent = card.vram ? card.vram + " GB" : "--"; mark(scanRows.gpu, "ok"); mark(scanRows.mem, card.vram >= 10 ? "ok" : "bad"); }
+      }
+    } catch (e) {
+      console.warn("[gpu check]", e && e.message);
+    } finally {
+      $("tfBar").style.width = "100%";
+      $("vTf").textContent = res.tflops ? fmt(res.tflops, 1) + " TFLOPS" : "Not available";
+      mark(scanRows.tf, res.tflops ? "ok" : "warn");
+      $("scanner").classList.remove("running"); sweep = -1; $("phase").textContent = "Done";
+      btn.disabled = false; btn.textContent = "Check again";
+      state.card = card; state.tflops = res.tflops; state.source = "check";
+      show(phone ? "phone" : tierOf(card));
     }
-    $("vTf").textContent = res.tflops ? fmt(res.tflops, 1) + " TFLOPS" : "Not available";
-    mark(rows.tf, res.tflops ? "ok" : "warn");
-
-    $("scanner").classList.remove("running"); sweep = -1; $("phase").textContent = "Done";
-    btn.disabled = false; btn.textContent = "Check again";
-    state.card = card; state.tflops = res.tflops; state.source = "check";
-    show(phone ? "phone" : tierOf(card));
   }
 
   function show(tier) {
