@@ -393,14 +393,16 @@ function supplyScene(canvas) {
     o: new THREE.MeshStandardMaterial({ color: 0xf0c25a, metalness: 1, roughness: 0.24, emissive: 0x6a4a0a, emissiveIntensity: 0 }),
     d: new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.05, roughness: 0.3, emissive: 0x2a3a33, emissiveIntensity: 0 }),
     l: new THREE.MeshStandardMaterial({ color: 0x5a857a, metalness: 0.8, roughness: 0.28, emissive: 0x1d4a3c, emissiveIntensity: 0 }),
+    g: new THREE.MeshStandardMaterial({ color: 0x6fe3b0, metalness: 0.5, roughness: 0.3, emissive: 0x2fbf86, emissiveIntensity: 0 }),
   };
   const group = new THREE.Group(); scene.add(group);
   const rnd = mulberry32(5);
-  const make = (kind, n, y0) => {
+  // k0 offsets the grid slots, so a set can fill the slots another set leaves free.
+  const make = (kind, n, y0, k0 = 0) => {
     const mesh = new THREE.InstancedMesh(geo, mats[kind], n);
     const data = [];
     for (let k = 0; k < n; k++) {
-      const layer = (k / 100) | 0, x = k % 10, z = ((k / 10) | 0) % 10;
+      const kk = k + k0, layer = (kk / 100) | 0, x = kk % 10, z = ((kk / 10) | 0) % 10;
       const grid = new THREE.Vector3(x - 4.5, y0 + layer - 4.5, z - 4.5);
       const dir = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
       const scatter = dir.multiplyScalar(10 + rnd() * 16); scatter.y *= 0.7;
@@ -411,12 +413,13 @@ function supplyScene(canvas) {
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(mesh); return { mesh, data, kind };
   };
-  const sets = [make('o', 200, 8), make('d', 700, 1), make('l', 100, 0)];
+  // Top two layers: 191 opening-window cubes and, in the last 9 slots, the genesis pool.
+  const sets = [make('o', 191, 8), make('g', 9, 8, 191), make('d', 700, 1), make('l', 100, 0)];
 
   const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), id = new THREE.Quaternion();
   let p = 0, time = 0, last = performance.now() / 1000, mx = 0, cmx = 0;
   canvas.parentElement.addEventListener('pointermove', (e) => { mx = (e.clientX / innerWidth) * 2 - 1; }, { passive: true });
-  const phase = (pp) => (pp < 0.44 ? 0 : pp < 0.6 ? 1 : pp < 0.76 ? 2 : 3);
+  const phase = (pp) => (pp < 0.4 ? 0 : pp < 0.52 ? 1 : pp < 0.64 ? 2 : pp < 0.76 ? 3 : 4);
 
   const layout = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
@@ -426,14 +429,15 @@ function supplyScene(canvas) {
 
   const draw = () => {
     const now = performance.now() / 1000; time += Math.min(0.05, now - last); last = now;
-    const a = clamp01((p - 0.02) / 0.4);
-    const G = easeIO(clamp01((p - 0.44) / 0.14)), S = easeIO(clamp01((p - 0.6) / 0.14)), V = easeIO(clamp01((p - 0.76) / 0.14));
+    const a = clamp01((p - 0.02) / 0.36);
+    const G = easeIO(clamp01((p - 0.4) / 0.1)), S = easeIO(clamp01((p - 0.52) / 0.1)), P = easeIO(clamp01((p - 0.64) / 0.1)), V = easeIO(clamp01((p - 0.76) / 0.14));
     for (const set of sets) {
       set.data.forEach((d, i) => {
         const t = easeIO(clamp01((a - d.delay) / 0.6));
         pos.lerpVectors(d.scatter, d.grid, t);
         if (set.kind === 'o') { pos.y += G * 2.6; pos.x -= G * 0.4; }
         if (set.kind === 'd') pos.y += S * (d.layer - 3) * 0.42;
+        if (set.kind === 'g') { pos.y += P * 5.2; pos.z += P * 1.2; }
         if (set.kind === 'l') { pos.y -= V * 2.6; pos.x += V * 0.4; }
         if (t < 1) { const wob = (1 - t); pos.y += Math.sin(time * 0.8 + i) * 0.4 * wob; }
         quat.slerpQuaternions(d.rq, id, t);
@@ -445,13 +449,14 @@ function supplyScene(canvas) {
     const ph = phase(p);
     mats.o.emissiveIntensity += ((ph === 1 ? 1.6 : 0.25 * G) - mats.o.emissiveIntensity) * 0.08;
     mats.d.emissiveIntensity += ((ph === 2 ? 0.9 : 0) - mats.d.emissiveIntensity) * 0.08;
-    mats.l.emissiveIntensity += ((ph === 3 ? 2.2 : 0) - mats.l.emissiveIntensity) * 0.08;
+    mats.g.emissiveIntensity += ((ph === 3 ? 2.4 : 0.15) - mats.g.emissiveIntensity) * 0.08;
+    mats.l.emissiveIntensity += ((ph === 4 ? 2.2 : 0) - mats.l.emissiveIntensity) * 0.08;
     goldL.intensity += ((ph === 1 ? 90 : 10) - goldL.intensity) * 0.06; goldL.position.set(-2, 10, 8);
     cmx += (mx - cmx) * 0.04;
     const mob = innerWidth < 1060;
     group.rotation.set(0.38 + (1 - a) * 0.4, -0.7 + p * 1.9 + time * 0.05 + cmx * 0.25, 0);
-    group.position.set(mob ? 0 : 7, mob ? -5.2 : 0.9, 0);
-    group.scale.setScalar(mob ? Math.min(0.72, cam.aspect * 0.95) : 0.88);
+    group.position.set(mob ? 0 : 7, mob ? -5.5 : 0.9, 0);
+    group.scale.setScalar(mob ? Math.min(0.66, cam.aspect * 0.86) : 0.88);
     cam.position.set(0, 3, 42); cam.lookAt(0, 0, 0);
     renderer.render(scene, cam);
   };
@@ -642,7 +647,7 @@ function saleTape() {
   const track = $('#tape'); if (!track) return null;
   const frag = document.createDocumentFragment();
   const open = document.createElement('div'); open.className = 'tile open';
-  open.innerHTML = '<div><span class="fig">200,000,000</span></div><div><b>Opening window</b><span>BCU over five days, one price</span></div><i></i>';
+  open.innerHTML = '<div><span class="fig">191,000,000</span></div><div><b>Opening window</b><span>BCU over five days, one price</span></div><i></i>';
   frag.appendChild(open);
   for (let w = 1; w <= 350; w++) {
     const t = document.createElement('div'); t.className = 'tile';
@@ -663,7 +668,7 @@ function saleTape() {
     if (n !== done) { const [a, b] = n > done ? [done, n] : [n, done]; for (let i = a; i < b; i++) tiles[i].classList.toggle('done', i < n); done = n; }
     mWin.textContent = fmt(n);
     mDay.textContent = n ? fmt((120 + 23 * (n - 1)) / 24) : '0';
-    mDist.textContent = n ? fmt(200e6 + 2e6 * (n - 1)) : '0';
+    mDist.textContent = n ? fmt(191e6 + 2e6 * (n - 1)) : '0';
   };
   return { set, measure };
 }
@@ -737,7 +742,7 @@ function init() {
     }
   } else {
     supplyEl.classList.add('nogl', 'static'); phases.forEach((li) => li.classList.add('on')); legend.forEach((d) => d.classList.add('on'));
-    const flat = $('#flat'); for (let i = 0; i < 1000; i++) { const s = document.createElement('span'); s.className = i < 200 ? 'o' : i < 900 ? '' : 'l'; flat.appendChild(s); }
+    const flat = $('#flat'); for (let i = 0; i < 1000; i++) { const s = document.createElement('span'); s.className = i < 191 ? 'o' : i < 200 ? 'g' : i < 900 ? '' : 'l'; flat.appendChild(s); }
   }
 
   // proof sequence
