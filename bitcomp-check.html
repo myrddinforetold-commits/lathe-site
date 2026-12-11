@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Check your GPU | Bitcomp</title>
+<meta name="description" content="Find out in about ten seconds whether your GPU can earn BCU on the Bitcomp network. The check runs in your browser and sends nothing unless you register.">
+<meta name="theme-color" content="#06120F">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="canonical" href="https://bitcomp.network/check">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bitcomp.network/check">
+<meta property="og:title" content="Can your GPU earn BCU?">
+<meta property="og:description" content="A ten-second check of your graphics card for the Bitcomp provider network.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{
+  --bg:#06120F; --bg-up:#091814; --trace:#1C3931; --trace-hi:#2C5749;
+  --silk:#EEF2EC; --dim:#94AAA0; --gold:#F0C25A; --mint:#6FE3B0; --red:#FF8A7A; --via:#4E7268;
+  --sans:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; --dot:'Doto','Geist',system-ui,sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--silk);font-family:var(--sans);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px);position:relative}
+.fig{font-family:var(--dot);font-weight:900;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 30px;border-radius:999px;border:0;background:var(--gold);color:#10201A;font:600 17px/1 var(--sans);text-decoration:none;cursor:pointer;overflow:hidden;isolation:isolate;box-shadow:0 0 0 1px rgba(255,226,150,.5) inset,0 10px 40px -10px rgba(240,194,90,.7);transition:box-shadow .3s var(--ease),opacity .3s}
+.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);transition:transform .8s var(--ease)}
+.btn:hover::after{transform:translateX(120%)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sm{min-height:42px;padding:0 20px;font-size:15px}
+.btn.ghost{background:rgba(238,242,236,.06);color:var(--silk);box-shadow:0 0 0 1px var(--trace-hi) inset}
+
+.nav{position:fixed;left:0;right:0;top:0;z-index:50;background:rgba(6,18,15,.72);backdrop-filter:blur(16px);border-bottom:1px solid rgba(44,87,73,.5)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
+.lockup{display:inline-flex;align-items:center;gap:.42em;line-height:1;text-decoration:none;font-weight:600;letter-spacing:-.035em;font-size:22px}
+.lockup svg{width:1em;height:1em;filter:drop-shadow(0 0 10px rgba(240,194,90,.6))}
+.nav nav{display:flex;align-items:center;gap:24px;font-size:15px}
+.nav nav a:not(.btn){color:var(--dim);text-decoration:none}
+.nav nav a:not(.btn):hover{color:var(--silk)}
+
+.hero{position:relative;min-height:100svh;display:flex;align-items:center;padding:112px 0 64px;overflow:hidden}
+#grid{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(70% 80% at 22% 50%,rgba(6,18,15,.92),rgba(6,18,15,.4) 60%,rgba(6,18,15,.2))}
+.hero .wrap{z-index:2}
+.hero-grid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:48px clamp(40px,6vw,96px);align-items:center}
+.copy{display:flex;flex-direction:column;gap:26px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;font-size:14px;padding:8px 16px 8px 12px;border-radius:999px;background:rgba(6,18,15,.6);box-shadow:0 0 0 1px var(--trace-hi) inset}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+h1{font-size:clamp(52px,7.6vw,118px);font-weight:600;letter-spacing:-.06em;line-height:.9}
+.lede{font-size:clamp(18px,1.6vw,21px);color:#C3D1CA;max-width:46ch}
+.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.committed{font-size:15px;color:var(--dim)}
+.committed b{color:var(--gold);font-family:var(--dot);font-weight:900;font-size:22px;letter-spacing:.01em}
+
+.scanner{position:relative;border-radius:22px;padding:24px;background:linear-gradient(160deg,rgba(14,36,30,.8),rgba(6,18,15,.75));backdrop-filter:blur(18px);box-shadow:0 40px 120px -40px rgba(0,0,0,.9),0 0 80px -30px rgba(240,194,90,.3);overflow:hidden;isolation:isolate}
+.scanner::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:conic-gradient(from var(--a),rgba(44,87,73,.7) 0deg,rgba(44,87,73,.7) 200deg,var(--gold) 270deg,#FFF1C9 290deg,var(--gold) 310deg,rgba(44,87,73,.7) 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 6s linear infinite;pointer-events:none}
+@keyframes spin{to{--a:360deg}}
+.scan-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.scan-top h2{font-size:20px;letter-spacing:-.02em}
+.tag{font-size:13px;color:var(--gold);border:1px solid rgba(240,194,90,.45);border-radius:999px;padding:5px 11px;background:rgba(240,194,90,.08);white-space:nowrap}
+.checks{list-style:none}
+.checks li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:15px 0;border-top:1px solid var(--trace)}
+.checks li > i{width:10px;height:10px;border-radius:50%;background:var(--trace-hi);transition:background .3s,box-shadow .3s}
+.checks li.busy > i{background:var(--gold);box-shadow:0 0 0 4px rgba(240,194,90,.18);animation:blink .8s ease-in-out infinite}
+.checks li.ok > i{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.checks li.warn > i{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.checks li.bad > i{background:var(--red);box-shadow:0 0 10px var(--red)}
+@keyframes blink{50%{opacity:.35}}
+.lbl{font-size:15px;color:var(--dim)}
+.val{font-size:15px;font-weight:500;text-align:right;max-width:23ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.val.fig{font-size:18px;font-weight:900}
+.bar{grid-column:2 / 4;height:6px;border-radius:6px;background:rgba(44,87,73,.5);overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#FFE3A0);box-shadow:0 0 12px var(--gold);transition:width .25s linear}
+.scanline{position:absolute;left:0;right:0;height:80px;top:-80px;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(240,194,90,.12),transparent);opacity:0}
+.scanner.running .scanline{opacity:1;animation:sweep 1.6s linear infinite}
+@keyframes sweep{to{top:100%}}
+.note{margin-top:14px;font-size:13px;color:var(--dim)}
+
+.result{padding:clamp(72px,9vw,120px) 0;border-top:1px solid var(--trace);background:var(--bg-up)}
+.result[hidden]{display:none}
+.res-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start}
+.card{position:relative;border-radius:22px;padding:clamp(24px,3vw,36px);background:linear-gradient(180deg,rgba(238,242,236,.04),rgba(238,242,236,.01));box-shadow:0 0 0 1px var(--trace) inset}
+.verdict{display:flex;flex-direction:column;gap:18px}
+.verdict.good{box-shadow:0 0 0 1px rgba(111,227,176,.5) inset,0 0 80px -30px rgba(111,227,176,.5)}
+.verdict.wait{box-shadow:0 0 0 1px rgba(240,194,90,.5) inset,0 0 80px -30px rgba(240,194,90,.45)}
+.verdict.bad{box-shadow:0 0 0 1px rgba(255,138,122,.45) inset}
+.tier{align-self:flex-start;font-size:14px;font-weight:600;border-radius:999px;padding:6px 14px}
+.good .tier{color:#06120F;background:var(--mint)}
+.wait .tier{color:#10201A;background:var(--gold)}
+.bad .tier{color:#06120F;background:var(--red)}
+.verdict h2{font-size:clamp(34px,4.4vw,60px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.verdict p{color:var(--dim);max-width:56ch}
+.specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.specs div{border-radius:14px;padding:14px;background:rgba(238,242,236,.03);box-shadow:0 0 0 1px var(--trace) inset}
+.specs .fig{display:block;font-size:28px;color:var(--gold);text-shadow:0 0 18px rgba(240,194,90,.45)}
+.specs p{font-size:13px;color:var(--dim);margin-top:6px}
+.can{list-style:none;display:flex;flex-direction:column;gap:8px}
+.can li{position:relative;padding-left:22px;color:var(--silk)}
+.can li::before{content:"";position:absolute;left:0;top:.6em;width:9px;height:9px;border-radius:2px;background:var(--mint)}
+.side{display:flex;flex-direction:column;gap:20px}
+.fld{display:flex;flex-direction:column;gap:8px}
+.fld > span{font-size:15px;color:var(--dim)}
+input,select{width:100%;font:400 17px/1.4 var(--sans);color:var(--silk);background:rgba(3,10,8,.6);border:0;box-shadow:0 0 0 1px var(--trace-hi) inset;border-radius:12px;padding:13px 14px;min-height:52px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}
+option{background:#0B1D18}
+input:focus,select:focus{outline:none;box-shadow:0 0 0 1px var(--gold) inset,0 0 0 4px rgba(240,194,90,.15)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+form{display:flex;flex-direction:column;gap:16px}
+form[hidden]{display:none}
+form h3,.side h3{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.small{font-size:13.5px;color:var(--dim)}
+.msg{font-size:15px;min-height:22px}
+.msg.ok{color:var(--mint)}
+.msg.err{color:var(--red)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+.tiers{padding:clamp(72px,9vw,120px) 0;border-top:1px solid var(--trace)}
+.tiers h2{font-size:clamp(34px,4.6vw,64px);font-weight:600;letter-spacing:-.045em;line-height:1;max-width:16ch}
+.tiers .head{display:flex;flex-direction:column;gap:18px;margin-bottom:40px}
+.tiers .head p{color:var(--dim);max-width:60ch}
+.tier-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tier-list .card{display:flex;flex-direction:column;gap:12px}
+.tier-list .fig{font-size:30px}
+.tier-list h3{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.tier-list p{color:var(--dim);font-size:15.5px}
+.tier-list .k{font-size:13px;font-weight:600;color:var(--gold)}
+footer{border-top:1px solid var(--trace);padding:40px 0 56px}
+footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
+
+@media (max-width:980px){
+  .hero-grid,.res-grid{grid-template-columns:minmax(0,1fr)}
+  .tier-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:620px){
+  .nav nav a:not(.btn){display:none}
+  .specs{gap:8px}
+  .specs div{padding:12px 10px}
+  .specs .fig{font-size:21px}
+  .specs p{font-size:12px}
+  .tier-list,.two{grid-template-columns:minmax(0,1fr)}
+  .val{max-width:16ch}
+}
+@media (prefers-reduced-motion:reduce){.scanner::before,.checks li.busy > i,.scanner.running .scanline{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="bk" viewBox="18 18 64 64"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></symbol>
+</defs></svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="lockup" href="/" aria-label="Bitcomp, home"><svg fill="#F0C25A" aria-hidden="true"><use href="#bk"/></svg><span>Bitcomp</span></a>
+    <nav aria-label="Main">
+      <a href="/#network">How the network works</a>
+      <a href="/#sale">The sale</a>
+      <a class="btn sm" href="#tiers">Requirements</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero" aria-labelledby="h">
+  <canvas id="grid" aria-hidden="true"></canvas>
+  <div class="wrap hero-grid">
+    <div class="copy">
+      <p class="eyebrow"><i aria-hidden="true"></i>For GPU owners</p>
+      <h1 id="h">Can your GPU earn BCU?</h1>
+      <p class="lede">Find out in about ten seconds. The check reads what your graphics card reports to the browser and runs a short compute test. Nothing leaves your computer unless you register.</p>
+      <div class="actions">
+        <button class="btn" id="run" type="button">Check my machine</button>
+        <a class="btn ghost" href="#tiers">See the requirements</a>
+      </div>
+      <p class="committed" id="committed" hidden><b id="cGpus">0</b> GPUs with <b id="cMem">0</b> of memory committed by providers so far</p>
+    </div>
+
+    <div class="scanner" id="scanner" aria-live="polite">
+      <div class="scan-top"><h2>Machine check</h2><span class="tag" id="phase">Ready</span></div>
+      <ol class="checks">
+        <li id="rGpu"><i aria-hidden="true"></i><span class="lbl">Graphics card</span><span class="val" id="vGpu">Not checked</span></li>
+        <li id="rMem"><i aria-hidden="true"></i><span class="lbl">GPU memory</span><span class="val fig" id="vMem">--</span></li>
+        <li id="rCpu"><i aria-hidden="true"></i><span class="lbl">Processor threads</span><span class="val fig" id="vCpu">--</span></li>
+        <li id="rRam"><i aria-hidden="true"></i><span class="lbl">System memory</span><span class="val" id="vRam">Not checked</span></li>
+        <li id="rTf"><i aria-hidden="true"></i><span class="lbl">Compute test</span><span class="val fig" id="vTf">--</span><span class="bar" aria-hidden="true"><b id="tfBar"></b></span></li>
+      </ol>
+      <div class="scanline" aria-hidden="true"></div>
+      <p class="note">A browser sees only part of your machine. The Bitcomp client runs the full check, including every GPU, when you install it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="result" id="result" hidden aria-labelledby="vTitle">
+  <div class="wrap res-grid">
+    <div class="card verdict" id="verdict">
+      <span class="tier" id="tierTag">Full tier</span>
+      <h2 id="vTitle" tabindex="-1">Your machine qualifies.</h2>
+      <p id="vText"></p>
+      <div class="specs">
+        <div><span class="fig" id="sMem">--</span><p>GPU memory</p></div>
+        <div><span class="fig" id="sTf">--</span><p>TFLOPS measured in your browser</p></div>
+        <div><span class="fig" id="sCount">1</span><p>GPUs committed</p></div>
+      </div>
+      <ul class="can" id="canList"></ul>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h3>Not the right card?</h3>
+        <p class="small" style="margin:8px 0 14px">Browsers sometimes hide the exact model. Choose yours and the result updates.</p>
+        <label class="fld"><span>Graphics card</span><select id="pick"></select></label>
+      </div>
+      <form class="card" id="provForm" novalidate>
+        <h3 id="formTitle">Join the first provider cohort</h3>
+        <label class="fld"><span>How many of these cards do you have?</span><input type="number" id="count" name="count" min="1" max="64" value="1" inputmode="numeric"></label>
+        <div class="two">
+          <label class="fld"><span>Email</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
+          <label class="fld"><span>Country of residence</span><input type="text" name="country" autocomplete="country-name" required maxlength="80"></label>
+        </div>
+        <label class="hp" aria-hidden="true">Company<input type="text" name="company" tabindex="-1" autocomplete="off"></label>
+        <button class="btn" type="submit" id="regBtn">Commit my GPUs</button>
+        <p class="msg" id="regMsg" role="status" aria-live="polite"></p>
+        <p class="small">We record the card, how many you have and this check's result, so we know how much compute is committed. Registering commits you to nothing and is not a purchase.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="tiers" id="tiers" aria-labelledby="t-h">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="t-h">What qualifies.</h2>
+      <p>Draft requirements for the first provider cohort. The first client runs on NVIDIA GPUs; the memory on the card decides which jobs it can take.</p>
+    </div>
+    <div class="tier-list">
+      <div class="card"><span class="k">Full tier</span><span class="fig">24 GB+</span><h3>Every kind of job</h3><p>NVIDIA cards with 24 GB or more, such as the RTX 3090, 4090 and 5090, and data-centre cards. Training, fine-tuning, evaluation and data preparation.</p></div>
+      <div class="card"><span class="k">Standard tier</span><span class="fig">16 GB+</span><h3>Most jobs</h3><p>NVIDIA cards with 16 to 23 GB, such as the RTX 4080 and 5080. Smaller fine-tunes, evaluation and data preparation.</p></div>
+      <div class="card"><span class="k">Light tier</span><span class="fig">10 GB+</span><h3>Lighter jobs</h3><p>NVIDIA cards with 10 to 15 GB, such as the RTX 3060 12 GB and 4070. Evaluation runs and data preparation.</p></div>
+      <div class="card"><span class="k">Waitlist</span><span class="fig">16 GB+</span><h3>AMD, Apple, Intel</h3><p>Cards with 16 GB or more from other makers, and Apple chips with Max or Ultra graphics. They join when the client supports them.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="lockup" href="/" style="font-size:18px"><svg fill="#F0C25A" aria-hidden="true"><use href="#bk"/></svg><span>Bitcomp</span></a>
+    <p>The check is an estimate from what your browser can see; final eligibility is confirmed by the Bitcomp client. Requirements are a draft and may change before the provider network opens. Points earned during the peer network become BCU at launch.</p>
+    <p>&copy; 2026 Snape Industries LLC. Bitcomp is in early access. BCU has not been issued and is not available to buy. Nothing on this page is an offer to sell, a solicitation of an offer to buy, or an invitation to invest.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function (id) { return document.getElementById(id); };
+  var fmt = function (n, d) { return Number(n).toLocaleString("en-US", { maximumFractionDigits: d || 0 }); };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, reduce ? 0 : ms); }); };
+
+  /* ---- known cards: pattern, name, maker, memory in GB (lower variant where a card comes in two) ---- */
+  var CARDS = [
+    [/rtx\s*pro\s*6000/, "NVIDIA RTX PRO 6000", "nvidia", 96], [/h200/, "NVIDIA H200", "nvidia", 141], [/h100/, "NVIDIA H100", "nvidia", 80],
+    [/a100.*80/, "NVIDIA A100 80 GB", "nvidia", 80], [/a100/, "NVIDIA A100 40 GB", "nvidia", 40], [/l40s/, "NVIDIA L40S", "nvidia", 48], [/\bl40\b/, "NVIDIA L40", "nvidia", 48],
+    [/\ba40\b/, "NVIDIA A40", "nvidia", 48], [/\ba10\b/, "NVIDIA A10", "nvidia", 24], [/\bl4\b/, "NVIDIA L4", "nvidia", 24], [/v100/, "NVIDIA V100", "nvidia", 16], [/tesla\s*t4|\bt4\b/, "NVIDIA T4", "nvidia", 16],
+    [/rtx\s*6000\s*ada/, "NVIDIA RTX 6000 Ada", "nvidia", 48], [/rtx\s*a6000/, "NVIDIA RTX A6000", "nvidia", 48], [/rtx\s*5000\s*ada/, "NVIDIA RTX 5000 Ada", "nvidia", 32],
+    [/rtx\s*a5000/, "NVIDIA RTX A5000", "nvidia", 24], [/rtx\s*4500\s*ada/, "NVIDIA RTX 4500 Ada", "nvidia", 24], [/rtx\s*4000\s*ada/, "NVIDIA RTX 4000 Ada", "nvidia", 20], [/rtx\s*a4000/, "NVIDIA RTX A4000", "nvidia", 16],
+    [/rtx\s*5090.*laptop/, "NVIDIA RTX 5090 Laptop", "nvidia", 24], [/rtx\s*5080.*laptop/, "NVIDIA RTX 5080 Laptop", "nvidia", 16], [/rtx\s*4090.*laptop/, "NVIDIA RTX 4090 Laptop", "nvidia", 16],
+    [/rtx\s*4080.*laptop/, "NVIDIA RTX 4080 Laptop", "nvidia", 12], [/rtx\s*3080\s*ti.*laptop/, "NVIDIA RTX 3080 Ti Laptop", "nvidia", 16], [/(rtx|gtx).*laptop/, "NVIDIA laptop GPU", "nvidia", 8],
+    [/rtx\s*5090/, "NVIDIA RTX 5090", "nvidia", 32], [/rtx\s*5080/, "NVIDIA RTX 5080", "nvidia", 16], [/rtx\s*5070\s*ti/, "NVIDIA RTX 5070 Ti", "nvidia", 16], [/rtx\s*5070/, "NVIDIA RTX 5070", "nvidia", 12],
+    [/rtx\s*5060\s*ti/, "NVIDIA RTX 5060 Ti", "nvidia", 8], [/rtx\s*5060/, "NVIDIA RTX 5060", "nvidia", 8],
+    [/rtx\s*4090/, "NVIDIA RTX 4090", "nvidia", 24], [/rtx\s*4080/, "NVIDIA RTX 4080", "nvidia", 16], [/rtx\s*4070\s*ti\s*super/, "NVIDIA RTX 4070 Ti Super", "nvidia", 16],
+    [/rtx\s*4070\s*ti/, "NVIDIA RTX 4070 Ti", "nvidia", 12], [/rtx\s*4070/, "NVIDIA RTX 4070", "nvidia", 12], [/rtx\s*4060\s*ti/, "NVIDIA RTX 4060 Ti", "nvidia", 8], [/rtx\s*4060/, "NVIDIA RTX 4060", "nvidia", 8],
+    [/rtx\s*3090/, "NVIDIA RTX 3090", "nvidia", 24], [/rtx\s*3080\s*ti/, "NVIDIA RTX 3080 Ti", "nvidia", 12], [/rtx\s*3080/, "NVIDIA RTX 3080", "nvidia", 10], [/rtx\s*3070/, "NVIDIA RTX 3070", "nvidia", 8],
+    [/rtx\s*3060\s*ti/, "NVIDIA RTX 3060 Ti", "nvidia", 8], [/rtx\s*3060/, "NVIDIA RTX 3060", "nvidia", 12], [/titan\s*rtx/, "NVIDIA Titan RTX", "nvidia", 24], [/rtx\s*2080\s*ti/, "NVIDIA RTX 2080 Ti", "nvidia", 11],
+    [/rtx\s*20[678]0|gtx\s*16|gtx\s*10/, "NVIDIA GeForce (older)", "nvidia", 8],
+    [/mi300/, "AMD Instinct MI300X", "amd", 192], [/7900\s*xtx/, "AMD Radeon RX 7900 XTX", "amd", 24], [/7900\s*xt/, "AMD Radeon RX 7900 XT", "amd", 20], [/7900\s*gre/, "AMD Radeon RX 7900 GRE", "amd", 16],
+    [/7800\s*xt/, "AMD Radeon RX 7800 XT", "amd", 16], [/9070/, "AMD Radeon RX 9070", "amd", 16], [/69[05]0\s*xt|6800/, "AMD Radeon RX 6800/6900", "amd", 16],
+    [/arc.*a770/, "Intel Arc A770", "intel", 16], [/arc.*b580/, "Intel Arc B580", "intel", 12],
+    [/apple\s*m\d\s*ultra/, "Apple M-series Ultra", "apple", 64], [/apple\s*m\d\s*max/, "Apple M-series Max", "apple", 36], [/apple\s*m\d\s*pro/, "Apple M-series Pro", "apple", 16], [/apple\s*m\d|apple\s*gpu/, "Apple M-series", "apple", 8],
+    [/iris|uhd|hd graphics|intel.*graphics/, "Intel integrated graphics", "intel", 0], [/radeon\(tm\)\s*graphics|radeon\s*graphics|vega\s*\d/, "AMD integrated graphics", "amd", 0]
+  ];
+  // Extra choices for the picker where a card comes in two memory sizes.
+  var EXTRA = [["NVIDIA RTX 5060 Ti 16 GB", "nvidia", 16], ["NVIDIA RTX 4060 Ti 16 GB", "nvidia", 16], ["NVIDIA RTX 3080 12 GB", "nvidia", 12]];
+  var NOT_GPU = /swiftshader|llvmpipe|softpipe|microsoft basic|software/;
+
+  function identify(text) {
+    var t = (text || "").toLowerCase();
+    if (!t || NOT_GPU.test(t)) return null;
+    for (var i = 0; i < CARDS.length; i++) if (CARDS[i][0].test(t)) return { name: CARDS[i][1], vendor: CARDS[i][2], vram: CARDS[i][3] };
+    return null;
+  }
+
+  function tierOf(card) {
+    if (!card) return "unknown";
+    var v = card.vram;
+    if (card.vendor === "nvidia") return v >= 24 ? "full" : v >= 16 ? "standard" : v >= 10 ? "light" : "none";
+    if (card.vendor === "apple") return /max|ultra/i.test(card.name) ? "waitlist" : "none";
+    return v >= 16 ? "waitlist" : "none";
+  }
+
+  var COPY = {
+    full: { tag: "Full tier", cls: "good", title: "Your machine qualifies.", text: "It can take every kind of job on the network, including training and fine-tuning.", can: ["Training and fine-tuning jobs", "Evaluation runs", "Data preparation"], form: true },
+    standard: { tag: "Standard tier", cls: "good", title: "Your machine qualifies.", text: "It can take most jobs on the network: smaller fine-tunes, evaluation runs and data preparation.", can: ["Smaller fine-tunes", "Evaluation runs", "Data preparation"], form: true },
+    light: { tag: "Light tier", cls: "good", title: "Your machine qualifies.", text: "It can take the lighter jobs on the network: evaluation runs and data preparation.", can: ["Evaluation runs", "Data preparation"], form: true },
+    waitlist: { tag: "Waitlist", cls: "wait", title: "Not at launch, but soon.", text: "The first client runs on NVIDIA GPUs. Commit your card now and you will hear first when it can take work.", can: [], form: true },
+    none: { tag: "Not yet", cls: "bad", title: "This card is below the line.", text: "Providers need a graphics card with at least 10 GB of its own memory. If another computer of yours has a stronger card, run the check there.", can: [], form: false },
+    unknown: { tag: "Choose your card", cls: "wait", title: "We couldn't see your card.", text: "Your browser hides the model of your graphics card. Choose it from the list and the result updates.", can: [], form: false },
+    phone: { tag: "Not yet", cls: "bad", title: "Run this on your computer.", text: "Phones and tablets can't provide compute. Open bitcomp.network/check on the computer with your graphics card.", can: [], form: false }
+  };
+
+  /* ---- picker ---- */
+  var pick = $("pick");
+  (function fillPicker() {
+    var groups = { nvidia: "NVIDIA", amd: "AMD", apple: "Apple", intel: "Intel" };
+    var seen = {};
+    var opt = function (parent, label, value) { var o = document.createElement("option"); o.textContent = label; o.value = value; parent.appendChild(o); };
+    opt(pick, "Choose your graphics card", "");
+    Object.keys(groups).forEach(function (g) {
+      var og = document.createElement("optgroup"); og.label = groups[g];
+      CARDS.concat(EXTRA.map(function (e) { return [null, e[0], e[1], e[2]]; })).forEach(function (c) {
+        if (c[2] !== g || seen[c[1]]) return; seen[c[1]] = 1;
+        opt(og, c[1] + (c[3] ? " (" + c[3] + " GB)" : ""), c[1] + "|" + c[2] + "|" + c[3]);
+      });
+      pick.appendChild(og);
+    });
+  })();
+
+  /* ---- live total of committed GPUs, shown once it means something ---- */
+  var SHOW_FROM = 25;
+  function showCommitted(s) {
+    if (!s || !(s.gpus >= SHOW_FROM)) return;
+    $("cGpus").textContent = fmt(s.gpus);
+    $("cMem").textContent = s.vramGB >= 1000 ? fmt(s.vramGB / 1000, 1) + " TB" : fmt(s.vramGB) + " GB";
+    $("committed").hidden = false;
+  }
+  fetch("/api/gpu-stats").then(function (r) { return r.ok ? r.json() : null; }).then(showCommitted).catch(function () {});
+
+  /* ---- background: a field of cells that the scan sweeps across ---- */
+  var cv = $("grid"), ctx = cv.getContext("2d"), cells = [], cols = 0, rows = 0, size = 16, sweep = -1, raf = 0;
+  function layout() {
+    var r = Math.min(devicePixelRatio || 1, 2); cv.width = cv.clientWidth * r; cv.height = cv.clientHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0);
+    cols = Math.ceil(cv.clientWidth / size); rows = Math.ceil(cv.clientHeight / size); cells = [];
+    for (var i = 0; i < cols * rows; i++) cells.push(0.06 + Math.random() * 0.3);
+  }
+  function draw(t) {
+    ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
+    for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+      var i = y * cols + x, a = cells[i];
+      if (!reduce) { a += Math.sin(t / 900 + i * 1.7) * 0.04; }
+      var hot = 0;
+      if (sweep >= 0) { var d = x - sweep; if (d < 0 && d > -10) hot = (10 + d) / 10; }
+      ctx.fillStyle = hot > 0 ? "rgba(240,194,90," + (0.15 + hot * 0.6) + ")" : "rgba(64,120,102," + Math.max(0.08, a) + ")";
+      ctx.fillRect(x * size + 3, y * size + 3, size - 6, size - 6);
+    }
+    if (sweep >= 0) { sweep += 0.55; if (sweep > cols + 10) sweep = 0; }
+    raf = requestAnimationFrame(draw);
+  }
+  layout(); addEventListener("resize", layout);
+  if (reduce) { draw(0); cancelAnimationFrame(raf); }
+  else if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { cancelAnimationFrame(raf); if (es[0].isIntersecting) raf = requestAnimationFrame(draw); }).observe(cv);
+  } else raf = requestAnimationFrame(draw);
+
+  /* ---- detection ---- */
+  function webglRenderer() {
+    try {
+      var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+      if (!gl) return "";
+      var ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "") : String(gl.getParameter(gl.RENDERER) || "");
+    } catch (e) { return ""; }
+  }
+  function prettyRenderer(r) {
+    var m = /ANGLE \([^,]+,\s*([^,(]+?)(?:\s*\(0x[0-9a-f]+\))?(?:\s+Direct3D|\s+OpenGL|,|\)|$)/i.exec(r);
+    var s = m ? m[1] : r;
+    return s.replace(/ANGLE Metal Renderer:\s*/i, "").replace(/\/PCIe\/SSE2/i, "").trim();
+  }
+
+  function wgsl(N) {
+    return "const N:u32=" + N + "u;const T:u32=16u;" +
+      "@group(0)@binding(0)var<storage,read>A:array<f32>;@group(0)@binding(1)var<storage,read>B:array<f32>;@group(0)@binding(2)var<storage,read_write>C:array<f32>;" +
+      "var<workgroup>As:array<f32,256>;var<workgroup>Bs:array<f32,256>;" +
+      "@compute @workgroup_size(16,16)fn main(@builtin(global_invocation_id)g:vec3<u32>,@builtin(local_invocation_id)l:vec3<u32>){" +
+      "let row=g.y;let col=g.x;var acc=0.0;" +
+      "for(var t=0u;t<N/T;t++){As[l.y*T+l.x]=A[row*N+t*T+l.x];Bs[l.y*T+l.x]=B[(t*T+l.y)*N+col];workgroupBarrier();" +
+      "for(var k=0u;k<T;k++){acc+=As[l.y*T+k]*Bs[k*T+l.x];}workgroupBarrier();}C[row*N+col]=acc;}";
+  }
+
+  // Times an N x N matrix multiply on the GPU; returns milliseconds per multiply (best of `rounds`).
+  async function timeMatmul(device, N, budgetMs, rounds, onProgress, p0, p1) {
+    var bytes = N * N * 4, U = GPUBufferUsage;
+    var mk = function (u) { return device.createBuffer({ size: bytes, usage: u }); };
+    var A = mk(U.STORAGE | U.COPY_DST), B = mk(U.STORAGE | U.COPY_DST), C = mk(U.STORAGE);
+    var data = new Float32Array(N * N); for (var i = 0; i < data.length; i++) data[i] = (i % 13) * 0.01;
+    device.queue.writeBuffer(A, 0, data); device.queue.writeBuffer(B, 0, data);
+    var pipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: wgsl(N) }), entryPoint: "main" } });
+    var bind = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: A } }, { binding: 1, resource: { buffer: B } }, { binding: 2, resource: { buffer: C } }] });
+    async function run(reps) {
+      var enc = device.createCommandEncoder();
+      for (var r = 0; r < reps; r++) { var p = enc.beginComputePass(); p.setPipeline(pipe); p.setBindGroup(0, bind); p.dispatchWorkgroups(N / 16, N / 16); p.end(); }
+      var t0 = performance.now(); device.queue.submit([enc.finish()]); await device.queue.onSubmittedWorkDone();
+      return performance.now() - t0;
+    }
+    var first = await run(1);
+    var reps = Math.max(1, Math.min(40, Math.round(budgetMs / Math.max(first, 0.5))));
+    var best = first;
+    for (var k = 0; k < rounds; k++) { var ms = await run(reps); best = Math.min(best, ms / reps); onProgress(p0 + (p1 - p0) * (k + 1) / rounds); }
+    A.destroy(); B.destroy(); C.destroy();
+    return best;
+  }
+
+  async function benchmark(onProgress) {
+    var none = { tflops: null, info: null };
+    if (!navigator.gpu) return none;
+    var adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    if (!adapter) return none;
+    var info = adapter.info || (adapter.requestAdapterInfo ? await adapter.requestAdapterInfo() : null);
+    var infoText = info ? [info.vendor, info.architecture, info.device, info.description].join(" ").toLowerCase() : "";
+    if ((info && info.isFallbackAdapter) || adapter.isFallbackAdapter || NOT_GPU.test(infoText)) return { tflops: null, info: info };
+    var device = await adapter.requestDevice();
+    onProgress(0.1);
+    // a small probe first, so a weak or software GPU never runs the full test
+    var probe = await timeMatmul(device, 512, 150, 1, onProgress, 0.1, 0.3);
+    var N = probe < 40 ? 2048 : 512;
+    var ms = N === 512 ? probe : await timeMatmul(device, N, 500, 3, onProgress, 0.3, 1);
+    device.destroy();
+    return { tflops: (2 * Math.pow(N, 3)) / (ms / 1000) / 1e12, info: info };
+  }
+
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise(function (r) { setTimeout(function () { r({ tflops: null, info: null, timedOut: true }); }, ms); })]);
+  }
+
+  /* ---- flow ---- */
+  var state = { card: null, tflops: null, source: "check", tier: "unknown" };
+  var rows = { gpu: $("rGpu"), mem: $("rMem"), cpu: $("rCpu"), ram: $("rRam"), tf: $("rTf") };
+  function mark(row, cls) { row.className = cls; }
+
+  async function check() {
+    var btn = $("run"); btn.disabled = true; btn.textContent = "Checking…";
+    $("scanner").classList.add("running"); sweep = 0; $("phase").textContent = "Checking";
+    Object.keys(rows).forEach(function (k) { mark(rows[k], ""); });
+    $("tfBar").style.width = "0";
+
+    var phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent) && !navigator.gpu);
+
+    mark(rows.gpu, "busy"); await sleep(500);
+    var raw = webglRenderer(), card = identify(raw);
+    var software = NOT_GPU.test(raw.toLowerCase());
+    var shown = !raw ? "Hidden by the browser" : software ? "Software graphics only" : prettyRenderer(raw);
+    $("vGpu").textContent = card ? card.name : shown; $("vGpu").title = raw;
+    mark(rows.gpu, card ? (tierOf(card) === "none" ? "bad" : "ok") : software ? "bad" : "warn");
+
+    mark(rows.mem, "busy"); await sleep(400);
+    $("vMem").textContent = card && card.vram ? card.vram + " GB" : "--";
+    mark(rows.mem, card && card.vram ? (card.vram >= 10 ? "ok" : "bad") : "warn");
+
+    mark(rows.cpu, "busy"); await sleep(300);
+    var threads = navigator.hardwareConcurrency || 0;
+    $("vCpu").textContent = threads ? String(threads) : "--";
+    mark(rows.cpu, threads >= 8 ? "ok" : threads ? "warn" : "warn");
+
+    mark(rows.ram, "busy"); await sleep(300);
+    var ram = navigator.deviceMemory;
+    $("vRam").textContent = ram ? (ram >= 8 ? "8 GB or more" : ram + " GB") : "Not reported";
+    mark(rows.ram, ram ? (ram >= 8 ? "ok" : "warn") : "warn");
+
+    mark(rows.tf, "busy");
+    var res = { tflops: null, info: null };
+    try { res = await withTimeout(benchmark(function (p) { $("tfBar").style.width = Math.round(p * 100) + "%"; }), 20000); } catch (e) { res = { tflops: null, info: null }; }
+    $("tfBar").style.width = "100%";
+    if (!card && res.info) {
+      var guess = identify([res.info.description, res.info.device, res.info.vendor].join(" "));
+      if (guess) { card = guess; $("vGpu").textContent = card.name; $("vMem").textContent = card.vram ? card.vram + " GB" : "--"; mark(rows.gpu, "ok"); mark(rows.mem, card.vram >= 10 ? "ok" : "bad"); }
+    }
+    $("vTf").textContent = res.tflops ? fmt(res.tflops, 1) + " TFLOPS" : "Not available";
+    mark(rows.tf, res.tflops ? "ok" : "warn");
+
+    $("scanner").classList.remove("running"); sweep = -1; $("phase").textContent = "Done";
+    btn.disabled = false; btn.textContent = "Check again";
+    state.card = card; state.tflops = res.tflops; state.source = "check";
+    show(phone ? "phone" : tierOf(card));
+  }
+
+  function show(tier) {
+    state.tier = tier;
+    var c = COPY[tier], v = $("verdict");
+    v.className = "card verdict " + c.cls;
+    $("tierTag").textContent = c.tag; $("vTitle").textContent = c.title; $("vText").textContent = c.text;
+    $("sMem").textContent = state.card && state.card.vram ? state.card.vram + " GB" : "--";
+    $("sTf").textContent = state.tflops ? fmt(state.tflops, 1) : "--";
+    $("sCount").textContent = $("count").value || "1";
+    var list = $("canList"); list.innerHTML = "";
+    c.can.forEach(function (x) { var li = document.createElement("li"); li.textContent = x; list.appendChild(li); });
+    $("provForm").hidden = !c.form;
+    $("formTitle").textContent = tier === "waitlist" ? "Join the waitlist" : "Join the first provider cohort";
+    if (state.card) pick.value = state.card.name + "|" + state.card.vendor + "|" + state.card.vram;
+    var r = $("result"); var first = r.hidden; r.hidden = false;
+    if (first) setTimeout(function () { r.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); $("vTitle").focus({ preventScroll: true }); }, 150);
+  }
+
+  pick.addEventListener("change", function () {
+    if (!pick.value) return;
+    var p = pick.value.split("|");
+    state.card = { name: p[0], vendor: p[1], vram: Number(p[2]) }; state.source = "manual";
+    show(tierOf(state.card));
+  });
+  $("count").addEventListener("input", function () { $("sCount").textContent = $("count").value || "1"; });
+  $("run").addEventListener("click", check);
+
+  /* ---- commit ---- */
+  var form = $("provForm"), msg = $("regMsg"), regBtn = $("regBtn");
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = form.email.value.trim(), country = form.country.value.trim(), count = Math.round(Number(form.count.value));
+    msg.className = "msg";
+    if (!state.card) { msg.className = "msg err"; msg.textContent = "Choose your graphics card first."; pick.focus(); return; }
+    if (!(count >= 1 && count <= 64)) { msg.className = "msg err"; msg.textContent = "Enter how many cards you have, from 1 to 64."; form.count.focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.className = "msg err"; msg.textContent = "Enter an email address in the form name@example.com."; form.email.focus(); return; }
+    if (!country) { msg.className = "msg err"; msg.textContent = "Enter the country you live in."; form.country.focus(); return; }
+    var rig = { model: state.card.name, vendor: state.card.vendor, vram: state.card.vram, count: count, tflops: state.tflops || 0, tier: state.tier, source: state.source };
+    var summary = count + " x " + rig.model + " (" + rig.vram + " GB), " + (state.tflops ? fmt(state.tflops, 1) + " TFLOPS in browser, " : "") + rig.tier + " tier, from bitcomp.network/check";
+    regBtn.disabled = true; msg.textContent = "Committing…";
+    fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, country: country, interest: "provide", gpu: summary, rig: rig, company: form.company.value }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (res.ok) {
+          msg.className = "msg ok";
+          msg.textContent = state.tier === "waitlist" ? "You're on the waitlist. We'll email you when your card can take work." : "Committed. " + count + (count === 1 ? " GPU is" : " GPUs are") + " on the record, and we'll email you before the provider network opens.";
+          regBtn.textContent = "Committed";
+        } else { msg.className = "msg err"; msg.textContent = (res.j && res.j.error) || "That didn't go through. Try again in a minute."; regBtn.disabled = false; }
+      })
+      .catch(function () { msg.className = "msg err"; msg.textContent = "That didn't go through. Check your connection and try again."; regBtn.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

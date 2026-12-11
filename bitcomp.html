@@ -440,6 +440,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
       <a href="#network">Network</a>
       <a href="#sale">The sale</a>
       <a href="#funds">Use of funds</a>
+      <a href="/check">Check your GPU</a>
       <a href="#faq">Questions</a>
       <a class="btn sm mag" href="#register">Register</a>
     </nav>
@@ -538,7 +539,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
         <p class="lede">AI runs on GPUs, and most of the world's GPUs sit idle for part of the day. Bitcomp puts them to work training models, and pays only for work it can check.</p>
       </div>
       <ol class="steps">
-        <li class="card"><h3>Provide</h3><p>Run the Bitcomp client on a machine with a capable GPU. It picks up training jobs when the machine is free.</p></li>
+        <li class="card"><h3>Provide</h3><p>Run the Bitcomp client on a machine with a capable GPU. It picks up training jobs when the machine is free. <a href="/check">Check your GPU</a>.</p></li>
         <li class="card"><h3>Prove</h3><p>Every job returns its result with a fingerprint of the computation. The network checks it and runs a random sample of jobs again.</p></li>
         <li class="card"><h3>Get paid</h3><p>Work that passes is paid in BCU. Work that fails a check is not paid, and the provider's deposit is lost.</p></li>
       </ol>
@@ -603,6 +604,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
       </div>
       <figcaption class="app-cap">Preview of the provider client. Example data.</figcaption>
     </figure>
+    <div class="actions" style="margin-top:32px"><a class="btn mag" href="/check">Check your GPU</a><span class="small">Ten seconds in your browser: see which jobs your card can take, then commit it to the first provider cohort.</span></div>
   </div>
 </section>
 
@@ -674,27 +676,23 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
     <div class="split">
       <div class="head">
         <h2 id="tr-h">Where the money goes.</h2>
-        <p class="lede">Every contribution goes straight to Bitcomp's proceeds wallet on Base. Its address is published before the sale opens, so anyone can follow the balance. The money funds four things, and spending against this plan is reported every quarter.</p>
+        <p class="lede">Every contribution goes straight to Bitcomp's proceeds wallet on Base, at an address anyone can follow. As with EOS, Bitcomp decides how the money is spent: growing the network, marketing, the ecosystem and exchange liquidity. One part is promised in advance.</p>
       </div>
       <dl class="rows">
+        <div class="card"><dt>Ecosystem</dt><dd><h3>At least 20% of everything raised</h3><p>Grants, provider incentives and partner funds for the people and projects building on Bitcomp. The share grows with the raise.</p></dd></div>
         <div class="card"><dt>Growth</dt><dd><h3>Building the network</h3><p>Engineering, GPU capacity and the team that runs the network.</p></dd></div>
         <div class="card"><dt>Marketing</dt><dd><h3>Reaching buyers, providers and customers</h3><p>Campaigns, events and partners that bring people to Bitcomp.</p></dd></div>
-        <div class="card"><dt>Ecosystem</dt><dd><h3>Grants and incentives</h3><p>Support for GPU providers, developers and partners building on the network.</p></dd></div>
         <div class="card"><dt>Liquidity</dt><dd><h3>Exchange listings and market making</h3><p>So BCU can be bought and sold from the moment it is claimed.</p></dd></div>
       </dl>
     </div>
     <figure class="vault" id="vault">
-      <div class="vbar" role="img" aria-label="Planned use of funds: 40% growth, 20% marketing, 20% ecosystem, 20% liquidity.">
-        <div style="flex:40"><i style="background:linear-gradient(90deg,#F0C25A,#FFE3A0)"></i></div>
-        <div style="flex:20"><i style="background:#EEF2EC"></i></div>
-        <div style="flex:20"><i style="background:#C9D3CD"></i></div>
-        <div style="flex:20"><i style="background:#4E7268"></i></div>
+      <div class="vbar" role="img" aria-label="At least 20% of the proceeds go to the ecosystem; Bitcomp decides how the rest is spent.">
+        <div style="flex:20"><i style="background:linear-gradient(90deg,#F0C25A,#FFE3A0)"></i></div>
+        <div style="flex:80"><i style="background:#2C5749"></i></div>
       </div>
       <div class="vkey">
-        <div style="flex:40"><span class="fig" data-count="40" data-suffix="%">40%</span><p>Growth</p></div>
-        <div style="flex:20"><span class="fig" data-count="20" data-suffix="%">20%</span><p>Marketing</p></div>
-        <div style="flex:20"><span class="fig" data-count="20" data-suffix="%">20%</span><p>Ecosystem</p></div>
-        <div style="flex:20"><span class="fig" data-count="20" data-suffix="%">20%</span><p>Liquidity</p></div>
+        <div style="flex:20"><span class="fig" data-count="20" data-suffix="%">20%</span><p>Ecosystem, at least</p></div>
+        <div style="flex:80"><span class="fig" data-count="80" data-suffix="%">80%</span><p>Growth, marketing and liquidity, as Bitcomp decides</p></div>
       </div>
     </figure>
   </div>
@@ -726,7 +724,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
       <details><summary>Can a big buyer take everything?</summary><p>No. A big buyer only ever gets a share of one window, at the same price as everyone else in it, and sending more raises the window's price for them too. There are 351 windows over the year.</p></details>
       <details><summary>When does the sale start?</summary><p>When outside GPU providers are live on the peer network, so buyers can see a working network first. People on the registration list hear the date before anyone else.</p></details>
       <details><summary>Who can take part?</summary><p>The sale will not be open in every country. Eligibility is confirmed at registration, with an identity check, before anyone can send funds.</p></details>
-      <details><summary>What happens to the money?</summary><p>It goes straight to Bitcomp's proceeds wallet on Base, whose address is published before the sale opens. It pays for growing the network, marketing, the ecosystem and exchange liquidity, and spending is reported every quarter.</p></details>
+      <details><summary>What happens to the money?</summary><p>It goes straight to Bitcomp's proceeds wallet on Base, whose address is published before the sale opens. Bitcomp decides how it is spent, on growing the network, marketing and exchange liquidity, and at least 20% of everything raised goes to the ecosystem.</p></details>
       <details><summary>Is there a private round?</summary><p>No. Every buyer, large or small, buys in the windows at that window's price. The only BCU not sold is Lathe Intelligence's 10%, which vests over ten years.</p></details>
     </div>
   </div>
