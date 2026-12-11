@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bitcomp | Proven GPU compute for AI, and the BCU open sale</title>
-<meta name="description" content="Bitcomp pays GPU owners in BCU for AI compute it can verify. 900,000,000 BCU go to the public in a year-long open sale, one price per window.">
+<meta name="description" content="Bitcomp pays GPU owners in BCU for AI compute it can verify. 900M BCU go to the public: a year-long open sale, one price per window, and an early-member pool.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#06120F">
 <link rel="icon" href="/bitcomp-favicon.ico" sizes="48x48">
@@ -16,7 +16,7 @@
 <meta property="og:site_name" content="Bitcomp">
 <meta property="og:url" content="https://bitcomp.network/">
 <meta property="og:title" content="Bitcomp | Compute, proven">
-<meta property="og:description" content="GPUs paid in BCU for AI work they can prove. 900,000,000 BCU in a year-long open sale, one price for everyone in each window, no private round.">
+<meta property="og:description" content="GPUs paid in BCU for AI work they can prove. 900M BCU for the public: a year-long open sale with one price per window and no private round, plus 9M for early members.">
 <meta property="og:image" content="https://bitcomp.network/bitcomp-og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -24,10 +24,10 @@
 <meta property="og:image:alt" content="Bitcomp. Compute, proven. 900M BCU for the public, 351 sale windows, 0 private rounds.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Bitcomp | Compute, proven">
-<meta name="twitter:description" content="GPUs paid in BCU for AI work they can prove. 900,000,000 BCU in a year-long open sale, one price for everyone in each window, no private round.">
+<meta name="twitter:description" content="GPUs paid in BCU for AI work they can prove. 900M BCU for the public: a year-long open sale with one price per window and no private round, plus 9M for early members.">
 <meta name="twitter:image" content="https://bitcomp.network/bitcomp-og.jpg">
 <meta name="twitter:image:alt" content="Bitcomp. Compute, proven. 900M BCU for the public, 351 sale windows, 0 private rounds.">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://bitcomp.network/#org","name":"Bitcomp","url":"https://bitcomp.network/","logo":"https://bitcomp.network/bitcomp-icon-512.png","email":"hello@latheintelligence.com","parentOrganization":{"@type":"Organization","name":"Snape Industries LLC"},"brand":{"@type":"Brand","name":"Bitcomp"},"knowsAbout":["GPU compute","AI model training","BCU"]},{"@type":"Organization","@id":"https://latheintelligence.com/#org","name":"Lathe Intelligence","url":"https://latheintelligence.com/","description":"Trains specialised AI models that clients own outright. Builds and runs Bitcomp."},{"@type":"WebSite","@id":"https://bitcomp.network/#site","url":"https://bitcomp.network/","name":"Bitcomp","publisher":{"@id":"https://bitcomp.network/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://bitcomp.network/#page","url":"https://bitcomp.network/","name":"Bitcomp | Compute, proven","description":"Bitcomp pays GPU owners in BCU for AI compute it can verify. 900,000,000 BCU go to the public in a year-long open sale, one price per window.","isPartOf":{"@id":"https://bitcomp.network/#site"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://bitcomp.network/bitcomp-og.jpg","width":1200,"height":630},"inLanguage":"en"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://bitcomp.network/#org","name":"Bitcomp","url":"https://bitcomp.network/","logo":"https://bitcomp.network/bitcomp-icon-512.png","email":"hello@latheintelligence.com","parentOrganization":{"@type":"Organization","name":"Snape Industries LLC"},"brand":{"@type":"Brand","name":"Bitcomp"},"knowsAbout":["GPU compute","AI model training","BCU"],"sameAs":["https://t.me/bitcompnetwork"]},{"@type":"Organization","@id":"https://latheintelligence.com/#org","name":"Lathe Intelligence","url":"https://latheintelligence.com/","description":"Trains specialised AI models that clients own outright. Builds and runs Bitcomp."},{"@type":"WebSite","@id":"https://bitcomp.network/#site","url":"https://bitcomp.network/","name":"Bitcomp","publisher":{"@id":"https://bitcomp.network/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://bitcomp.network/#page","url":"https://bitcomp.network/","name":"Bitcomp | Compute, proven","description":"Bitcomp pays GPU owners in BCU for AI compute it can verify. 900M BCU go to the public: a year-long open sale, one price per window, and an early-member pool.","isPartOf":{"@id":"https://bitcomp.network/#site"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://bitcomp.network/bitcomp-og.jpg","width":1200,"height":630},"inLanguage":"en"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,6 +74,8 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
 .btn.full{width:100%}
 .btn.ghost{background:rgba(238,242,236,.06);color:var(--silk);box-shadow:0 0 0 1px var(--trace-hi) inset;backdrop-filter:blur(8px)}
 .btn.ghost:hover{box-shadow:0 0 0 1px var(--gold) inset}
+.reg .tg{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:22px;padding-top:20px;border-top:1px solid var(--trace)}
+.reg .tg p{flex:1 1 280px;color:var(--dim);font-size:16px;max-width:52ch}
 .btn.ghost::after{background:linear-gradient(110deg,transparent 30%,rgba(240,194,90,.25) 50%,transparent 70%)}
 
 /* nav */
@@ -179,20 +181,23 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
 .phases li.on b{opacity:1}
 .phases li.on[data-k="1"]::before{background:var(--gold);box-shadow:0 0 14px var(--gold)}
 .phases li.on[data-k="2"]::before{background:var(--silk);box-shadow:0 0 14px rgba(238,242,236,.8)}
-.phases li.on[data-k="3"]::before{background:var(--via);box-shadow:0 0 14px var(--via)}
+.phases li.on[data-k="3"]::before{background:var(--mint);box-shadow:0 0 14px var(--mint)}
+.phases li.on[data-k="4"]::before{background:var(--via);box-shadow:0 0 14px var(--via)}
 .phases li.on[data-k="0"]::before{box-shadow:0 0 14px rgba(238,242,236,.6)}
-.supply-legend{position:absolute;left:0;right:0;bottom:clamp(20px,4vh,44px);z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;pointer-events:none;padding-left:calc(42% + 20px)}
+.supply-legend{position:absolute;left:0;right:0;bottom:clamp(20px,4vh,44px);z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;pointer-events:none;padding-left:calc(42% + 20px)}
 .supply-legend div{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid var(--trace);opacity:.35;transition:opacity .6s,border-color .6s}
 .supply-legend div.on{opacity:1}
 .supply-legend div:nth-child(1).on{border-color:var(--gold)}
 .supply-legend div:nth-child(2).on{border-color:var(--silk)}
-.supply-legend div:nth-child(3).on{border-color:var(--via)}
-.supply-legend .fig{font-size:clamp(20px,1.9vw,30px)}
+.supply-legend div:nth-child(3).on{border-color:var(--mint)}
+.supply-legend div:nth-child(4).on{border-color:var(--via)}
+.supply-legend .fig{font-size:clamp(16px,1.4vw,24px)}
 .supply-legend p{font-size:14px;color:var(--dim)}
 .supply.static .supply-pin{height:auto;min-height:0;padding:120px 0 200px}
 .flat{display:none;grid-template-columns:repeat(50,minmax(0,1fr));gap:3px;margin-top:40px}
 .flat span{aspect-ratio:1;border-radius:1.5px;background:var(--silk)}
 .flat span.o{background:var(--gold)}
+.flat span.g{background:var(--mint)}
 .flat span.l{background:var(--via)}
 .supply.nogl .flat{display:grid}
 .supply.nogl .supply-ui{grid-template-columns:minmax(0,1fr)}
@@ -418,9 +423,10 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
   .supply-legend div{flex-direction:row;align-items:baseline;gap:12px;padding-top:8px}
   .supply-legend .fig{font-size:20px;min-width:7.4em}
   .supply-copy{gap:20px}
-  .phases li{padding:8px 0 8px 22px;font-size:15px}
-  .phases li b{font-size:16px}
-  .phases li::before{top:15px}
+  .phases{gap:2px}
+  .phases li{padding:5px 0 5px 22px;font-size:14px}
+  .phases li b{font-size:15px}
+  .phases li::before{top:11px}
   .phases li:not(.on) span{display:none}
   .meters{grid-template-columns:repeat(2,auto)}
   .tape{height:150px}
@@ -472,7 +478,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
     <div class="hero-copy">
       <p class="status"><i aria-hidden="true"></i>Early access. The sale has not opened.</p>
       <h1 id="hero-h" aria-label="Compute, proven."><span class="row" aria-hidden="true">Compute,</span><span class="row" aria-hidden="true">proven.</span></h1>
-      <p class="lede">Bitcomp pays GPUs for AI training they can prove, and settles in BCU. 900,000,000 BCU go to the public in a year-long open sale: two million at a time, one price for everyone in each window, no private round.</p>
+      <p class="lede">Bitcomp pays GPUs for AI training they can prove, and settles in BCU. 900,000,000 BCU go to the public. 891 million are sold over a year, two million at a time, one price for everyone in each window, no private round. 9 million go to early members and providers.</p>
       <div class="actions">
         <a class="btn mag" href="#register">Register to take part</a>
         <a class="btn ghost mag" href="#sale">How the sale works</a>
@@ -485,7 +491,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
         <span class="tag">Registration soon</span>
       </div>
       <div class="sched">
-        <div><span class="fig">200M</span><p>Opening window, 5 days</p></div>
+        <div><span class="fig">191M</span><p>Opening window, 5 days</p></div>
         <div><span class="fig">2M</span><p>Each of 350 daily windows, every 23 hours</p></div>
       </div>
       <div class="prog">
@@ -527,23 +533,25 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
 <section class="supply" id="supply" aria-labelledby="sup-h">
   <div class="supply-pin">
     <div class="supply-shade" aria-hidden="true"></div>
-    <canvas id="supplyGL" role="img" aria-label="One billion BCU as 1,000 cubes of one million each: 200 for the opening window, 700 for 350 daily windows, 100 for Lathe Intelligence."></canvas>
+    <canvas id="supplyGL" role="img" aria-label="One billion BCU as 1,000 cubes of one million each: 191 for the opening window, 700 for 350 daily windows, 9 for early members and providers, 100 for Lathe Intelligence."></canvas>
     <div class="wrap supply-ui">
       <div class="supply-copy">
         <h2 id="sup-h">One billion BCU. Every million accounted for.</h2>
         <ol class="phases">
           <li data-k="0" class="on"><b>Each cube is one million BCU.</b><span>A thousand cubes: 900 for the public, 100 for Lathe Intelligence.</span></li>
-          <li data-k="1"><b>200,000,000 for the opening window.</b><span>Sold over five days, at one price for everyone.</span></li>
+          <li data-k="1"><b>191,000,000 for the opening window.</b><span>Sold over five days, at one price for everyone.</span></li>
           <li data-k="2"><b>700,000,000 across 350 daily windows.</b><span>Two million BCU every 23 hours, for about 340 days.</span></li>
-          <li data-k="3"><b>100,000,000 to Lathe Intelligence.</b><span>The company that builds and runs the network, vested over ten years.</span></li>
+          <li data-k="3"><b>9,000,000 for early members and providers.</b><span>Shared by points earned before launch, in the Telegram programme and on the network.</span></li>
+          <li data-k="4"><b>100,000,000 to Lathe Intelligence.</b><span>The company that builds and runs the network, vested over ten years.</span></li>
         </ol>
         <div class="flat" id="flat" aria-hidden="true"></div>
       </div>
     </div>
     <div class="wrap supply-legend" aria-hidden="true">
-      <div data-k="1"><span class="fig">200,000,000</span><p>Opening window</p></div>
+      <div data-k="1"><span class="fig">191,000,000</span><p>Opening window</p></div>
       <div data-k="2"><span class="fig">700,000,000</span><p>350 daily windows</p></div>
-      <div data-k="3"><span class="fig">100,000,000</span><p>Lathe Intelligence</p></div>
+      <div data-k="3"><span class="fig">9,000,000</span><p>Early members</p></div>
+      <div data-k="4"><span class="fig">100,000,000</span><p>Lathe Intelligence</p></div>
     </div>
   </div>
 </section>
@@ -769,6 +777,10 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
     <div class="head">
       <h2 id="reg-h">Take part from the first window.</h2>
       <p class="lede">Registered people hear first when identity checks open and when the opening window is set. GPU owners can join the first provider cohort here too.</p>
+      <div class="tg">
+        <p>Or join on Telegram. Points you earn there before the sale become a share of 9,000,000 BCU at launch, and creators are paid in USDC for videos.</p>
+        <a class="btn ghost sm" href="https://t.me/BitcompNetworkBot?start=site">Open the Bitcomp bot</a>
+      </div>
     </div>
     <form id="regForm" class="card" novalidate>
       <div class="two">
@@ -802,7 +814,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
   <div class="wrap">
     <div class="top">
       <span class="lockup" style="font-size:18px"><svg fill="#F0C25A" aria-hidden="true"><use href="#bk"/></svg><span>Bitcomp</span></span>
-      <nav aria-label="Footer"><a href="https://latheintelligence.com">Lathe Intelligence</a><a href="#register">Register</a><a href="#top">bitcomp.network</a></nav>
+      <nav aria-label="Footer"><a href="https://latheintelligence.com">Lathe Intelligence</a><a href="https://t.me/bitcompnetwork">Telegram</a><a href="#register">Register</a><a href="#top">bitcomp.network</a></nav>
     </div>
     <div class="foot-word" aria-hidden="true">Bitcomp</div>
     <p>&copy; 2026 Snape Industries LLC. Bitcomp is a project of Snape Industries LLC. 111 NE 1st St, 8th Floor Suite #89396, Miami, FL 33132, United States.</p>
