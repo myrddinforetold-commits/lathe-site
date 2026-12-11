@@ -12,7 +12,8 @@ function cleanRig(r) {
   if (!r || typeof r !== "object") return null;
   const model = String(r.model || "").trim().slice(0, 80);
   const vendor = VENDORS.has(r.vendor) ? r.vendor : "other";
-  const tier = TIERS.has(r.tier) ? r.tier : "none";
+  let tier = TIERS.has(r.tier) ? r.tier : "none";
+  if (["full", "standard", "light"].includes(tier) && vendor !== "nvidia" && vendor !== "amd") tier = "waitlist";
   const vram = Math.round(Number(r.vram) || 0);
   const count = Math.round(Number(r.count) || 0);
   const tflops = Math.round((Number(r.tflops) || 0) * 10) / 10;
@@ -53,7 +54,7 @@ export async function onRequestPost({ request, env }) {
   if (rig) {
     // one rig per email: re-registering replaces it, so totals never double count
     await env.REGISTRATIONS.put("rig:" + email, JSON.stringify({ ...rig, updated: now }), {
-      metadata: { t: rig.tier, n: rig.count, v: rig.vram, f: rig.tflops },
+      metadata: { t: rig.tier, n: rig.count, v: rig.vram, f: rig.tflops, d: rig.vendor },
     });
   }
   return json({ ok: true });
