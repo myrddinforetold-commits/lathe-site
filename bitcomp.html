@@ -27,7 +27,7 @@
 <meta name="twitter:description" content="GPUs paid in BCU for AI work they can prove. 900,000,000 BCU in a year-long open sale, one price for everyone in each window, no private round.">
 <meta name="twitter:image" content="https://bitcomp.network/bitcomp-og.jpg">
 <meta name="twitter:image:alt" content="Bitcomp. Compute, proven. 900M BCU for the public, 351 sale windows, 0 private rounds.">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://bitcomp.network/#org","name":"Bitcomp","url":"https://bitcomp.network/","logo":"https://bitcomp.network/bitcomp-icon-512.png","email":"hello@latheintelligence.com","parentOrganization":{"@type":"Organization","name":"Snape Industries LLC"}},{"@type":"WebSite","@id":"https://bitcomp.network/#site","url":"https://bitcomp.network/","name":"Bitcomp","publisher":{"@id":"https://bitcomp.network/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://bitcomp.network/#page","url":"https://bitcomp.network/","name":"Bitcomp | Compute, proven","description":"Bitcomp pays GPU owners in BCU for AI compute it can verify. 900,000,000 BCU go to the public in a year-long open sale, one price per window.","isPartOf":{"@id":"https://bitcomp.network/#site"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://bitcomp.network/bitcomp-og.jpg","width":1200,"height":630},"inLanguage":"en"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://bitcomp.network/#org","name":"Bitcomp","url":"https://bitcomp.network/","logo":"https://bitcomp.network/bitcomp-icon-512.png","email":"hello@latheintelligence.com","parentOrganization":{"@type":"Organization","name":"Snape Industries LLC"},"brand":{"@type":"Brand","name":"Bitcomp"},"knowsAbout":["GPU compute","AI model training","BCU"]},{"@type":"Organization","@id":"https://latheintelligence.com/#org","name":"Lathe Intelligence","url":"https://latheintelligence.com/","description":"Trains specialised AI models that clients own outright. Builds and runs Bitcomp."},{"@type":"WebSite","@id":"https://bitcomp.network/#site","url":"https://bitcomp.network/","name":"Bitcomp","publisher":{"@id":"https://bitcomp.network/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://bitcomp.network/#page","url":"https://bitcomp.network/","name":"Bitcomp | Compute, proven","description":"Bitcomp pays GPU owners in BCU for AI compute it can verify. 900,000,000 BCU go to the public in a year-long open sale, one price per window.","isPartOf":{"@id":"https://bitcomp.network/#site"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://bitcomp.network/bitcomp-og.jpg","width":1200,"height":630},"inLanguage":"en"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -275,6 +275,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
 .rows dt{font-size:15px;color:var(--gold);font-weight:500;padding-top:4px}
 .rows h3{font-size:21px;font-weight:600;letter-spacing:-.02em;margin-bottom:6px}
 .rows dd p{color:var(--dim)}
+.rows dd p a{color:var(--silk);text-decoration-color:var(--gold);text-underline-offset:3px}
 .rows > div.on{box-shadow:0 0 0 1px rgba(240,194,90,.55) inset,0 0 40px -16px rgba(240,194,90,.5)}
 
 /* sale tape */
@@ -534,7 +535,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
           <li data-k="0" class="on"><b>Each cube is one million BCU.</b><span>A thousand cubes: 900 for the public, 100 for Lathe Intelligence.</span></li>
           <li data-k="1"><b>200,000,000 for the opening window.</b><span>Sold over five days, at one price for everyone.</span></li>
           <li data-k="2"><b>700,000,000 across 350 daily windows.</b><span>Two million BCU every 23 hours, for about 340 days.</span></li>
-          <li data-k="3"><b>100,000,000 to Lathe Intelligence.</b><span>The company that builds the network, vested over ten years.</span></li>
+          <li data-k="3"><b>100,000,000 to Lathe Intelligence.</b><span>The company that builds and runs the network, vested over ten years.</span></li>
         </ol>
         <div class="flat" id="flat" aria-hidden="true"></div>
       </div>
@@ -646,9 +647,26 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
       </div>
       <dl class="rows">
         <div class="card" data-k="0"><dt>Earn</dt><dd><h3>Paid for verified work</h3><p>GPU providers are paid in BCU for every job that passes the network's checks.</p></dd></div>
-        <div class="card" data-k="1"><dt>Spend</dt><dd><h3>Training and inference</h3><p>Customers pay for compute in BCU. Lathe Intelligence, which trains specialised models for its clients, is the first.</p></dd></div>
+        <div class="card" data-k="1"><dt>Spend</dt><dd><h3>Training and inference</h3><p>Customers pay for compute in BCU. <a href="#lathe">Lathe Intelligence</a>, which trains specialised models for its clients, is the first.</p></dd></div>
         <div class="card" data-k="2"><dt>Lock</dt><dd><h3>The provider's deposit</h3><p>Providers lock BCU before they take work, which ties their stake to the quality of what they return.</p></dd></div>
         <div class="card" data-k="3"><dt>New supply</dt><dd><h3>Only for verified work</h3><p>After launch, new BCU is issued only to pay providers, and never more than 5% of supply in a year.</p></dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="lathe" aria-labelledby="lathe-h">
+  <div class="wrap">
+    <div class="split">
+      <div class="head">
+        <h2 id="lathe-h">Built by Lathe Intelligence.</h2>
+        <p class="lede">Lathe Intelligence trains specialised AI models for organisations, and each client owns the model it pays for. Lathe builds and runs Bitcomp, and it is the network's first customer.</p>
+        <div class="actions" style="margin-top:28px"><a class="btn mag" href="https://latheintelligence.com">Visit Lathe Intelligence</a><a class="btn ghost mag" href="https://lathesports.com">See Lathe Sports</a></div>
+      </div>
+      <dl class="rows">
+        <div class="card"><dt>Customer</dt><dd><h3>Paid work from the first day</h3><p>Lathe's evaluation, inference and training jobs are the first work Bitcomp providers are paid for, before anyone else brings a job.</p></dd></div>
+        <div class="card"><dt>Commitment</dt><dd><h3>Vested over ten years</h3><p>Lathe Intelligence holds 10% of BCU, released in equal parts over ten years. None of it is sold in the sale.</p></dd></div>
+        <div class="card"><dt>Privacy</dt><dd><h3>Client data stays with Lathe</h3><p>Lathe's clients' data never goes to the network. Providers run jobs on public and synthetic data.</p></dd></div>
       </dl>
     </div>
   </div>
