@@ -289,17 +289,13 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
 .facts li{color:var(--dim);padding:26px}
 .facts b{color:var(--silk);font-weight:600;display:block;font-size:19px;letter-spacing:-.02em;margin-bottom:8px}
 
-/* treasury */
+/* use of funds */
 .split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,6vw,96px);align-items:start}
 .split > .head{position:sticky;top:120px;margin-bottom:0}
 .vault{margin-top:clamp(56px,7vw,96px)}
 .vbar{display:flex;gap:6px;height:96px}
 .vbar > div{position:relative;border-radius:14px;overflow:hidden;background:rgba(44,87,73,.25);box-shadow:0 0 0 1px var(--trace) inset}
 .vbar > div > i{position:absolute;inset:0;transform:scaleX(0);transform-origin:left}
-.vbar svg{position:absolute;right:14px;top:14px;width:22px;height:22px;z-index:1}
-.vbar .open-lock{display:none}
-.vbar > div.unlocked .open-lock{display:block}
-.vbar > div.unlocked .shut-lock{display:none}
 .vkey{display:flex;gap:6px;margin-top:16px}
 .vkey div{display:flex;flex-direction:column;gap:8px;padding-right:10px}
 .vkey .fig{font-size:clamp(24px,2.8vw,40px)}
@@ -434,8 +430,6 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
 <div class="progress" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="bk" viewBox="18 18 64 64"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></symbol>
-  <symbol id="lock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/></symbol>
-  <symbol id="unlock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 11V8a5 5 0 0 1 9.6-2"/><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/></symbol>
 </defs></svg>
 
 <header class="nav" id="nav">
@@ -445,7 +439,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
       <a href="#supply">BCU supply</a>
       <a href="#network">Network</a>
       <a href="#sale">The sale</a>
-      <a href="#treasury">Treasury</a>
+      <a href="#funds">Use of funds</a>
       <a href="#faq">Questions</a>
       <a class="btn sm mag" href="#register">Register</a>
     </nav>
@@ -653,7 +647,7 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
       </div>
     </div>
     <div class="tape" aria-hidden="true"><div class="tape-track" id="tape"></div></div>
-    <div class="wrap"><p class="lede">Token sales began as open, year-long distributions anyone could join. This one keeps that and fixes what went wrong: the money is locked until the network earns it, and buyers get it back if the network never launches.</p></div>
+    <div class="wrap"><p class="lede">Token sales began as open, year-long distributions anyone could join. This one keeps that: no private round, one price for everyone in each window, and every contribution and every price public on Base.</p></div>
   </div>
   <div class="sec" style="padding-top:clamp(48px,6vw,80px)">
     <div class="wrap">
@@ -675,34 +669,32 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
   </div>
 </section>
 
-<section class="sec up grid-bg" id="treasury" aria-labelledby="tr-h">
+<section class="sec up grid-bg" id="funds" aria-labelledby="tr-h">
   <div class="wrap">
     <div class="split">
       <div class="head">
-        <h2 id="tr-h">The money is locked until the network earns it.</h2>
-        <p class="lede">Every contribution goes into a treasury contract on Base that anyone can inspect. 30% is released for operations as each window closes. The other 70% is released only as the network reaches milestones set before the sale opens.</p>
+        <h2 id="tr-h">Where the money goes.</h2>
+        <p class="lede">Every contribution goes straight to Bitcomp's proceeds wallet on Base. Its address is published before the sale opens, so anyone can follow the balance. The money funds four things, and spending against this plan is reported every quarter.</p>
       </div>
       <dl class="rows">
-        <div class="card"><dt>Sign-off</dt><dd><h3>Three of five signers</h3><p>Every locked release needs three of five signers, at least two of them independent of Lathe Intelligence.</p></dd></div>
-        <div class="card"><dt>Backstop</dt><dd><h3>Returned if the network does not launch</h3><p>If the network has not launched 18 months after the sale closes, every locked dollar goes back to buyers in proportion to what they paid.</p></dd></div>
-        <div class="card"><dt>Holdings</dt><dd><h3>Dollars, not speculation</h3><p>The treasury holds USDC and short-dated tokenised US Treasury bills, nothing more volatile.</p></dd></div>
-        <div class="card"><dt>Reporting</dt><dd><h3>Every quarter</h3><p>Spend against plan is published each quarter beside the live on-chain balances.</p></dd></div>
+        <div class="card"><dt>Growth</dt><dd><h3>Building the network</h3><p>Engineering, GPU capacity and the team that runs the network.</p></dd></div>
+        <div class="card"><dt>Marketing</dt><dd><h3>Reaching buyers, providers and customers</h3><p>Campaigns, events and partners that bring people to Bitcomp.</p></dd></div>
+        <div class="card"><dt>Ecosystem</dt><dd><h3>Grants and incentives</h3><p>Support for GPU providers, developers and partners building on the network.</p></dd></div>
+        <div class="card"><dt>Liquidity</dt><dd><h3>Exchange listings and market making</h3><p>So BCU can be bought and sold from the moment it is claimed.</p></dd></div>
       </dl>
     </div>
     <figure class="vault" id="vault">
-      <div class="vbar" role="img" aria-label="Treasury releases: 30% operations, 25% at network launch, 20% at open platform, 15% at first scale target, 10% at second scale target.">
-        <div style="flex:30" class="unlocked"><i style="background:linear-gradient(90deg,#F0C25A,#FFE3A0)"></i><svg style="color:#10201A" aria-hidden="true"><use class="shut-lock" href="#lock"/><use class="open-lock" href="#unlock"/></svg></div>
-        <div style="flex:25"><i style="background:#EEF2EC"></i><svg style="color:#0B1D18" aria-hidden="true"><use class="shut-lock" href="#lock"/><use class="open-lock" href="#unlock"/></svg></div>
-        <div style="flex:20"><i style="background:#C9D3CD"></i><svg style="color:#0B1D18" aria-hidden="true"><use class="shut-lock" href="#lock"/><use class="open-lock" href="#unlock"/></svg></div>
-        <div style="flex:15"><i style="background:#A2B3AB"></i><svg style="color:#0B1D18" aria-hidden="true"><use class="shut-lock" href="#lock"/><use class="open-lock" href="#unlock"/></svg></div>
-        <div style="flex:10"><i style="background:#4E7268"></i><svg style="color:#EEF2EC" aria-hidden="true"><use class="shut-lock" href="#lock"/><use class="open-lock" href="#unlock"/></svg></div>
+      <div class="vbar" role="img" aria-label="Planned use of funds: 40% growth, 20% marketing, 20% ecosystem, 20% liquidity.">
+        <div style="flex:40"><i style="background:linear-gradient(90deg,#F0C25A,#FFE3A0)"></i></div>
+        <div style="flex:20"><i style="background:#EEF2EC"></i></div>
+        <div style="flex:20"><i style="background:#C9D3CD"></i></div>
+        <div style="flex:20"><i style="background:#4E7268"></i></div>
       </div>
       <div class="vkey">
-        <div style="flex:30"><span class="fig" data-count="30" data-suffix="%">30%</span><p>Operations, as each window closes</p></div>
-        <div style="flex:25"><span class="fig" data-count="25" data-suffix="%">25%</span><p>Network launch, when providers and customers settle in BCU</p></div>
-        <div style="flex:20"><span class="fig" data-count="20" data-suffix="%">20%</span><p>Open platform, when outside customers run jobs</p></div>
-        <div style="flex:15"><span class="fig" data-count="15" data-suffix="%">15%</span><p>First scale target</p></div>
-        <div style="flex:10"><span class="fig" data-count="10" data-suffix="%">10%</span><p>Second scale target</p></div>
+        <div style="flex:40"><span class="fig" data-count="40" data-suffix="%">40%</span><p>Growth</p></div>
+        <div style="flex:20"><span class="fig" data-count="20" data-suffix="%">20%</span><p>Marketing</p></div>
+        <div style="flex:20"><span class="fig" data-count="20" data-suffix="%">20%</span><p>Ecosystem</p></div>
+        <div style="flex:20"><span class="fig" data-count="20" data-suffix="%">20%</span><p>Liquidity</p></div>
       </div>
     </figure>
   </div>
@@ -734,8 +726,8 @@ footer p{font-size:13px;line-height:1.6;color:var(--dim);max-width:90ch}
       <details><summary>Can a big buyer take everything?</summary><p>No. A big buyer only ever gets a share of one window, at the same price as everyone else in it, and sending more raises the window's price for them too. There are 351 windows over the year.</p></details>
       <details><summary>When does the sale start?</summary><p>When outside GPU providers are live on the peer network, so buyers can see a working network first. People on the registration list hear the date before anyone else.</p></details>
       <details><summary>Who can take part?</summary><p>The sale will not be open in every country. Eligibility is confirmed at registration, with an identity check, before anyone can send funds.</p></details>
-      <details><summary>What happens to the money?</summary><p>It goes into a public treasury contract on Base. 30% is released for operations as each window closes; the rest is released in stages as the network reaches milestones, each needing three of five signers.</p></details>
-      <details><summary>What if the network never launches?</summary><p>If it has not launched 18 months after the sale closes, the locked part of the treasury goes back to buyers in proportion to what they paid.</p></details>
+      <details><summary>What happens to the money?</summary><p>It goes straight to Bitcomp's proceeds wallet on Base, whose address is published before the sale opens. It pays for growing the network, marketing, the ecosystem and exchange liquidity, and spending is reported every quarter.</p></details>
+      <details><summary>Is there a private round?</summary><p>No. Every buyer, large or small, buys in the windows at that window's price. The only BCU not sold is Lathe Intelligence's 10%, which vests over ten years.</p></details>
     </div>
   </div>
 </section>
