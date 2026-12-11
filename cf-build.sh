@@ -3,4 +3,4 @@
 set -e
 rm -rf dist && mkdir -p dist
 cp *.html *.txt *.xml *.ico *.svg *.png *.jpg _headers dist/
-cp -r m h dist/
+cp -r m h b dist/
