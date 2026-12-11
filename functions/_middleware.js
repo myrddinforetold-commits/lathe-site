@@ -3,9 +3,9 @@
 // robots.txt and sitemap to its own files before static files are served.
 const SITES = [
   [/(^|\.)lathesports\.com$/, { '/': '/sports', '/robots.txt': '/sports-robots.txt', '/sitemap.xml': '/sports-sitemap.xml' }],
-  [/(^|\.)bitcomp\.network$/, { '/': '/bitcomp', '/check': '/bitcomp-check', '/robots.txt': '/bitcomp-robots.txt', '/sitemap.xml': '/bitcomp-sitemap.xml',
+  [/(^|\.)bitcomp\.network$/, { '/': '/bitcomp', '/check': '/bitcomp-check', '/link': '/bitcomp-link', '/robots.txt': '/bitcomp-robots.txt', '/sitemap.xml': '/bitcomp-sitemap.xml',
     '/favicon.ico': '/bitcomp-favicon.ico', '/favicon.svg': '/bitcomp-favicon.svg', '/apple-touch-icon.png': '/bitcomp-apple-touch-icon.png' }],
-  [/\.pages\.dev$/, { '/check': '/bitcomp-check' }], // previews: same short path for the GPU check
+  [/\.pages\.dev$/, { '/check': '/bitcomp-check', '/link': '/bitcomp-link' }], // previews: same short path for the GPU check
 ];
 export async function onRequest(context) {
   const url = new URL(context.request.url);

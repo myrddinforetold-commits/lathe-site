@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Link your machine | Bitcomp</title>
+<meta name="description" content="Link a machine running the Bitcomp app to the wallet its earnings go to.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06120F">
+<link rel="icon" href="/bitcomp-favicon.ico" sizes="48x48">
+<link rel="icon" href="/bitcomp-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/bitcomp-apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06120F;--panel:#0B1D18;--trace:#1C3931;--trace-hi:#2C5749;--silk:#EEF2EC;--dim:#94AAA0;--gold:#F0C25A;--mint:#6FE3B0;--red:#FF8A7A}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{min-height:100svh;color:var(--silk);font:400 17px/1.55 Geist,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(60% 50% at 50% 0%,rgba(240,194,90,.08),transparent 70%),linear-gradient(rgba(28,57,49,.35) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(28,57,49,.35) 1px,transparent 1px) 0 0/28px 28px,var(--bg)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.top{max-width:560px;margin:0 auto;padding:28px 22px 0}
+.lockup{display:inline-flex;align-items:center;gap:.42em;text-decoration:none;font-weight:600;letter-spacing:-.035em;font-size:22px}
+.lockup svg{width:1em;height:1em;filter:drop-shadow(0 0 10px rgba(240,194,90,.6))}
+main{max-width:560px;margin:0 auto;padding:48px 22px 64px;display:flex;flex-direction:column;gap:20px}
+h1{font-size:clamp(34px,7vw,48px);font-weight:600;letter-spacing:-.045em;line-height:1}
+.lede{color:#C3D1CA}
+.card{background:linear-gradient(160deg,rgba(14,36,30,.85),rgba(6,18,15,.85));border:1px solid var(--trace-hi);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.code{font-family:Doto,monospace;font-weight:900;color:var(--gold);font-size:30px;letter-spacing:.14em;text-shadow:0 0 18px rgba(240,194,90,.35)}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.k{color:var(--dim);font-size:14px}
+.gpus{list-style:none;display:flex;flex-direction:column;gap:6px}
+.gpus li{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.tier{font-size:13px;border-radius:999px;padding:2px 10px;background:rgba(111,227,176,.12);color:var(--mint);white-space:nowrap}
+.tier.no{background:rgba(255,138,122,.1);color:var(--red)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 30px;border-radius:999px;border:0;background:var(--gold);color:#10201A;font:600 17px Geist,system-ui,sans-serif;cursor:pointer;box-shadow:0 10px 30px rgba(240,194,90,.2)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ghost{background:rgba(238,242,236,.06);color:var(--silk);box-shadow:0 0 0 1px var(--trace-hi) inset}
+.wallet{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;word-break:break-all}
+.note{color:var(--dim);font-size:15px}
+.msg{font-size:15px;border-radius:14px;padding:12px 14px}
+.msg.err{background:rgba(255,138,122,.08);color:var(--red);border:1px solid rgba(255,138,122,.3)}
+.msg.ok{background:rgba(111,227,176,.08);color:var(--mint);border:1px solid rgba(111,227,176,.3)}
+.done-mark{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:rgba(111,227,176,.12);color:var(--mint);font-size:28px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="bk" viewBox="18 18 64 64"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></symbol></svg>
+<div class="top"><a class="lockup" href="/"><svg fill="#F0C25A" aria-hidden="true"><use href="#bk"/></svg><span>Bitcomp</span></a></div>
+<main>
+  <section id="step-link" aria-labelledby="h">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <h1 id="h">Link your machine to your wallet.</h1>
+      <p class="lede">The Bitcomp app on your computer showed this code. Sign one message with your wallet and the machine's earnings go to that wallet.</p>
+      <div class="card">
+        <div class="row"><span class="k">Code</span><span class="code" id="code">--------</span></div>
+        <ul class="gpus" id="gpus"><li class="k">Looking up the machine.</li></ul>
+        <div class="row"><span class="k" id="expires"></span></div>
+      </div>
+      <p class="msg err" id="err" role="alert" hidden></p>
+      <button class="btn" id="connect" disabled>Connect wallet</button>
+      <div class="card" id="signCard" hidden>
+        <div class="row"><span class="k">Wallet</span><span class="wallet" id="wallet"></span></div>
+        <button class="btn" id="sign">Sign to link</button>
+      </div>
+      <p class="note">Signing links this machine to your address. It sends no transaction, costs nothing and gives no access to your funds.</p>
+    </div>
+  </section>
+  <section id="step-done" aria-labelledby="dh" hidden>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="done-mark" aria-hidden="true">✓</div>
+      <h1 id="dh">Linked.</h1>
+      <p class="lede">Earnings from this machine go to <span class="wallet" id="doneWallet"></span>. You can close this page; the app carries on by itself.</p>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const code = (q.get('code') || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 8);
+  // The coordinator; previews and local copies of this page may point elsewhere for testing.
+  const testHost = /\.pages\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+  const API = (testHost && q.get('coordinator')) || 'https://coordinator.bitcomp.network';
+  const TIER = { full: 'Full tier', standard: 'Standard tier', light: 'Light tier', waitlist: 'Waitlist', below: 'Below the line', unsupported: 'Not supported' };
+  let info = null, account = null;
+
+  const fail = (text) => { $('err').textContent = text; $('err').hidden = false; };
+  $('code').textContent = code || '--------';
+  if (code.length !== 8) return fail('This link has no code. Open it from the Bitcomp app on your computer.');
+
+  fetch(`${API}/v1/link/${code}`).then(async (r) => {
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "The network couldn't be reached. Try again in a moment.");
+    info = d;
+    const list = $('gpus');
+    list.textContent = '';
+    for (const g of d.gpus) {
+      const li = document.createElement('li');
+      const ok = ['full', 'standard', 'light'].includes(g.tier);
+      li.append(Object.assign(document.createElement('span'), { textContent: g.name }), Object.assign(document.createElement('span'), { className: 'tier' + (ok ? '' : ' no'), textContent: TIER[g.tier] || g.tier }));
+      list.append(li);
+    }
+    const tick = () => {
+      const left = Math.max(0, d.expires_at - Math.floor(Date.now() / 1000));
+      $('expires').textContent = left ? `This code works for ${Math.ceil(left / 60)} more minute${left > 60 ? 's' : ''}.` : 'This code has expired. The app shows a new one.';
+      if (!left) $('connect').disabled = true;
+    };
+    tick();
+    setInterval(tick, 15000);
+    $('connect').disabled = false;
+  }).catch((e) => fail(e.message));
+
+  $('connect').addEventListener('click', async () => {
+    $('err').hidden = true;
+    if (!window.ethereum) return fail('No wallet found in this browser. Open this page in a browser with a wallet such as Coinbase Wallet, MetaMask or Rabby, or in your wallet app\'s own browser.');
+    try {
+      [account] = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      $('wallet').textContent = account;
+      $('signCard').hidden = false;
+      $('connect').hidden = true;
+    } catch (e) {
+      fail(e.code === 4001 ? 'The wallet connection was cancelled.' : `The wallet didn't connect: ${e.message || e}`);
+    }
+  });
+
+  $('sign').addEventListener('click', async () => {
+    $('err').hidden = true;
+    $('sign').disabled = true;
+    try {
+      const message = info.message.replace('{wallet}', account.toLowerCase());
+      const hex = '0x' + Array.from(new TextEncoder().encode(message), (b) => b.toString(16).padStart(2, '0')).join('');
+      const signature = await window.ethereum.request({ method: 'personal_sign', params: [hex, account] });
+      const r = await fetch(`${API}/v1/link`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, wallet: account, signature }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'The link was not saved. Try again.');
+      $('doneWallet').textContent = d.wallet;
+      $('step-link').hidden = true;
+      $('step-done').hidden = false;
+    } catch (e) {
+      fail(e.code === 4001 ? 'Signing was cancelled. Nothing was linked.' : e.message || String(e));
+      $('sign').disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
