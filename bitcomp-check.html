@@ -222,7 +222,7 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
       </div>
       <form class="card" id="provForm" novalidate>
         <h3 id="formTitle">Join the first provider cohort</h3>
-        <label class="fld"><span>How many of these cards do you have?</span><input type="number" id="count" name="count" min="1" max="64" value="1" inputmode="numeric"></label>
+        <label class="fld"><span id="countQ">How many of these cards do you have?</span><input type="number" id="count" name="count" min="1" max="64" value="1" inputmode="numeric"></label>
         <div class="two">
           <label class="fld"><span>Email</span><input type="email" name="email" autocomplete="email" required maxlength="200"></label>
           <label class="fld"><span>Country of residence</span><input type="text" name="country" autocomplete="country-name" required maxlength="80"></label>
@@ -240,13 +240,13 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
   <div class="wrap">
     <div class="head">
       <h2 id="t-h">What qualifies.</h2>
-      <p>Draft requirements for the first provider cohort. The first client runs on NVIDIA GeForce RTX cards and AMD Radeon RX 7000 and 9000 cards; the memory on the card decides which jobs it can take.</p>
+      <p>Draft requirements for the first provider cohort. The first client runs on NVIDIA GeForce RTX cards, AMD Radeon RX 7000 and 9000 cards, and Macs with Apple silicon. The memory decides which jobs a machine can take; Macs take inference and evaluation jobs, at 16 GB, 32 GB and 64 GB of memory.</p>
     </div>
     <div class="tier-list">
       <div class="card"><span class="k">Full tier</span><span class="fig">24 GB+</span><h3>Every kind of job</h3><p>Cards with 24 GB or more, such as the RTX 3090, 4090 and 5090, the Radeon RX 7900 XTX, and data-centre cards. Training, fine-tuning, evaluation and data preparation.</p></div>
       <div class="card"><span class="k">Standard tier</span><span class="fig">16 GB+</span><h3>Most jobs</h3><p>Cards with 16 to 23 GB, such as the RTX 4080 and 5080 and the Radeon RX 9070 XT and 7900 XT. Smaller fine-tunes, evaluation and data preparation.</p></div>
       <div class="card"><span class="k">Light tier</span><span class="fig">10 GB+</span><h3>Lighter jobs</h3><p>Cards with 10 to 15 GB, such as the RTX 3060 12 GB, the RTX 4070 and the Radeon RX 7700 XT. Evaluation runs and data preparation.</p></div>
-      <div class="card"><span class="k">Waitlist</span><span class="fig">16 GB+</span><h3>Apple and Intel</h3><p>Apple chips with Max or Ultra graphics, and Intel cards with 16 GB or more. They join when the client supports them.</p></div>
+      <div class="card"><span class="k">Waitlist</span><span class="fig">16 GB+</span><h3>Intel</h3><p>Intel Arc cards with 16 GB or more. They join when the client supports them.</p></div>
     </div>
   </div>
 </section>
@@ -290,11 +290,11 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
     [/9070\s*gre/, "AMD Radeon RX 9070 GRE", "amd", 12], [/9070\s*xt/, "AMD Radeon RX 9070 XT", "amd", 16], [/9070/, "AMD Radeon RX 9070", "amd", 16], [/9060\s*xt/, "AMD Radeon RX 9060 XT", "amd", 8],
     [/69[05]0\s*xt|6800|6700\s*xt/, "AMD Radeon RX 6000 series", "amd", 16, true],
     [/arc.*a770/, "Intel Arc A770", "intel", 16], [/arc.*b580/, "Intel Arc B580", "intel", 12],
-    [/apple\s*m\d\s*ultra/, "Apple M-series Ultra", "apple", 64], [/apple\s*m\d\s*max/, "Apple M-series Max", "apple", 36], [/apple\s*m\d\s*pro/, "Apple M-series Pro", "apple", 16], [/apple\s*m\d|apple\s*gpu/, "Apple M-series", "apple", 8],
+    [/apple\s*m\d|apple\s*gpu|apple/, "Apple M-series Mac", "apple", 0],
     [/iris|uhd|hd graphics|intel.*graphics/, "Intel integrated graphics", "intel", 0], [/radeon\(tm\)\s*graphics|radeon\s*graphics|vega\s*\d/, "AMD integrated graphics", "amd", 0]
   ];
   // Extra choices for the picker where a card comes in two memory sizes.
-  var EXTRA = [["AMD Radeon RX 9060 XT 16 GB", "amd", 16], ["NVIDIA RTX 5060 Ti 16 GB", "nvidia", 16], ["NVIDIA RTX 4060 Ti 16 GB", "nvidia", 16], ["NVIDIA RTX 3080 12 GB", "nvidia", 12]];
+  var EXTRA = [["Mac with 8 GB memory", "apple", 8], ["Mac with 16 GB memory", "apple", 16], ["Mac with 24 GB memory", "apple", 24], ["Mac with 32 to 48 GB memory", "apple", 32], ["Mac with 64 GB memory or more", "apple", 64], ["AMD Radeon RX 9060 XT 16 GB", "amd", 16], ["NVIDIA RTX 5060 Ti 16 GB", "nvidia", 16], ["NVIDIA RTX 4060 Ti 16 GB", "nvidia", 16], ["NVIDIA RTX 3080 12 GB", "nvidia", 12]];
   var NOT_GPU = /swiftshader|llvmpipe|softpipe|microsoft basic|software/;
 
   function identify(text) {
@@ -309,7 +309,7 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
     var v = card.vram;
     if (card.old) return "old";
     if (card.vendor === "nvidia" || card.vendor === "amd") return v >= 24 ? "full" : v >= 16 ? "standard" : v >= 10 ? "light" : "none";
-    if (card.vendor === "apple") return /max|ultra/i.test(card.name) ? "waitlist" : "none";
+    if (card.vendor === "apple") return !v ? "macpick" : v >= 64 ? "full" : v >= 32 ? "standard" : v >= 16 ? "light" : "none";
     return v >= 16 ? "waitlist" : "none";
   }
 
@@ -319,6 +319,7 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
     light: { tag: "Light tier", cls: "good", title: "Your machine qualifies.", text: "It can take the lighter jobs on the network: evaluation runs and data preparation.", can: ["Evaluation runs", "Data preparation"], form: true },
     waitlist: { tag: "Waitlist", cls: "wait", title: "Not at launch, but soon.", text: "The first client runs on NVIDIA and AMD Radeon cards. Commit your card now and you will hear first when yours can take work.", can: [], form: true },
     old: { tag: "Not yet", cls: "bad", title: "This card is too old for the first client.", text: "The client supports AMD's Radeon RX 7000 and 9000 series, the cards AMD supports for machine learning. If another computer of yours has a newer card, run the check there.", can: [], form: false },
+    macpick: { tag: "Choose your memory", cls: "wait", title: "Macs can take part.", text: "Macs with 16 GB of memory or more take inference and evaluation jobs. Your browser can't see how much memory this Mac has, so choose it from the list.", can: [], form: false },
     none: { tag: "Not yet", cls: "bad", title: "This card is below the line.", text: "Providers need a graphics card with at least 10 GB of its own memory. If another computer of yours has a stronger card, run the check there.", can: [], form: false },
     unknown: { tag: "Choose your card", cls: "wait", title: "We couldn't see your card.", text: "Your browser hides the model of your graphics card. Choose it from the list and the result updates.", can: [], form: false },
     phone: { tag: "Not yet", cls: "bad", title: "Run this on your computer.", text: "Phones and tablets can't provide compute. Open bitcomp.network/check on the computer with your graphics card.", can: [], form: false }
@@ -334,8 +335,8 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
     Object.keys(groups).forEach(function (g) {
       var og = document.createElement("optgroup"); og.label = groups[g];
       CARDS.concat(EXTRA.map(function (e) { return [null, e[0], e[1], e[2]]; })).forEach(function (c) {
-        if (c[2] !== g || seen[c[1]]) return; seen[c[1]] = 1;
-        opt(og, c[1] + (c[3] ? " (" + c[3] + " GB)" : ""), c[1] + "|" + c[2] + "|" + c[3] + (c[4] ? "|old" : ""));
+        if (c[2] !== g || seen[c[1]] || (g === "apple" && !c[3])) return; seen[c[1]] = 1;
+        opt(og, c[1] + (c[3] && g !== "apple" ? " (" + c[3] + " GB)" : ""), c[1] + "|" + c[2] + "|" + c[3] + (c[4] ? "|old" : ""));
       });
       pick.appendChild(og);
     });
@@ -518,6 +519,10 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
   function show(tier) {
     state.tier = tier;
     var c = COPY[tier], v = $("verdict");
+    if (state.card && state.card.vendor === "apple" && tier !== "macpick") {
+      var mac = { full: "It can take inference and evaluation jobs on the largest models, through Apple's Metal. Fine-tuning on Macs follows.", standard: "It can take inference and evaluation jobs on mid-size models, through Apple's Metal.", light: "It can take inference and evaluation jobs on smaller models, through Apple's Metal.", none: "Macs need 16 GB of memory or more. If another computer of yours has more memory or a graphics card, run the check there." };
+      c = Object.assign({}, c, { text: mac[tier] || c.text, title: tier === "none" ? "This Mac is below the line." : c.title, can: c.form ? ["Inference and evaluation", "Synthetic data"] : [] });
+    }
     v.className = "card verdict " + c.cls;
     $("tierTag").textContent = c.tag; $("vTitle").textContent = c.title; $("vText").textContent = c.text;
     $("sMem").textContent = state.card && state.card.vram ? state.card.vram + " GB" : "--";
@@ -527,6 +532,7 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
     var list = $("canList"); list.innerHTML = "";
     c.can.forEach(function (x) { var li = document.createElement("li"); li.textContent = x; list.appendChild(li); });
     $("provForm").hidden = !c.form;
+    $("countQ").textContent = state.card && state.card.vendor === "apple" ? "How many of these Macs do you have?" : "How many of these cards do you have?";
     $("formTitle").textContent = tier === "waitlist" ? "Join the waitlist" : "Join the first provider cohort";
     if (state.card) pick.value = state.card.name + "|" + state.card.vendor + "|" + state.card.vram + (state.card.old ? "|old" : "");
     var r = $("result"); var first = r.hidden; r.hidden = false;

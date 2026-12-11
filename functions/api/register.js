@@ -13,7 +13,7 @@ function cleanRig(r) {
   const model = String(r.model || "").trim().slice(0, 80);
   const vendor = VENDORS.has(r.vendor) ? r.vendor : "other";
   let tier = TIERS.has(r.tier) ? r.tier : "none";
-  if (["full", "standard", "light"].includes(tier) && vendor !== "nvidia" && vendor !== "amd") tier = "waitlist";
+  if (["full", "standard", "light"].includes(tier) && !["nvidia", "amd", "apple"].includes(vendor)) tier = "waitlist";
   const vram = Math.round(Number(r.vram) || 0);
   const count = Math.round(Number(r.count) || 0);
   const tflops = Math.round((Number(r.tflops) || 0) * 10) / 10;

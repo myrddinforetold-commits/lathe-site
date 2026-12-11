@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const hit = await cache.match(request);
   if (hit) return hit;
 
-  const s = { providers: 0, gpus: 0, vramGB: 0, tflops: 0, waitlist: { providers: 0, gpus: 0 }, tiers: { full: 0, standard: 0, light: 0 }, makers: { nvidia: 0, amd: 0 }, updated: new Date().toISOString() };
+  const s = { providers: 0, gpus: 0, vramGB: 0, tflops: 0, waitlist: { providers: 0, gpus: 0 }, tiers: { full: 0, standard: 0, light: 0 }, makers: { nvidia: 0, amd: 0, apple: 0 }, updated: new Date().toISOString() };
   let cursor;
   do {
     const page = await env.REGISTRATIONS.list({ prefix: "rig:", cursor });
@@ -22,7 +22,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
         s.vramGB += n * (Number(m.v) || 0);
         s.tflops += n * (Number(m.f) || 0);
         s.tiers[m.t] += n;
-        if (m.d === "nvidia" || m.d === "amd") s.makers[m.d] += n;
+        if (m.d in s.makers) s.makers[m.d] += n;
       } else if (m.t === "waitlist") {
         s.waitlist.providers += 1;
         s.waitlist.gpus += n;
