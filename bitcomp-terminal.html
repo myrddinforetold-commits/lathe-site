@@ -224,6 +224,19 @@ footer p{max-width:120ch;margin-top:8px}
   .pill{display:none}
   .hide-s{display:none}
 }
+
+/* figures run as one ticker line, label and value side by side, not as stacked tiles */
+.stats{grid-column:1/-1;display:flex!important;flex-wrap:nowrap;gap:0;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.stats::-webkit-scrollbar{display:none}
+.stats div{display:flex;align-items:baseline;gap:9px;padding:12px 18px;border-left:1px solid var(--line)!important;border-top:0!important;white-space:nowrap;flex:1 0 auto}
+.stats div:first-child{border-left:0!important}
+.stats dt{font-size:11.5px}
+.stats dd{font:400 14.5px/1.2 var(--mono)!important;margin:0}
+.cells{display:flex!important;flex-wrap:wrap;gap:0 4px;padding:6px 8px}
+.cells div{display:flex;align-items:baseline;gap:9px;padding:8px 10px;border:0!important;text-align:left;white-space:nowrap}
+.cells dt{font-size:11.5px}
+.cells dd{font:400 14.5px/1.2 var(--mono)!important;margin:0}
+.pane.pad>.cells{margin:0 -18px -18px!important;padding:6px 10px}
 </style>
 </head>
 <body>
@@ -503,7 +516,7 @@ footer p{max-width:120ch;margin-top:8px}
 
   /* the 3D picture of the year reads this (see /b/door.js) */
   var view = { bits: null, reveal: 0, work: -1, ripples: [], gl: false };
-  window.bitcompDoor = { cool: true, layout: { stackY: 0, stackH: 0.86 }, view: view, clock: clock, winStart: winStart, winLen: winLen, WINDOWS: WINDOWS, YEAR_MS: YEAR_MS, reduce: reduce, step: function () { return "door"; } };
+  window.bitcompDoor = { cool: true, sharp: 2.5, layout: { stackY: 0, stackH: 0.86 }, view: view, clock: clock, winStart: winStart, winLen: winLen, WINDOWS: WINDOWS, YEAR_MS: YEAR_MS, reduce: reduce, step: function () { return "door"; } };
 
   /* ------------------------------------------------------------------ charts: one small SVG plotter, sized to its box */
   var plots = [];

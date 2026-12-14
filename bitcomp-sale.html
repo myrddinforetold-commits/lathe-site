@@ -129,12 +129,16 @@ form button:hover{background:#fff} form button:disabled{opacity:.6;cursor:defaul
 #regMsg.up{color:var(--up)} #regMsg.down{color:var(--down)}
 
 /* the door to the portal */
-.portal .frame{position:relative;display:block;margin-top:clamp(36px,6vh,64px);border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:#0A0C12}
-.portal img{display:block;width:100%;height:auto;opacity:.78;transition:opacity .35s,scale .6s}
-.portal .frame::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 52%,rgba(5,6,9,.9) 96%)}
-.portal .frame:hover img{opacity:1;scale:1.012}
-.portal .go{position:absolute;z-index:2;left:50%;bottom:clamp(22px,5vw,54px);translate:-50% 0;font:500 clamp(16px,1.5vw,19px)/1 var(--sans);padding:20px 30px;border-radius:999px;background:var(--gold);color:#0A0A0A;white-space:nowrap}
-.portal .frame:hover .go{background:#fff}
+.portal .frame{position:relative;margin-top:clamp(36px,6vh,64px);border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:#0A0C12}
+.portal .win{position:relative;width:100%;overflow:hidden}
+.portal iframe{display:block;border:0;transform-origin:0 0;pointer-events:none;background:#0A0C12}
+.portal .frame::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,transparent 55%,rgba(5,6,9,.9) 97%);transition:opacity .5s}
+.portal .go{position:absolute;z-index:2;left:50%;bottom:clamp(22px,5vw,54px);translate:-50% 0;font:500 clamp(16px,1.5vw,19px)/1 var(--sans);padding:20px 30px;border-radius:999px;background:var(--gold);color:#0A0A0A;white-space:nowrap;transition:opacity .3s,background .2s}
+.portal .go:hover{background:#fff}
+.portal .frame.open{position:fixed;z-index:50;margin:0;border-color:transparent;transition:left .7s cubic-bezier(.7,0,.2,1),top .7s cubic-bezier(.7,0,.2,1),width .7s cubic-bezier(.7,0,.2,1),height .7s cubic-bezier(.7,0,.2,1),border-radius .7s}
+.portal .frame.open::after,.portal .frame.open .go{opacity:0}
+.portal .frame.open .win{height:100%!important}
+.portal .frame.open iframe{transition:transform .7s cubic-bezier(.7,0,.2,1)}
 .portal .cap{margin-top:16px;font:400 13px/1.5 var(--mono);color:var(--dim)}
 
 footer{position:relative;z-index:1;background:var(--bg);padding:clamp(80px,12vh,140px) var(--pad) 32px;color:var(--dim);font-size:13px;line-height:1.55;overflow:hidden}
@@ -149,7 +153,6 @@ footer nav a:hover{color:var(--ink)}
   .hero .say{grid-template-columns:1fr} .hero .note{text-align:left;max-width:none}
   .ways,.join{grid-template-columns:1fr}
   form{grid-template-columns:1fr}
-  .portal .frame::after{background:linear-gradient(to bottom,transparent 0,rgba(5,6,9,.9) 100%)}
 }
 </style>
 </head>
@@ -256,11 +259,11 @@ footer nav a:hover{color:var(--ink)}
     <p class="tagline">The sale portal</p>
     <h2>Where the sale happens: prices, orders, supply and the compute market on one screen.</h2>
     <p class="after">Until the first sale opens, the portal runs a clearly marked simulation, so you can see how buying works before any money moves.</p>
-    <a class="frame" href="/portal" aria-label="Enter the sale portal">
-      <img src="/b/portal-preview.jpg" width="1440" height="860" alt="The sale portal: an order ticket, the price of the open sale, the orders in it and the sale year, running on a simulation." loading="lazy">
-      <span class="go">Enter the sale portal</span>
-    </a>
-    <p class="cap">The picture shows the portal's simulation. BCU has not been issued and no sale has opened.</p>
+    <div class="frame" id="frame">
+      <div class="win" id="win"><iframe id="pf" title="The sale portal, live" data-src="/portal" tabindex="-1" loading="lazy"></iframe></div>
+      <a class="go" id="go" href="/portal">Enter the sale portal</a>
+    </div>
+    <p class="cap">This is the portal itself, running its marked simulation. BCU has not been issued and no sale has opened.</p>
   </section>
 </div>
 </main>
@@ -295,6 +298,28 @@ footer nav a:hover{color:var(--ink)}
     var here = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) Array.prototype.forEach.call(rail, function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id); }); }); }, { rootMargin: "-45% 0px -45% 0px" });
     Array.prototype.forEach.call(scenes, function (el) { seen.observe(el); here.observe(el); });
   } else Array.prototype.forEach.call(scenes, function (el) { el.classList.add("in"); });
+
+  /* the portal is shown live in a frame; entering grows that frame to fill the screen, then hands over to the portal itself */
+  (function () {
+    var frame = $("frame"), win = $("win"), pf = $("pf"), go = $("go"), bw, bh;
+    function fit() {
+      if (frame.classList.contains("open")) return;
+      bw = innerWidth < 860 ? 430 : 1440; bh = innerWidth < 860 ? 720 : 860;
+      var k = win.clientWidth / bw; pf.style.width = bw + "px"; pf.style.height = bh + "px"; pf.style.transform = "scale(" + k + ")"; win.style.height = Math.round(bh * k) + "px";
+    }
+    fit(); addEventListener("resize", fit);
+    if (window.IntersectionObserver) new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { pf.src = pf.dataset.src; o.disconnect(); } }, { rootMargin: "600px" }).observe(frame); else pf.src = pf.dataset.src;
+    go.addEventListener("click", function (e) {
+      if (reduce || e.metaKey || e.ctrlKey || e.shiftKey || !pf.src) return;
+      e.preventDefault();
+      var r = frame.getBoundingClientRect(), hold = document.createElement("div"); hold.style.cssText = "height:" + r.height + "px;margin-top:" + getComputedStyle(frame).marginTop; frame.parentNode.insertBefore(hold, frame);
+      frame.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px"; frame.classList.add("open"); frame.offsetWidth;
+      frame.style.cssText = "left:0;top:0;width:100vw;height:100vh;border-radius:0";
+      var K = innerWidth / bw; pf.style.height = Math.ceil(innerHeight / K) + "px"; pf.style.transform = "scale(" + K + ")";
+      setTimeout(function () { location.href = "/portal"; }, 760);
+    });
+    addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); });
+  })();
 
   /* one live figure for "why now": what the market pays for compute networks today */
   fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bittensor,render-token,akash-network,golem,aethir,io,nosana")

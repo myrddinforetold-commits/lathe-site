@@ -180,7 +180,7 @@ function start() {
   }
   function resize() {
     const r = canvas.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-    dpr = Math.min(window.devicePixelRatio || 1, W < 700 ? 1.75 : 2);
+    dpr = Math.min(4, Math.min(window.devicePixelRatio || 1, W < 700 ? 1.75 : 2) * (door.sharp || 1));   // sharp: extra resolution for a small canvas
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); composer.setPixelRatio(dpr); composer.setSize(W, H);
     camera.aspect = W / H; camera.updateProjectionMatrix();
     lens.uniforms.uRes.value.set(W * dpr / 1.5, H * dpr / 1.5); sparkMat.uniforms.uPx.value = H * dpr * 0.09;
