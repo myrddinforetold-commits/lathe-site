@@ -237,6 +237,27 @@ footer p{max-width:120ch;margin-top:8px}
 .cells dt{font-size:11.5px}
 .cells dd{font:400 14.5px/1.2 var(--mono)!important;margin:0}
 .pane.pad>.cells{margin:0 -18px -18px!important;padding:6px 10px}
+#live{display:flex;flex-direction:column;gap:12px}
+#live[hidden],#live [hidden]{display:none}
+#live>div{display:flex;flex-direction:column;gap:10px}
+.lv-ws{display:flex;flex-wrap:wrap;gap:8px}
+.lv-w{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line2);border-radius:6px;background:transparent;color:var(--ink);font:500 14px/1 inherit;cursor:pointer;text-decoration:none}
+.lv-w:hover,.lv-w.on{border-color:var(--ink)}
+.lv-w img{border-radius:4px}
+.lv-who{font:400 13px/1.4 var(--mono);color:var(--soft);word-break:break-all}
+.lv-tick{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--soft)}
+.lv-tick a{color:var(--ink)}
+.lv-msg{font-size:13px;line-height:1.45;color:var(--down);min-height:1.2em}
+.lv-msg.ok{color:var(--soft)}
+#live select{width:100%;background:transparent;color:var(--ink);border:0;font:inherit;padding:12px 14px}
+#live select option{color:#000}
+#lvSteps li.ok{color:var(--up)} #lvSteps a{color:var(--ink)}
+.lv-terms{max-height:190px;overflow-y:auto;border:1px solid var(--line2);border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.5;color:var(--soft);background:var(--tab);overscroll-behavior:contain}
+.lv-terms:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.lv-terms h3{font-size:14px;color:var(--ink);margin:0 0 4px;font-weight:600}.lv-terms h4{font-size:13px;color:var(--ink);margin:14px 0 4px;font-weight:600}
+.lv-terms p{margin:0 0 8px}.lv-terms ul{margin:0 0 8px;padding-left:18px}.lv-terms li{margin-bottom:4px}
+.lv-hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.sale-live #terminal .send.go{display:none}
 </style>
 </head>
 <body>
@@ -271,6 +292,39 @@ footer p{max-width:120ch;margin-top:8px}
     <div class="tabs" role="tablist"><button type="button" class="on" data-t="ticket">Order ticket</button><button type="button" data-t="reg">Register</button><button type="button" data-t="exec">Speed and safety</button></div>
     <div class="pane pad" data-t="ticket">
       <span class="tagc" id="tickTag" style="align-self:flex-start">Opens with the first sale</span>
+      <div id="live" hidden>
+        <div id="lvConnect">
+          <p class="k">Connect a wallet to buy</p>
+          <div class="lv-ws" id="lvWallets"></div>
+          <p class="src" id="lvNone" hidden></p>
+          <div class="lv-ws" id="lvPhone" hidden></div>
+        </div>
+        <p class="lv-who" id="lvWho" hidden></p>
+        <div id="lvNet" hidden><p class="src" id="lvNetMsg"></p><button type="button" class="send" id="lvSwitch">Switch to Base</button></div>
+        <div id="lvSignBox" hidden>
+          <p class="k">Before your first purchase</p>
+          <div class="field"><label class="k" for="lvCountry">Country you live in</label><div class="in txt"><select id="lvCountry"></select></div></div>
+          <div class="field" id="lvRegionRow" hidden><label class="k" for="lvRegion">Region</label><div class="in txt"><select id="lvRegion"></select></div></div>
+          <div class="lv-terms" id="lvTermsBox" tabindex="0" role="region" aria-label="Purchase terms">Loading the purchase terms…</div>
+          <p class="src" id="lvTermsHint">Scroll to the end of the terms to accept them.</p>
+          <label class="lv-tick"><input type="checkbox" id="lvTerms" disabled><span>I have read and accept the purchase terms.</span></label>
+          <label class="lv-tick"><input type="checkbox" id="lvSanc"><span>I do not live in Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk or Luhansk regions, and I am not on a sanctions list.</span></label>
+          <button type="button" class="send" id="lvSign">Confirm and continue</button>
+        </div>
+        <div id="lvBuyBox" hidden>
+          <p class="src" id="lvState"></p>
+          <div class="lv-ws" role="group" aria-label="Pay with"><button type="button" class="lv-w on" data-asset="USDC">Pay with USDC</button><button type="button" class="lv-w" data-asset="ETH">Pay with ETH</button></div>
+          <div class="field"><label class="k" for="lvAmt">You send</label><div class="in"><input id="lvAmt" inputmode="decimal" autocomplete="off" value="250"><span id="lvUnit">USDC</span></div></div>
+          <p class="src" id="lvBal"></p>
+          <button type="button" class="send" id="lvBuy">Buy BCU</button>
+          <p class="src">The price is set when this sale closes: everything sent, divided by the BCU on offer. A purchase cannot be cancelled or refunded.</p>
+        </div>
+        <ol class="steps" id="lvSteps" aria-live="polite"></ol>
+        <p class="lv-msg" id="lvMsg" role="status"></p>
+        <div id="lvMine" hidden><p class="src" id="lvMineTxt"></p><button type="button" class="send" id="lvClaim" hidden>Claim your BCU</button></div>
+        <hr class="lv-hr">
+        <p class="k">Estimate an order (simulation)</p>
+      </div>
       <div class="field"><label class="k" for="amt">You send</label><div class="in"><input id="amt" inputmode="decimal" autocomplete="off" value="1,000"><span>USDC</span></div></div>
       <div class="quick" aria-label="Quick amounts"><button type="button" data-a="100">100</button><button type="button" data-a="1000">1K</button><button type="button" data-a="10000">10K</button><button type="button" data-a="100000">100K</button></div>
       <dl class="kv">
@@ -855,5 +909,6 @@ footer p{max-width:120ch;margin-top:8px}
 })();
 </script>
 <script type="module" src="/b/door.js"></script>
+<script type="module" src="/b/sale.js"></script>
 </body>
 </html>

@@ -1,0 +1,182 @@
+// Live buying in the sale portal: wallet connection (any installed wallet), buyer sign-off, USDC and ETH
+// purchases on Base, and claims. Bundled into /b/sale.js by build-sale.mjs. Stays hidden until the sale's
+// address is configured on the server (GET /api/approve says so).
+import { BrowserProvider, Contract, parseUnits, formatUnits, parseEther, formatEther, getAddress } from 'ethers';
+import SALE_ABI from './abi/sale-abi.json';
+
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+const T = (LOCAL && window.__SALE_TEST) || {};
+const BASE = T.chainId || 8453;
+const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', WETH = '0x4200000000000000000000000000000000000006', QUOTER = '0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a';
+const ERC20 = ['function balanceOf(address) view returns (uint256)', 'function allowance(address,address) view returns (uint256)', 'function approve(address,uint256) returns (bool)'];
+const QUOTER_ABI = ['function quoteExactInputSingle((address tokenIn,address tokenOut,uint256 amountIn,uint24 fee,uint160 sqrtPriceLimitX96)) returns (uint256 amountOut,uint160,uint32,uint256)'];
+const COUNTRIES = 'AF Afghanistan|AL Albania|DZ Algeria|AD Andorra|AO Angola|AG Antigua and Barbuda|AR Argentina|AM Armenia|AU Australia|AT Austria|AZ Azerbaijan|BS Bahamas|BH Bahrain|BD Bangladesh|BB Barbados|BY Belarus|BE Belgium|BZ Belize|BJ Benin|BT Bhutan|BO Bolivia|BA Bosnia and Herzegovina|BW Botswana|BR Brazil|BN Brunei|BG Bulgaria|BF Burkina Faso|BI Burundi|KH Cambodia|CM Cameroon|CA Canada|CV Cape Verde|CF Central African Republic|TD Chad|CL Chile|CN China|CO Colombia|KM Comoros|CG Congo|CD Congo (DRC)|CR Costa Rica|CI Côte d\'Ivoire|HR Croatia|CU Cuba|CY Cyprus|CZ Czechia|DK Denmark|DJ Djibouti|DM Dominica|DO Dominican Republic|EC Ecuador|EG Egypt|SV El Salvador|GQ Equatorial Guinea|ER Eritrea|EE Estonia|SZ Eswatini|ET Ethiopia|FJ Fiji|FI Finland|FR France|GA Gabon|GM Gambia|GE Georgia|DE Germany|GH Ghana|GR Greece|GD Grenada|GT Guatemala|GN Guinea|GW Guinea-Bissau|GY Guyana|HT Haiti|HN Honduras|HK Hong Kong|HU Hungary|IS Iceland|IN India|ID Indonesia|IR Iran|IQ Iraq|IE Ireland|IL Israel|IT Italy|JM Jamaica|JP Japan|JO Jordan|KZ Kazakhstan|KE Kenya|KI Kiribati|KP North Korea|KR South Korea|XK Kosovo|KW Kuwait|KG Kyrgyzstan|LA Laos|LV Latvia|LB Lebanon|LS Lesotho|LR Liberia|LY Libya|LI Liechtenstein|LT Lithuania|LU Luxembourg|MO Macao|MG Madagascar|MW Malawi|MY Malaysia|MV Maldives|ML Mali|MT Malta|MH Marshall Islands|MR Mauritania|MU Mauritius|MX Mexico|FM Micronesia|MD Moldova|MC Monaco|MN Mongolia|ME Montenegro|MA Morocco|MZ Mozambique|MM Myanmar|NA Namibia|NR Nauru|NP Nepal|NL Netherlands|NZ New Zealand|NI Nicaragua|NE Niger|NG Nigeria|MK North Macedonia|NO Norway|OM Oman|PK Pakistan|PW Palau|PS Palestine|PA Panama|PG Papua New Guinea|PY Paraguay|PE Peru|PH Philippines|PL Poland|PT Portugal|PR Puerto Rico|QA Qatar|RO Romania|RU Russia|RW Rwanda|KN Saint Kitts and Nevis|LC Saint Lucia|VC Saint Vincent and the Grenadines|WS Samoa|SM San Marino|ST São Tomé and Príncipe|SA Saudi Arabia|SN Senegal|RS Serbia|SC Seychelles|SL Sierra Leone|SG Singapore|SK Slovakia|SI Slovenia|SB Solomon Islands|SO Somalia|ZA South Africa|SS South Sudan|ES Spain|LK Sri Lanka|SD Sudan|SR Suriname|SE Sweden|CH Switzerland|SY Syria|TW Taiwan|TJ Tajikistan|TZ Tanzania|TH Thailand|TL Timor-Leste|TG Togo|TO Tonga|TT Trinidad and Tobago|TN Tunisia|TR Türkiye|TM Turkmenistan|TV Tuvalu|UG Uganda|UA Ukraine|AE United Arab Emirates|GB United Kingdom|US United States|UY Uruguay|UZ Uzbekistan|VU Vanuatu|VA Vatican City|VE Venezuela|VN Vietnam|YE Yemen|ZM Zambia|ZW Zimbabwe'.split('|').map((s) => [s.slice(0, 2), s.slice(3)]);
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, text) => { const n = document.createElement(tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
+const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
+const usd = (v) => '$' + Number(formatUnits(v, 6)).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const bcu = (v) => Number(formatUnits(v, 18)).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const S = { wallets: [], w: null, provider: null, signer: null, addr: null, chain: null, cfg: null, approval: null, asset: 'USDC', busy: false };
+
+// ---- wallets: every installed wallet announces itself (EIP-6963); older ones only set window.ethereum
+function discover() {
+  window.addEventListener('eip6963:announceProvider', (e) => { if (!S.wallets.find((w) => w.info.uuid === e.detail.info.uuid)) { S.wallets.push(e.detail); drawWallets(); } });
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  setTimeout(() => { if (!S.wallets.length && window.ethereum) { const e = window.ethereum; S.wallets.push({ info: { uuid: 'legacy', name: e.isRabby ? 'Rabby' : e.isTrust ? 'Trust Wallet' : e.isCoinbaseWallet ? 'Coinbase Wallet' : e.isPhantom ? 'Phantom' : e.isMetaMask ? 'MetaMask' : 'Browser wallet', icon: '' }, provider: e }); } drawWallets(); }, 400);
+}
+function drawWallets() {
+  const box = $('lvWallets'); if (!box) return; box.textContent = '';
+  for (const w of S.wallets) { const b = el('button', { type: 'button', class: 'lv-w' }); if (w.info.icon && /^data:image\//.test(w.info.icon)) b.appendChild(el('img', { src: w.info.icon, alt: '', width: 20, height: 20 })); b.appendChild(el('span', {}, w.info.name)); b.addEventListener('click', () => connect(w).catch(fail)); box.appendChild(b); }
+  const here = encodeURIComponent(location.href), bare = location.host + location.pathname;
+  const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  $('lvNone').hidden = S.wallets.length > 0;
+  $('lvNone').textContent = mobile ? 'No wallet found in this browser. Open this page inside your wallet app:' : 'No wallet found in this browser. Install a wallet extension such as MetaMask, Rabby, Trust Wallet or Coinbase Wallet, then reload. On a phone, open this page inside your wallet app.';
+  const links = $('lvPhone'); links.textContent = ''; links.hidden = !(mobile && !S.wallets.length);
+  for (const [name, href] of [['MetaMask', 'https://metamask.app.link/dapp/' + bare], ['Trust Wallet', 'https://link.trustwallet.com/open_url?coin_id=60&url=' + here], ['Coinbase Wallet', 'https://go.cb-w.com/dapp?cb_url=' + here], ['Phantom', 'https://phantom.app/ul/browse/' + here + '?ref=' + encodeURIComponent(location.origin)]]) links.appendChild(el('a', { href, class: 'lv-w' }, name));
+}
+
+async function connect(w) {
+  say('');
+  S.w = w; S.provider = new BrowserProvider(w.provider, 'any');
+  const accts = await S.provider.send('eth_requestAccounts', []);
+  if (!accts.length) throw new Error('The wallet did not share an account.');
+  if (w.provider.on) { w.provider.on('accountsChanged', () => refresh().catch(fail)); w.provider.on('chainChanged', () => refresh().catch(fail)); }
+  await refresh();
+}
+async function refresh() {
+  S.provider = new BrowserProvider(S.w.provider, 'any');
+  const accts = await S.provider.send('eth_accounts', []);
+  if (!accts.length) { S.addr = null; return draw(); }
+  S.signer = await S.provider.getSigner(); S.addr = getAddress(accts[0]);
+  S.chain = Number((await S.provider.getNetwork()).chainId);
+  S.approval = null;
+  if (S.chain === BASE) {
+    const sale = new Contract(S.cfg.sale, SALE_ABI, S.provider);
+    const until = Number(await sale.approvedUntil(S.addr));
+    if (await sale.revoked(S.addr)) S.approval = { revoked: true };
+    else if (until > Date.now() / 1000) S.approval = { onChain: true };
+    else { try { const s = JSON.parse(localStorage.getItem('bcu-approval:' + S.cfg.sale + ':' + S.addr) || 'null'); if (s && s.expiry > Date.now() / 1000) S.approval = s; } catch { /* storage unavailable */ } }
+  }
+  await draw();
+}
+async function switchToBase() {
+  try { await S.provider.send('wallet_switchEthereumChain', [{ chainId: '0x' + BASE.toString(16) }]); }
+  catch (e) { if (e.code === 4902 || /unrecognized|not added/i.test(e.message || '')) await S.provider.send('wallet_addEthereumChain', [{ chainId: '0x2105', chainName: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://mainnet.base.org'], blockExplorerUrls: ['https://basescan.org'] }]); else throw e; }
+  await refresh();
+}
+
+// ---- sign-off
+async function signOff() {
+  const country = $('lvCountry').value, region = $('lvRegion').value;
+  if (!country) return say('Choose the country you live in.');
+  if (!$('lvTerms').checked) return say('Accept the purchase terms to continue.');
+  if (!$('lvSanc').checked) return say('Confirm that you are not resident in a blocked country or region.');
+  busy(true, 'Checking…');
+  try {
+    const r = await fetch('/api/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: S.addr, country, region, accept: true, notSanctioned: true, termsVersion: S.cfg.termsVersion }) });
+    const j = await r.json();
+    if (!r.ok) return say(j.error || 'Sign-off did not go through. Try again.');
+    S.approval = { expiry: j.expiry, sig: j.sig };
+    try { localStorage.setItem('bcu-approval:' + S.cfg.sale + ':' + S.addr, JSON.stringify(S.approval)); } catch { /* fine */ }
+    say('');
+  } finally { busy(false); }
+  await draw();
+}
+
+// ---- buying
+const amount = () => { const v = $('lvAmt').value.replace(/,/g, '').trim(); if (!/^\d+(\.\d+)?$/.test(v) || Number(v) <= 0) throw new Error('Enter an amount, for example 250.'); return v; };
+function step(text) { const li = el('li', {}, text); $('lvSteps').appendChild(li); return li; }
+async function buy() {
+  if (S.busy) return; say(''); $('lvSteps').textContent = '';
+  let amt; try { amt = amount(); } catch (e) { return say(e.message); }
+  busy(true, 'Waiting for your wallet…');
+  try {
+    const sale = new Contract(S.cfg.sale, SALE_ABI, S.signer);
+    const [open, w] = await sale.currentWindow();
+    if (!open) throw new Error('No sale window is open right now.');
+    if (await sale.buysPaused()) throw new Error('Buying is paused. Nothing was sent. Try again later.');
+    const expiry = S.approval.onChain ? 0 : S.approval.expiry, sig = S.approval.onChain ? '0x' : S.approval.sig;
+    let tx;
+    if (S.asset === 'USDC') {
+      const value = parseUnits(amt, 6), token = new Contract(USDC, ERC20, S.signer);
+      if ((await token.balanceOf(S.addr)) < value) throw new Error('This wallet holds less USDC on Base than that amount.');
+      if ((await token.allowance(S.addr, S.cfg.sale)) < value) { const s1 = step('Allow the sale to take ' + usd(value) + ' USDC: approve in your wallet…'); const a = await token.approve(S.cfg.sale, value); s1.textContent = 'Allowance sent, waiting for Base…'; await a.wait(); s1.textContent = 'USDC allowance set'; s1.className = 'ok'; }
+      const s2 = step('Send ' + usd(value) + ' into sale ' + (Number(w) + 1) + ': approve in your wallet…');
+      tx = await sale.buyWithUsdc(value, expiry, sig); s2.textContent = 'Sent, waiting for Base…'; S._s = s2;
+    } else {
+      const value = parseEther(amt);
+      if ((await S.provider.getBalance(S.addr)) <= value) throw new Error('This wallet holds less ETH on Base than that amount plus the network fee.');
+      const quote = (await new Contract(QUOTER, QUOTER_ABI, S.provider).quoteExactInputSingle.staticCall({ tokenIn: WETH, tokenOut: USDC, amountIn: value, fee: 500, sqrtPriceLimitX96: 0 }))[0];
+      const min = (quote * 990n) / 1000n; // accept up to 1% less than the quote, otherwise the purchase fails and nothing is spent
+      const s2 = step('Send ' + amt + ' ETH (about ' + usd(quote) + ', at least ' + usd(min) + ') into sale ' + (Number(w) + 1) + ': approve in your wallet…');
+      tx = await sale.buyWithEth(min, expiry, sig, { value }); s2.textContent = 'Sent, waiting for Base…'; S._s = s2;
+    }
+    const rc = await tx.wait();
+    S._s.textContent = 'Bought into sale ' + (Number(w) + 1) + '. '; S._s.className = 'ok';
+    S._s.appendChild(el('a', { href: 'https://basescan.org/tx/' + rc.hash, target: '_blank', rel: 'noopener' }, 'View on Basescan'));
+    S.approval = { onChain: true };
+  } catch (e) { fail(e); } finally { busy(false); }
+  await draw();
+}
+async function claim() {
+  if (S.busy) return; say(''); busy(true, 'Waiting for your wallet…');
+  try { const sale = new Contract(S.cfg.sale, SALE_ABI, S.signer); const tx = await sale.claim(S.claimable); await tx.wait(); say('Claimed. The BCU is in your wallet.', true); }
+  catch (e) { fail(e); } finally { busy(false); }
+  await draw();
+}
+
+// ---- drawing
+function say(t, good) { const m = $('lvMsg'); m.textContent = t || ''; m.className = 'lv-msg' + (good ? ' ok' : ''); }
+function fail(e) {
+  const raw = (e && (e.reason || (e.info && e.info.error && e.info.error.message) || e.shortMessage || e.message)) || 'Something went wrong.';
+  const name = e && e.revert && e.revert.name;
+  const map = { NotApproved: 'This wallet is not approved to buy. Complete the sign-off first.', ApprovalExpired: 'Your approval has expired. Complete the sign-off again.', Paused: 'Buying is paused. Nothing was sent.', NotOpen: 'No sale window is open right now.', SwapShort: 'The ETH price moved before your order landed, so it was cancelled. Nothing was spent except the network fee. Try again.', OverCap: 'That is more than one wallet may send in a single sale window.', NothingToClaim: 'There is nothing to claim yet.' };
+  say(e && (e.code === 'ACTION_REJECTED' || e.code === 4001) ? 'You declined in the wallet. Nothing was sent.' : map[name] || (/insufficient funds/i.test(raw) ? 'This wallet does not hold enough ETH on Base for the network fee.' : raw));
+}
+function busy(on, label) { S.busy = on; for (const id of ['lvBuy', 'lvSign', 'lvClaim', 'lvSwitch']) if ($(id)) $(id).disabled = on; if (on && label) say(label, true); }
+async function draw() {
+  const connected = !!S.addr, onBase = S.chain === BASE;
+  $('lvConnect').hidden = connected; $('lvWho').hidden = !connected;
+  $('lvNet').hidden = !connected || onBase; $('lvSignBox').hidden = !(connected && onBase && !S.approval);
+  $('lvBuyBox').hidden = !(connected && onBase && S.approval && !S.approval.revoked); $('lvMine').hidden = !(connected && onBase);
+  if (!connected) return;
+  $('lvWho').textContent = S.w.info.name + ' · ' + short(S.addr) + ' · ' + (onBase ? 'Base' : S.chain === 1 ? 'Ethereum' : 'network ' + S.chain);
+  if (!onBase) { $('lvNetMsg').textContent = S.chain === 1 ? 'Your wallet is on Ethereum. The sale runs on Base. Switch to Base to buy with USDC or ETH there.' : 'The sale runs on Base. Switch your wallet to Base to buy.'; return; }
+  if (S.approval && S.approval.revoked) return say('This wallet is not able to buy in the sale.');
+  const sale = new Contract(S.cfg.sale, SALE_ABI, S.provider);
+  const [open, w] = await sale.currentWindow(), start = Number(await sale.startTime());
+  $('lvBuy').disabled = !open || S.busy;
+  $('lvState').textContent = open ? 'Sale ' + (Number(w) + 1) + ' of 351 is open. ' + usd(await sale.totalIn(w)) + ' sent so far.' : Date.now() / 1000 < start ? 'The first sale opens ' + new Date(start * 1000).toLocaleString() + '.' : 'No sale window is open right now.';
+  const token = new Contract(USDC, ERC20, S.provider);
+  $('lvBal').textContent = 'In this wallet on Base: ' + usd(await token.balanceOf(S.addr)) + ' USDC, ' + Number(formatEther(await S.provider.getBalance(S.addr))).toFixed(4) + ' ETH';
+  // my purchases: the open window, and anything finished and unclaimed (looks back 40 windows)
+  const done = Number(await sale.nextToFinalize()), from = Math.max(0, done - 40); let lines = [], claimable = [], total = 0n;
+  if (open) { const mine = await sale.contributed(w, S.addr); if (mine > 0n) lines.push('Sale ' + (Number(w) + 1) + ' (open): you sent ' + usd(mine)); }
+  for (let i = from; i < done; i++) { const a = await sale.allocation(i, S.addr); if (a > 0n && !(await sale.claimed(i, S.addr))) { claimable.push(i); total += a; } }
+  S.claimable = claimable;
+  $('lvMineTxt').textContent = lines.concat(claimable.length ? ['Ready to claim: ' + bcu(total) + ' BCU from ' + claimable.length + (claimable.length === 1 ? ' sale' : ' sales')] : []).join(' · ') || 'No purchases from this wallet yet.';
+  $('lvClaim').hidden = !claimable.length;
+}
+
+async function init() {
+  const root = $('live'); if (!root) return;
+  let cfg = T.cfg;
+  if (!cfg) { try { cfg = await (await fetch('/api/approve')).json(); } catch { return; } }
+  if (!cfg || !cfg.open || !cfg.sale) return; // not deployed yet: the portal keeps its registration ticket
+  S.cfg = cfg; root.hidden = false; document.documentElement.classList.add('sale-live');
+  const sel = $('lvCountry'); sel.appendChild(el('option', { value: '' }, 'Choose…')); for (const [c, n] of [...COUNTRIES].sort((a, b) => a[1].localeCompare(b[1]))) sel.appendChild(el('option', { value: c }, n));
+  const reg = $('lvRegion'); for (const [c, n] of [['', 'Another region of Ukraine'], ['43', 'Crimea'], ['40', 'Sevastopol'], ['14', 'Donetsk region'], ['09', 'Luhansk region']]) reg.appendChild(el('option', { value: c }, n));
+  sel.addEventListener('change', () => { $('lvRegionRow').hidden = sel.value !== 'UA'; });
+  const box = $('lvTermsBox');
+  const read = () => { if (box.clientHeight > 0 && box.scrollHeight > box.clientHeight && box.scrollTop + box.clientHeight >= box.scrollHeight - 8) { $('lvTerms').disabled = false; $('lvTermsHint').hidden = true; } };
+  fetch('/b/terms-' + cfg.termsVersion + '.html').then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { box.innerHTML = t; read(); }).catch(() => { box.textContent = 'The purchase terms could not be loaded. Reload the page.'; });
+  box.addEventListener('scroll', read);
+  $('lvSign').addEventListener('click', () => signOff().catch(fail));
+  $('lvBuy').addEventListener('click', () => buy());
+  $('lvClaim').addEventListener('click', () => claim());
+  $('lvSwitch').addEventListener('click', () => switchToBase().catch(fail));
+  for (const b of root.querySelectorAll('[data-asset]')) b.addEventListener('click', () => { S.asset = b.dataset.asset; for (const x of root.querySelectorAll('[data-asset]')) x.classList.toggle('on', x === b); $('lvUnit').textContent = S.asset; $('lvAmt').value = S.asset === 'USDC' ? '250' : '0.1'; });
+  discover();
+}
+init();
