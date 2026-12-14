@@ -421,11 +421,22 @@ function supplyScene(canvas) {
   canvas.parentElement.addEventListener('pointermove', (e) => { mx = (e.clientX / innerWidth) * 2 - 1; }, { passive: true });
   const phase = (pp) => (pp < 0.4 ? 0 : pp < 0.52 ? 1 : pp < 0.64 ? 2 : pp < 0.76 ? 3 : 4);
 
+  // On a phone the words sit on top and the cube takes the room that is left under them, above the register
+  // button: its centre and size come from where the words end.
+  const copy = canvas.parentElement.querySelector('.supply-copy');
+  let mobY = -5.5, mobS = 0.66;
   const layout = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    if (!copy || innerWidth >= 1060) { mobY = -5.5; mobS = Math.min(0.66, cam.aspect * 0.86); canvas.parentElement.style.removeProperty('--copy-end'); return; }
+    const top = copy.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top + (innerWidth <= 700 ? 30 : 6); // on a phone, room for the open step's second line
+    const bottom = h - 84;
+    const worldH = 2 * 42.1 * Math.tan((cam.fov * Math.PI) / 360);
+    mobY = (0.5 - (top + bottom) / 2 / h) * worldH + 1.2;
+    mobS = Math.max(0.3, Math.min(0.66, cam.aspect * 0.86, (((bottom - top) / h) * worldH) / 19));
+    canvas.parentElement.style.setProperty('--copy-end', Math.round(top - 8) + 'px');
   };
-  new ResizeObserver(layout).observe(canvas); layout();
+  new ResizeObserver(layout).observe(canvas); if (copy) new ResizeObserver(layout).observe(copy); layout();
 
   const draw = () => {
     const now = performance.now() / 1000; time += Math.min(0.05, now - last); last = now;
@@ -455,8 +466,8 @@ function supplyScene(canvas) {
     cmx += (mx - cmx) * 0.04;
     const mob = innerWidth < 1060;
     group.rotation.set(0.38 + (1 - a) * 0.4, -0.7 + p * 1.9 + time * 0.05 + cmx * 0.25, 0);
-    group.position.set(mob ? 0 : 7, mob ? -5.5 : 0.9, 0);
-    group.scale.setScalar(mob ? Math.min(0.66, cam.aspect * 0.86) : 0.88);
+    group.position.set(mob ? 0 : 7, mob ? mobY : 0.9, 0);
+    group.scale.setScalar(mob ? mobS : 0.88);
     cam.position.set(0, 3, 42); cam.lookAt(0, 0, 0);
     renderer.render(scene, cam);
   };
@@ -656,12 +667,14 @@ function saleTape() {
   track.appendChild(frag);
   const tiles = [...track.children];
   let ends = [], shift = 0, done = 0;
-  const measure = () => { ends = tiles.map((t) => t.offsetLeft + t.offsetWidth); shift = track.scrollWidth - innerWidth / 2; };
+  // The marker sits where the track starts (the CSS --mark: mid-screen on a desktop, near the left edge on a phone).
+  let markX = innerWidth / 2;
+  const measure = () => { markX = parseFloat(getComputedStyle(track).paddingLeft) || innerWidth / 2; ends = tiles.map((t) => t.offsetLeft + t.offsetWidth); shift = track.scrollWidth - markX; };
   measure(); addEventListener('resize', measure);
   const mWin = $('#mWin'), mDay = $('#mDay'), mDist = $('#mDist');
   const set = (p) => {
     const x = -p * shift; track.style.transform = `translate3d(${x}px,0,0)`;
-    const mark = innerWidth / 2 - x;
+    const mark = markX - x;
     let lo = 0, hi = ends.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (ends[mid] <= mark) lo = mid + 1; else hi = mid; }
     const n = lo;
@@ -735,7 +748,7 @@ function init() {
     else {
       let lastPh = -1;
       ScrollTrigger.create({
-        trigger: '.supply-pin', pin: true, start: 'top top', end: () => '+=' + innerHeight * 3, scrub: 0.6, anticipatePin: 1,
+        trigger: '.supply-pin', pin: true, start: 'top top', end: () => '+=' + innerHeight * (isMobile() ? 2.2 : 3), scrub: 0.6, anticipatePin: 1,
         onUpdate: (s) => { sup.set(s.progress); const ph = sup.phase(s.progress); if (ph !== lastPh) { lastPh = ph; showPhase(ph); } },
       });
       ScrollTrigger.create({ trigger: supplyEl, start: 'top bottom', end: 'bottom top', onToggle: (s) => (s.isActive ? sup.start() : sup.stop()) });
@@ -752,7 +765,7 @@ function init() {
     else {
       let lastPh = -1;
       ScrollTrigger.create({
-        trigger: '.proof-pin', pin: true, start: 'top top', end: () => '+=' + innerHeight * 2.6, scrub: 0.5, anticipatePin: 1, animation: proof.tl,
+        trigger: '.proof-pin', pin: true, start: 'top top', end: () => '+=' + innerHeight * (isMobile() ? 2 : 2.6), scrub: 0.5, anticipatePin: 1, animation: proof.tl,
         onUpdate: (s) => { const ph = proof.phase(s.progress * proof.tl.duration()); if (ph !== lastPh) { lastPh = ph; psteps.forEach((li) => li.classList.toggle('on', +li.dataset.k === ph)); } },
       });
     }
@@ -773,7 +786,7 @@ function init() {
     if (reduce) tape.set(1);
     else {
       mm.add('(min-width: 1px)', () => {
-        ScrollTrigger.create({ trigger: '.tape-pin', pin: true, start: 'top top', end: () => '+=' + innerHeight * 2.4, scrub: 0.4, anticipatePin: 1, onUpdate: (s) => tape.set(s.progress), onRefresh: () => tape.measure() });
+        ScrollTrigger.create({ trigger: '.tape-pin', pin: true, start: 'top top', end: () => '+=' + innerHeight * (isMobile() ? 1.8 : 2.4), scrub: 0.4, anticipatePin: 1, onUpdate: (s) => tape.set(s.progress), onRefresh: () => tape.measure() });
       });
     }
   }
