@@ -125,6 +125,12 @@ h1{font-size:clamp(52px,7.6vw,118px);font-weight:600;letter-spacing:-.06em;line-
 .can{list-style:none;display:flex;flex-direction:column;gap:8px}
 .can li{position:relative;padding-left:22px;color:var(--silk)}
 .can li::before{content:"";position:absolute;left:0;top:.6em;width:9px;height:9px;border-radius:2px;background:var(--mint)}
+.share{display:flex;flex-direction:column;gap:14px;margin-top:8px;padding-top:22px;border-top:1px solid var(--trace)}
+.share[hidden]{display:none}
+.share h3{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.share canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;box-shadow:0 0 0 1px var(--trace-hi)}
+.share-btns{display:flex;flex-wrap:wrap;gap:10px}
+.share .note{margin-top:0}
 .side{display:flex;flex-direction:column;gap:20px}
 .fld{display:flex;flex-direction:column;gap:8px}
 .fld > span{font-size:15px;color:var(--dim)}
@@ -229,6 +235,17 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
         <div><span class="fig" id="sCount">1</span><p id="sCountLabel">Cards of this model</p></div>
       </div>
       <ul class="can" id="canList"></ul>
+      <div class="share" id="share" hidden>
+        <h3>Show your result</h3>
+        <canvas id="shareCv" width="1200" height="675" role="img" aria-label="Your result card"></canvas>
+        <div class="share-btns">
+          <a class="btn sm" id="shareX" href="https://x.com/intent/post" target="_blank" rel="noopener">Post on X</a>
+          <button class="btn sm ghost" id="shareSave" type="button">Save image</button>
+          <button class="btn sm ghost" id="shareCopy" type="button" hidden>Copy image</button>
+          <button class="btn sm ghost" id="shareMore" type="button" hidden>Share</button>
+        </div>
+        <p class="note" id="shareNote" role="status" aria-live="polite">X can't attach the image for you. Save or copy it, then add it to your post.</p>
+      </div>
     </div>
 
     <div class="side">
@@ -533,6 +550,80 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
     }
   }
 
+  /* ---- a result card to share: drawn in the browser from this machine's own result, nothing is uploaded ---- */
+  var SHARE_URL = "https://bitcomp.network/check", shareLast = null;
+  var MARK = "M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z";
+  var shortName = function (n) { return n.replace(/^(NVIDIA|AMD Radeon|AMD|Intel)\s+/, ""); };
+  function fitText(ctx, text, weight, size, min, family, maxWidth) {
+    for (; size > min; size -= 2) { ctx.font = weight + " " + size + "px " + family; if (ctx.measureText(text).width <= maxWidth) break; }
+    ctx.font = weight + " " + size + "px " + family; return size;
+  }
+  function pill(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function drawShare(c) {
+    var cv = $("shareCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height, card = state.card;
+    var sans = "Geist, system-ui, -apple-system, 'Segoe UI', sans-serif", dot = "Doto, Geist, system-ui, sans-serif";
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = "alphabetic"; ctx.textAlign = "left"; ctx.shadowBlur = 0;
+    ctx.fillStyle = "#06120F"; ctx.fillRect(0, 0, W, H);
+    // board traces, then a glow behind the figures
+    ctx.strokeStyle = "rgba(44,87,73,.34)"; ctx.lineWidth = 1;
+    for (var gx = 60; gx < W; gx += 60) { ctx.beginPath(); ctx.moveTo(gx + .5, 0); ctx.lineTo(gx + .5, H); ctx.stroke(); }
+    for (var gy = 45; gy < H; gy += 60) { ctx.beginPath(); ctx.moveTo(0, gy + .5); ctx.lineTo(W, gy + .5); ctx.stroke(); }
+    var glow = ctx.createRadialGradient(W * .82, H * .2, 0, W * .82, H * .2, 620);
+    glow.addColorStop(0, "rgba(111,227,176,.22)"); glow.addColorStop(1, "rgba(111,227,176,0)"); ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    var fade = ctx.createLinearGradient(0, 0, 0, H); fade.addColorStop(0, "rgba(6,18,15,.2)"); fade.addColorStop(1, "rgba(6,18,15,.92)"); ctx.fillStyle = fade; ctx.fillRect(0, 0, W, H);
+    // lockup and address
+    ctx.save(); ctx.translate(64, 52); ctx.scale(.75, .75); ctx.translate(-18, -18); ctx.fillStyle = "#F0C25A"; ctx.fill(new Path2D(MARK), "evenodd"); ctx.restore();
+    ctx.fillStyle = "#EEF2EC"; ctx.font = "600 34px " + sans; ctx.fillText("Bitcomp", 126, 88);
+    ctx.fillStyle = "#94AAA0"; ctx.font = "500 24px " + sans; ctx.textAlign = "right"; ctx.fillText("bitcomp.network/check", W - 64, 86); ctx.textAlign = "left";
+    // tier
+    ctx.font = "600 26px " + sans; var tw = ctx.measureText(c.tag).width + 44;
+    ctx.fillStyle = "#6FE3B0"; pill(ctx, 64, 150, tw, 50, 25); ctx.fill(); ctx.fillStyle = "#06120F"; ctx.fillText(c.tag, 86, 184);
+    // the card
+    ctx.fillStyle = "#EEF2EC"; fitText(ctx, card.name, 600, 92, 48, sans, W - 128); ctx.fillText(card.name, 62, 300);
+    ctx.fillStyle = "#94AAA0"; ctx.font = "500 30px " + sans;
+    ctx.fillText(c.can.length ? "Takes " + c.can.join(", ").toLowerCase() + "." : c.title, 64, 352, W - 128);
+    // figures
+    var figs = []; if (card.vram) figs.push([card.vram + " GB", "GPU memory"]); if (state.tflops) figs.push([fmt(state.tflops, 1), "TFLOPS measured in the browser"]);
+    figs.forEach(function (f, i) {
+      var x = 64 + i * 360;
+      ctx.fillStyle = "rgba(238,242,236,.04)"; pill(ctx, x, 398, 336, 132, 18); ctx.fill(); ctx.strokeStyle = "rgba(44,87,73,.9)"; ctx.stroke();
+      ctx.fillStyle = "#F0C25A"; ctx.shadowColor = "rgba(240,194,90,.5)"; ctx.shadowBlur = 22; ctx.font = "900 58px " + dot; ctx.fillText(f[0], x + 24, 468); ctx.shadowBlur = 0;
+      ctx.fillStyle = "#94AAA0"; ctx.font = "500 21px " + sans; ctx.fillText(f[1], x + 24, 506);
+    });
+    // the question
+    ctx.fillStyle = "#EEF2EC"; ctx.font = "600 40px " + sans; ctx.fillText("Can your GPU run AI jobs?", 64, 606);
+    ctx.fillStyle = "#94AAA0"; ctx.font = "500 24px " + sans; ctx.textAlign = "right"; ctx.fillText("A ten-second check in your browser", W - 64, 604); ctx.textAlign = "left";
+    cv.setAttribute("aria-label", "Result card: " + card.name + ", " + c.tag + (card.vram ? ", " + card.vram + " GB of GPU memory" : "") + (state.tflops ? ", " + fmt(state.tflops, 1) + " TFLOPS measured in the browser" : "") + ".");
+  }
+  function shareText(c) {
+    var card = state.card;
+    return "My " + shortName(card.name) + " passed the Bitcomp machine check: " + c.tag + (card.vram ? ", " + card.vram + " GB" : "") + (state.tflops ? ", " + fmt(state.tflops, 1) + " TFLOPS in the browser" : "") + ". Can your GPU run AI jobs? @bitcompnetwork";
+  }
+  function shareBlob() { return new Promise(function (ok) { $("shareCv").toBlob(ok, "image/png"); }); }
+  function shareFile() { return shareBlob().then(function (b) { return new File([b], "bitcomp-check-" + shortName(state.card.name).toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png", { type: "image/png" }); }); }
+  function shareSay(text) { $("shareNote").textContent = text; }
+  function shareCard(c) {
+    var box = $("share"), on = c.cls === "good" && !!state.card;
+    box.hidden = !on; if (!on) return;
+    shareLast = c; drawShare(c);
+    // the web fonts may land after the first draw
+    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load("600 92px Geist"), document.fonts.load("900 58px Doto")]).then(function () { if (shareLast === c) drawShare(c); }).catch(function () {});
+    $("shareX").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText(c)) + "&url=" + encodeURIComponent(SHARE_URL);
+    $("shareCopy").hidden = !(navigator.clipboard && window.ClipboardItem);
+    $("shareMore").hidden = !(navigator.canShare && window.File && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }));
+    shareSay("X can't attach the image for you. Save or copy it, then add it to your post.");
+  }
+  $("shareSave").addEventListener("click", function () {
+    shareFile().then(function (f) { var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); shareSay("Saved. Add the image to your post."); });
+  });
+  $("shareCopy").addEventListener("click", function () {
+    try { navigator.clipboard.write([new ClipboardItem({ "image/png": shareBlob() })]).then(function () { shareSay("Copied. Paste the image into your post."); }, function () { shareSay("Copying didn't work in this browser. Use Save image instead."); }); }
+    catch (e) { shareSay("Copying didn't work in this browser. Use Save image instead."); }
+  });
+  $("shareMore").addEventListener("click", function () {
+    shareFile().then(function (f) { return navigator.share({ files: [f], text: shareText(shareLast) + " " + SHARE_URL }); }).catch(function () {});
+  });
+
   function show(tier) {
     state.tier = tier;
     var c = COPY[tier], v = $("verdict");
@@ -548,6 +639,7 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
     $("sCountLabel").textContent = "Cards of this model";
     var list = $("canList"); list.innerHTML = "";
     c.can.forEach(function (x) { var li = document.createElement("li"); li.textContent = x; list.appendChild(li); });
+    shareCard(c);
     $("provForm").hidden = !c.form;
     $("countQ").textContent = state.card && state.card.vendor === "apple" ? "How many of these Macs do you have?" : "How many of these cards do you have?";
     $("formTitle").textContent = tier === "waitlist" ? "Join the waitlist" : "Join the first provider cohort";
