@@ -185,7 +185,8 @@ footer nav a:hover{color:var(--ink)}
 @media (max-width:860px){
   body{font-size:17px}
   .top nav a:not(.enter){display:none}
-  .hero .say{grid-template-columns:1fr} .hero .note{text-align:left;max-width:none}
+  .hero{min-height:0}
+  .hero .say{grid-template-columns:1fr;bottom:auto;top:calc(60svh + 4px)} .hero .note{text-align:left;max-width:none}
   .ways,.join{grid-template-columns:1fr}
   form{grid-template-columns:1fr}
 }
