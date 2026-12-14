@@ -126,7 +126,7 @@ async function buy() {
   try {
     const sale = new Contract(S.cfg.sale, SALE_ABI, S.signer);
     const [open, w] = await sale.currentWindow();
-    if (!open) throw new Error('No sale window is open right now.');
+    if (!open) throw new Error('No round is open right now.');
     if (await sale.buysPaused()) throw new Error('Buying is paused. Nothing was sent. Try again later.');
     const expiry = S.approval.onChain ? 0 : S.approval.expiry, sig = S.approval.onChain ? '0x' : S.approval.sig;
     let tx;
@@ -134,18 +134,18 @@ async function buy() {
       const value = parseUnits(amt, 6), token = new Contract(USDC, ERC20, S.signer);
       if ((await token.balanceOf(S.addr)) < value) throw new Error('This wallet holds less USDC on Base than that amount.');
       if ((await token.allowance(S.addr, S.cfg.sale)) < value) { const s1 = step('Allow the sale to take ' + usd(value) + ' USDC: approve in your wallet…'); const a = await token.approve(S.cfg.sale, value); s1.textContent = 'Allowance sent, waiting for Base…'; await a.wait(); s1.textContent = 'USDC allowance set'; s1.className = 'ok'; }
-      const s2 = step('Send ' + usd(value) + ' into sale ' + (Number(w) + 1) + ': approve in your wallet…');
+      const s2 = step('Pay ' + usd(value) + ' into round ' + (Number(w) + 1) + ': approve in your wallet…');
       tx = await sale.buyWithUsdc(value, expiry, sig); s2.textContent = 'Sent, waiting for Base…'; S._s = s2;
     } else {
       const value = parseEther(amt);
       if ((await S.provider.getBalance(S.addr)) <= value) throw new Error('This wallet holds less ETH on Base than that amount plus the network fee.');
       const quote = (await new Contract(QUOTER, QUOTER_ABI, S.provider).quoteExactInputSingle.staticCall({ tokenIn: WETH, tokenOut: USDC, amountIn: value, fee: 500, sqrtPriceLimitX96: 0 }))[0];
       const min = (quote * 990n) / 1000n; // accept up to 1% less than the quote, otherwise the purchase fails and nothing is spent
-      const s2 = step('Send ' + amt + ' ETH (about ' + usd(quote) + ', at least ' + usd(min) + ') into sale ' + (Number(w) + 1) + ': approve in your wallet…');
+      const s2 = step('Pay ' + amt + ' ETH (about ' + usd(quote) + ', at least ' + usd(min) + ') into round ' + (Number(w) + 1) + ': approve in your wallet…');
       tx = await sale.buyWithEth(min, expiry, sig, { value }); s2.textContent = 'Sent, waiting for Base…'; S._s = s2;
     }
     const rc = await tx.wait();
-    S._s.textContent = 'Bought into sale ' + (Number(w) + 1) + '. '; S._s.className = 'ok';
+    S._s.textContent = 'Bought in round ' + (Number(w) + 1) + '. '; S._s.className = 'ok';
     S._s.appendChild(el('a', { href: 'https://basescan.org/tx/' + rc.hash, target: '_blank', rel: 'noopener' }, 'View on Basescan'));
     S.approval = { onChain: true };
   } catch (e) { fail(e); } finally { busy(false); }
@@ -163,7 +163,7 @@ function say(t, good) { const m = $('lvMsg'); m.textContent = t || ''; m.classNa
 function fail(e) {
   const raw = (e && (e.reason || (e.info && e.info.error && e.info.error.message) || e.shortMessage || e.message)) || 'Something went wrong.';
   const name = e && e.revert && e.revert.name;
-  const map = { NotApproved: 'This wallet is not approved to buy. Complete the sign-off first.', ApprovalExpired: 'Your approval has expired. Complete the sign-off again.', Paused: 'Buying is paused. Nothing was sent.', NotOpen: 'No sale window is open right now.', SwapShort: 'The ETH price moved before your order landed, so it was cancelled. Nothing was spent except the network fee. Try again.', OverCap: 'That is more than one wallet may send in a single sale window.', NothingToClaim: 'There is nothing to claim yet.' };
+  const map = { NotApproved: 'This wallet is not approved to buy. Complete the sign-off first.', ApprovalExpired: 'Your approval has expired. Complete the sign-off again.', Paused: 'Buying is paused. Nothing was sent.', NotOpen: 'No round is open right now.', SwapShort: 'The ETH price moved before your purchase landed, so it was cancelled. Nothing was spent except the network fee. Try again.', OverCap: 'That is more than one wallet may pay into a single round.', NothingToClaim: 'There is nothing to claim yet.' };
   say(e && (e.code === 'ACTION_REJECTED' || e.code === 4001) ? 'You declined in the wallet. Nothing was sent.' : map[name] || (/insufficient funds/i.test(raw) ? 'This wallet does not hold enough ETH on Base for the network fee.' : raw));
 }
 function busy(on, label) { S.busy = on; for (const id of ['lvBuy', 'lvSign', 'lvClaim', 'lvSwitch']) if ($(id)) $(id).disabled = on; if (on && label) say(label, true); }
@@ -179,15 +179,15 @@ async function draw() {
   const sale = new Contract(S.cfg.sale, SALE_ABI, S.provider);
   const [open, w] = await sale.currentWindow(), start = Number(await sale.startTime());
   $('lvBuy').disabled = !open || S.busy;
-  $('lvState').textContent = open ? 'Sale ' + (Number(w) + 1) + ' of 351 is open. ' + usd(await sale.totalIn(w)) + ' sent so far.' : Date.now() / 1000 < start ? 'The first sale opens ' + new Date(start * 1000).toLocaleString() + '.' : 'No sale window is open right now.';
+  $('lvState').textContent = open ? 'Round ' + (Number(w) + 1) + ' of 351 is open. ' + usd(await sale.totalIn(w)) + ' raised so far.' : Date.now() / 1000 < start ? 'The first round opens ' + new Date(start * 1000).toLocaleString() + '.' : 'No round is open right now.';
   const token = new Contract(USDC, ERC20, S.provider);
   $('lvBal').textContent = 'In this wallet on Base: ' + usd(await token.balanceOf(S.addr)) + ' USDC, ' + Number(formatEther(await S.provider.getBalance(S.addr))).toFixed(4) + ' ETH';
   // my purchases: the open window, and anything finished and unclaimed (looks back 40 windows)
   const done = Number(await sale.nextToFinalize()), from = Math.max(0, done - 40); let lines = [], claimable = [], total = 0n;
-  if (open) { const mine = await sale.contributed(w, S.addr); if (mine > 0n) lines.push('Sale ' + (Number(w) + 1) + ' (open): you sent ' + usd(mine)); }
+  if (open) { const mine = await sale.contributed(w, S.addr); if (mine > 0n) lines.push('Round ' + (Number(w) + 1) + ' (open): you paid ' + usd(mine)); }
   for (let i = from; i < done; i++) { const a = await sale.allocation(i, S.addr); if (a > 0n && !(await sale.claimed(i, S.addr))) { claimable.push(i); total += a; } }
   S.claimable = claimable;
-  $('lvMineTxt').textContent = lines.concat(claimable.length ? ['Ready to claim: ' + bcu(total) + ' BCU from ' + claimable.length + (claimable.length === 1 ? ' sale' : ' sales')] : []).join(' · ') || 'No purchases from this wallet yet.';
+  $('lvMineTxt').textContent = lines.concat(claimable.length ? ['Ready to claim: ' + bcu(total) + ' BCU from ' + claimable.length + (claimable.length === 1 ? ' round' : ' rounds')] : []).join(' · ') || 'No purchases from this wallet yet.';
   $('lvClaim').hidden = !claimable.length;
 }
 

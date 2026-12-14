@@ -8,7 +8,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BCU sale portal | Bitcomp</title>
-<meta name="description" content="The BCU public sale, live: buy BCU, see every order, the price if the sale closed now, and all 351 sales.">
+<meta name="description" content="The BCU public sale, live: buy BCU, see every purchase, the BCU price now, and all 351 rounds.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://bitcomp.network/portal">
 <meta name="theme-color" content="#000000">
@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="modulepreload" href="/b/door.js?v=6fc5ea31cf">
+<link rel="modulepreload" href="/b/door.js?v=0e6c4744ba">
 <style>
 :root{
   --bg:#000000; --panel:#0A0A0A; --tab:#111111; --line:#1F1F1F; --line2:#333333; --stripe:rgba(255,255,255,.022);
@@ -75,7 +75,13 @@ body.nogl:not(.gl) .still{display:block}
 .figs dt{font:400 13px/1.3 var(--mono);color:var(--dim)}
 .figs dd{font:500 clamp(20px,2.2vw,28px)/1.15 var(--mono);font-variant-numeric:tabular-nums;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rule{color:var(--soft);margin-top:16px;max-width:64ch}
-.rule a{color:var(--ink);border-bottom:1px solid var(--line2)} .rule a:hover{border-bottom-color:var(--ink)}
+.openb{display:inline-flex;align-items:center;gap:9px;font:500 15px/1 var(--sans);padding:10px 16px 10px 14px;border-radius:999px;background:rgba(111,227,176,.12);border:1px solid rgba(111,227,176,.55);color:var(--up)}
+.openb::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--up);animation:pulse 1.8s ease-out infinite}
+.openb.shut{background:none;border-color:var(--line2);color:var(--dim)} .openb.shut::before{background:var(--dim);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(111,227,176,.6)}100%{box-shadow:0 0 0 10px rgba(111,227,176,0)}}
+.nowtag{color:var(--up)!important;border-color:rgba(111,227,176,.6)!important;background:rgba(111,227,176,.1)}
+.howbtn{margin-top:16px;font:400 13px/1 var(--mono);color:var(--soft);padding:10px 16px;border:1px solid var(--line2);border-radius:999px}
+.howbtn:hover{color:var(--ink);border-color:var(--dim)}
 
 /* buy card beside the live chart and the orders */
 .buy{display:grid;grid-template-columns:minmax(340px,440px) minmax(0,1fr);gap:var(--gap);padding:0 var(--pad);align-items:start}
@@ -280,7 +286,7 @@ footer p{max-width:120ch;margin-top:8px}
 <header class="top">
   <a class="lockup" href="/" aria-label="Bitcomp, back to the home page"><svg viewBox="18 18 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></svg>Bitcomp</a>
   <nav aria-label="Sections">
-    <a href="#buy">Buy</a><a href="#orders">Orders</a><a href="#sales">All sales</a><a href="#facts">Facts</a><a href="/whitepaper">Whitepaper</a>
+    <a href="#buy">Buy</a><a href="#orders">Buyers</a><a href="#sales">All rounds</a><a href="#facts">Facts</a><a href="/whitepaper">Whitepaper</a>
   </nav>
   <div class="right">
     <span class="pill" id="chain" title="Read live from Base's public endpoint by this browser"><i></i><span id="chainText">Base: connecting</span></span>
@@ -292,23 +298,24 @@ footer p{max-width:120ch;margin-top:8px}
 
 <main id="top">
 <section class="hero" aria-labelledby="h">
-  <div class="stage" title="The sale year: 351 fins, one for each sale">
+  <div class="stage" title="The sale year: 351 fins, one for each round">
     <svg class="still" viewBox="18 18 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></svg>
     <canvas id="gl" aria-hidden="true"></canvas>
   </div>
   <h1 id="h">The BCU public sale</h1>
   <p class="close"><b id="hClose" style="font-weight:400">&nbsp;</b><span id="hWhen"></span></p>
   <dl class="figs">
-    <div><dt>Sent to this sale</dt><dd id="fSent">&nbsp;</dd></div>
-    <div class="wide"><dt>Price if it closed now</dt><dd id="fPrice">&nbsp;</dd></div>
-    <div><dt>Orders</dt><dd id="fOrders">&nbsp;</dd></div>
+    <div><dt>Raised</dt><dd id="fSent">&nbsp;</dd></div>
+    <div class="wide"><dt>BCU price now</dt><dd id="fPrice">&nbsp;</dd></div>
+    <div><dt>Buyers</dt><dd id="fOrders">&nbsp;</dd></div>
   </dl>
-  <p class="rule">One price for everyone in a sale: everything sent, divided by the <span id="fOffer">191,000,000</span> BCU on offer. <a href="#how">How a sale works</a></p>
+  <p class="rule">Everyone in this round pays one price: what it raises, divided by its <span id="fOffer">191,000,000</span> BCU. Someone who buys twice counts as two buyers.</p>
+  <a class="howbtn" href="#how">How the sale works</a>
 </section>
 
 <div class="buy" id="buy">
   <section class="p" id="terminal" aria-labelledby="buyH">
-    <div class="head"><h2 id="buyH">Buy BCU</h2><span class="tagc" id="tickTag">Open</span></div>
+    <div class="head"><h2 id="buyH">Buy BCU</h2><span class="openb" id="tickTag">Open</span></div>
     <div class="pane pad">
       <div id="live" hidden>
         <div id="lvConnect">
@@ -332,11 +339,11 @@ footer p{max-width:120ch;margin-top:8px}
         <div id="lvBuyBox" hidden>
           <p class="src" id="lvState"></p>
           <div class="lv-ws" role="group" aria-label="Pay with"><button type="button" class="lv-w on" data-asset="USDC">Pay with USDC</button><button type="button" class="lv-w" data-asset="ETH">Pay with ETH</button></div>
-          <div class="field"><label class="k" for="lvAmt">You send</label><div class="in"><input id="lvAmt" inputmode="decimal" autocomplete="off" value="250"><span id="lvUnit">USDC</span></div></div>
+          <div class="field"><label class="k" for="lvAmt">You pay</label><div class="in"><input id="lvAmt" inputmode="decimal" autocomplete="off" value="250"><span id="lvUnit">USDC</span></div></div>
           <p class="src" id="lvBal"></p>
           <p class="src" id="lvEst"></p>
           <button type="button" class="send" id="lvBuy">Buy BCU</button>
-          <p class="src">The price is set when this sale closes: everything sent, divided by the BCU on offer. A purchase cannot be cancelled or refunded.</p>
+          <p class="src">The price is set when this round ends: what it raised, divided by its BCU. A purchase cannot be cancelled or refunded.</p>
         </div>
         <ol class="steps" id="lvSteps" aria-live="polite"></ol>
         <p class="lv-msg" id="lvMsg" role="status"></p>
@@ -344,68 +351,68 @@ footer p{max-width:120ch;margin-top:8px}
       </div>
       <div id="calc">
         <hr class="lv-hr">
-        <p class="k">What an order would get if this sale closed now</p>
-        <div class="field"><label class="k" for="amt">You send</label><div class="in"><input id="amt" inputmode="decimal" autocomplete="off" value="1,000"><span>USDC</span></div></div>
+        <p class="k">What a purchase would get if this round ended now</p>
+        <div class="field"><label class="k" for="amt">You pay</label><div class="in"><input id="amt" inputmode="decimal" autocomplete="off" value="1,000"><span>USDC</span></div></div>
         <div class="quick" aria-label="Quick amounts"><button type="button" data-a="100">100</button><button type="button" data-a="1000">1K</button><button type="button" data-a="10000">10K</button><button type="button" data-a="100000">100K</button></div>
         <dl class="kv">
-          <dt>You receive, if it closed now</dt><dd id="oBcu">&nbsp;</dd>
-          <dt>Your share of this sale</dt><dd id="oShare">&nbsp;</dd>
-          <dt>Price for everyone after your order</dt><dd id="oPrice">&nbsp;</dd>
-          <dt>Price move from your order</dt><dd id="oMove">&nbsp;</dd>
+          <dt>You receive, if it ended now</dt><dd id="oBcu">&nbsp;</dd>
+          <dt>Your share of this round</dt><dd id="oShare">&nbsp;</dd>
+          <dt>Price for everyone after your purchase</dt><dd id="oPrice">&nbsp;</dd>
+          <dt>Price move from your purchase</dt><dd id="oMove">&nbsp;</dd>
         </dl>
       </div>
-      <p class="src" id="tickExec">An order settles in one Base block, and blocks are 200 ms apart.</p>
+      <p class="src" id="tickExec">A purchase settles in one Base block, and blocks are 200 ms apart.</p>
     </div>
   </section>
 
   <div class="side">
     <section class="p" id="price">
-      <div class="tabs" role="tablist"><button type="button" class="on" data-t="live">Price now</button><button type="button" data-t="hist">Closing prices</button></div>
+      <div class="tabs" role="tablist"><button type="button" class="on" data-t="live">BCU price now</button><button type="button" data-t="hist">Price at each close</button></div>
       <div class="pane" data-t="live">
-        <div class="bar2"><span class="tagc" id="liveTag">Live</span><span class="src" id="liveTitle">What one BCU costs if this sale closed now</span></div>
+        <div class="bar2"><span class="tagc" id="liveTag">Live</span><span class="src" id="liveTitle">BCU price if this round ended now</span></div>
         <div class="plot" id="pLive"></div>
       </div>
       <div class="pane" data-t="hist" hidden>
-        <div class="bar2"><span class="tagc" id="histTag">Live</span><span class="src">Each bar is one sale's final price</span></div>
+        <div class="bar2"><span class="tagc" id="histTag">Live</span><span class="src">Each bar is one round's final price</span></div>
         <div class="plot" id="pHist"></div>
-        <p class="src foot">A sale's price is the money sent to it divided by its BCU. The first sale offers 191,000,000 BCU over five days; each later one offers 2,000,000 over 23 hours.</p>
+        <p class="src foot">A round's price is what it raised divided by its BCU. The first round offers 191,000,000 BCU over five days; each later one offers 2,000,000 over 23 hours.</p>
       </div>
     </section>
 
     <section class="p" id="orders">
-      <div class="tabs" role="tablist"><button type="button" class="on" data-t="tape">Orders in this sale</button><button type="button" data-t="ladder">Price ladder</button></div>
+      <div class="tabs" role="tablist"><button type="button" class="on" data-t="tape">Buyers this round</button><button type="button" data-t="ladder">Price ladder</button></div>
       <div class="pane wmk" data-t="tape">
-        <div class="bar2"><span class="tagc" id="tapeTag">Live</span><span class="src">Each order links to its transaction on Basescan</span></div>
-        <div class="scroll"><table><thead><tr><th class="hide-s">Time</th><th>Transaction</th><th class="r">Sent</th><th class="r">Price after</th></tr></thead><tbody id="tape"></tbody></table></div>
+        <div class="bar2"><span class="tagc" id="tapeTag">Live</span><span class="src">Each purchase links to its transaction on Basescan</span></div>
+        <div class="scroll"><table><thead><tr><th class="hide-s">Time</th><th>Transaction</th><th class="r">Amount</th><th class="r">Price after</th></tr></thead><tbody id="tape"></tbody></table></div>
       </div>
       <div class="pane wmk" data-t="ladder" hidden>
         <div class="bar2"><span class="tagc fix">From the sale's rule</span></div>
-        <table><thead><tr><th id="ladH">If this much more is sent</th><th class="r">Price becomes</th><th class="r" id="ladC">Change</th></tr></thead><tbody id="ladder"></tbody></table>
-        <p class="src foot">A sale has no order book. Its BCU is split in proportion to what was sent, so the price is the money sent divided by the BCU on offer.</p>
+        <table><thead><tr><th id="ladH">If this much more is raised</th><th class="r">Price becomes</th><th class="r" id="ladC">Change</th></tr></thead><tbody id="ladder"></tbody></table>
+        <p class="src foot">A round has no order book. Its BCU is split in proportion to what each buyer paid, so the price is what the round raised divided by its BCU.</p>
       </div>
     </section>
   </div>
 </div>
 
 <section class="p wide-p" id="sales">
-  <div class="tabs" role="tablist"><button type="button" class="on" data-t="list">All 351 sales</button><button type="button" data-t="year">The sale year</button><button type="button" data-t="raised">Raised</button><button type="button" data-t="supply">BCU in circulation</button></div>
+  <div class="tabs" role="tablist"><button type="button" class="on" data-t="list">All 351 rounds</button><button type="button" data-t="year">The sale year</button><button type="button" data-t="raised">Raised</button><button type="button" data-t="supply">BCU in circulation</button></div>
   <div class="pane" data-t="list">
-    <div class="bar2"><span class="tagc" id="salesTag">Live</span><span class="src">Times are in your time zone. A sale that receives nothing rolls its BCU into the next.</span></div>
-    <div class="scroll"><table><thead><tr><th>Sale</th><th class="hide-s">Opens</th><th>Closes</th><th class="r hide-s">BCU offered</th><th class="r">Sent</th><th class="r">Price</th></tr></thead><tbody id="salesT"></tbody></table></div>
-    <div class="cta"><span class="src">891,000,000 BCU in 351 sales: 191,000,000 in the first, 2,000,000 in each of the rest.</span><button type="button" class="try" id="salesMore">Show all 351 sales</button></div>
+    <div class="bar2"><span class="tagc" id="salesTag">Live</span><span class="src">Times are in your time zone. A round that raises nothing rolls its BCU into the next.</span></div>
+    <div class="scroll"><table><thead><tr><th>Round</th><th class="hide-s">Opens</th><th>Ends</th><th class="r hide-s">BCU offered</th><th class="r">Raised</th><th class="r">Price</th></tr></thead><tbody id="salesT"></tbody></table></div>
+    <div class="cta"><span class="src">891,000,000 BCU in 351 rounds: 191,000,000 in the first, 2,000,000 in each of the rest.</span><button type="button" class="try" id="salesMore">Show all 351 rounds</button></div>
   </div>
   <div class="pane" data-t="year" hidden>
-    <div class="bar2"><span class="tagc" id="yearTag">Live</span><span class="src">Price in each of the 351 sales</span></div>
+    <div class="bar2"><span class="tagc" id="yearTag">Live</span><span class="src">Price in each of the 351 rounds</span></div>
     <div class="plot" id="pYear"></div>
-    <dl class="cells"><div><dt class="k">Average so far</dt><dd id="y1">&nbsp;</dd></div><div><dt class="k">Highest close</dt><dd id="y2">&nbsp;</dd></div><div><dt class="k">Sales left</dt><dd id="y3">351</dd></div><div><dt class="k">BCU left to sell</dt><dd id="y4">891,000,000</dd></div></dl>
+    <dl class="cells"><div><dt class="k">Average so far</dt><dd id="y1">&nbsp;</dd></div><div><dt class="k">Highest close</dt><dd id="y2">&nbsp;</dd></div><div><dt class="k">Rounds left</dt><dd id="y3">351</dd></div><div><dt class="k">BCU left to sell</dt><dd id="y4">891,000,000</dd></div></dl>
   </div>
   <div class="pane" data-t="raised" hidden>
-    <div class="bar2"><span class="tagc" id="raisedTag">Live</span><span class="src">Money sent to the sale, added up</span></div>
+    <div class="bar2"><span class="tagc" id="raisedTag">Live</span><span class="src">Money raised, added up</span></div>
     <div class="plot" id="pRaised"></div>
     <p class="src foot">At least 20% of what is raised goes to the ecosystem: grants, providers and the people building on the network.</p>
   </div>
   <div class="pane" data-t="supply" hidden>
-    <div class="bar2"><span class="tagc fix">Fixed by the contracts</span><span class="src">Ten years from the first sale</span></div>
+    <div class="bar2"><span class="tagc fix">Fixed by the contracts</span><span class="src">Ten years from the first round</span></div>
     <div class="plot" id="pSupply"></div>
     <p class="src foot">What the contracts release, not a forecast of price. The dashed line is a ceiling: new BCU is created only to pay providers for work that passes the checks, at most 5% of supply a year.</p>
   </div>
@@ -413,22 +420,22 @@ footer p{max-width:120ch;margin-top:8px}
 
 <div class="trio" id="facts">
   <section class="p" id="how" aria-labelledby="howH">
-    <div class="head"><h2 id="howH">How a sale works</h2></div>
+    <div class="head"><h2 id="howH">How the sale works</h2></div>
     <ol class="how">
       <li><b>Connect your wallet</b><span>Then confirm your country and accept the terms, once, before your first purchase.</span></li>
-      <li><b>Send USDC or ETH on Base</b><span>Any amount, while a sale is open. Your wallet sends straight to the sale contract, and the order settles in one block.</span></li>
-      <li><b>Claim your BCU when the sale closes</b><span>Its BCU is split in proportion to what each buyer sent, so everyone in it pays one price.</span></li>
+      <li><b>Send USDC or ETH on Base</b><span>Any amount, while a round is open. Your wallet pays the sale contract directly, and the purchase settles in one block.</span></li>
+      <li><b>Claim your BCU when the round ends</b><span>Its BCU is split in proportion to what each buyer paid, so everyone in it pays one price.</span></li>
     </ol>
     <ul class="list">
       <li>Bitcomp never holds your keys or your money in between.</li>
-      <li>Anything unsold at the end of the 351 sales is burned.</li>
+      <li>Anything unsold at the end of the 351 rounds is burned.</li>
     </ul>
   </section>
   <section class="p" aria-labelledby="supH">
     <div class="head"><h2 id="supH">Supply</h2><span class="tagc fix">Fixed by the contracts</span></div>
     <dl class="facts" style="margin-top:12px">
       <dt>BCU at launch</dt><dd>1,000,000,000</dd>
-      <dt>Sold to the public, in 351 sales</dt><dd>891,000,000</dd>
+      <dt>Sold to the public, in 351 rounds</dt><dd>891,000,000</dd>
       <dt>Of those, bought by Lathe Intelligence at the same price</dt><dd>100,000,000</dd>
       <dt>Customer fund, granted as compute credit</dt><dd>100,000,000</dd>
       <dt>Early members and GPU providers</dt><dd>9,000,000</dd>
@@ -515,7 +522,7 @@ footer p{max-width:120ch;margin-top:8px}
     return { state: "open", i: i, closed: i, t: t, frac: (t - winStart(i)) / winLen(i), left: winStart(i) + winLen(i) - t };
   }
 
-  /* the 3D picture of the year reads this (see /b/door.js?v=6fc5ea31cf) */
+  /* the 3D picture of the year reads this (see /b/door.js?v=0e6c4744ba) */
   var view = { bits: null, reveal: 0, work: -1, ripples: [], gl: false };
   window.bitcompDoor = { cool: true, sharp: 1.2, layout: { x: 0, y: 0, acrossH: 0.92, acrossW: 0.62, stackY: 0, stackH: 0.92 }, view: view, clock: clock, winStart: winStart, winLen: winLen, WINDOWS: WINDOWS, YEAR_MS: YEAR_MS, reduce: reduce, step: function () { return "door"; } };
 
@@ -605,16 +612,16 @@ footer p{max-width:120ch;margin-top:8px}
     if (ck.state === "open") {
       var bcu = winBcu(ck.i), sold = 0, hi = 0, sum = 0, k;
       for (k = 0; k < ck.i; k++) { var t = simTotal(k), p = t / winBcu(k); sold += winBcu(k); hi = Math.max(hi, p); if (k) sum += p; }
-      $("h").textContent = "Sale " + (ck.i + 1) + " of 351 is open";
-      $("hClose").textContent = "Closes in " + left(ck.left); $("hWhen").textContent = when(saleStart() + winStart(ck.i) + winLen(ck.i));
+      $("h").textContent = "The BCU sale is live";
+      $("hClose").textContent = "Round " + (ck.i + 1) + " of 351 closes in " + left(ck.left); $("hWhen").textContent = when(saleStart() + winStart(ck.i) + winLen(ck.i));
       $("fOffer").textContent = num(bcu);
       if (FED) { $("fSent").textContent = usd(sim.sent); $("fPrice").textContent = px(sim.sent / bcu); $("fOrders").textContent = num(sim.count); }
       else { $("fSent").textContent = $("fPrice").textContent = $("fOrders").textContent = "…"; }
       $("y1").textContent = ck.i > 1 ? px(sum / (ck.i - 1)) : px(sim.sent / bcu); $("y2").textContent = px(Math.max(hi, sim.sent / bcu)); $("y3").textContent = num(WINDOWS - ck.i - 1); $("y4").textContent = num(891e6 - sold - bcu);
     } else if (ck.state === "after") {
-      $("h").textContent = "The sale has ended"; $("hClose").textContent = "All 351 sales have closed.";
+      $("h").textContent = "The sale has ended"; $("hClose").textContent = "All 351 rounds have ended.";
     } else {
-      var s0 = saleStart(); $("h").textContent = "The BCU public sale"; $("hClose").textContent = s0 !== null ? "The first sale opens " + when(s0) : "\u00a0";
+      var s0 = saleStart(); $("h").textContent = "The BCU public sale"; $("hClose").textContent = s0 !== null ? "The first round opens " + when(s0) : "\u00a0";
     }
   }
 
@@ -626,7 +633,7 @@ footer p{max-width:120ch;margin-top:8px}
     var on = document.querySelector("#lvBuyBox .lv-w.on"), eth = on && on.dataset.asset === "ETH", a = parseFloat(String($("lvAmt").value).replace(/[^0-9.]/g, "")), out = "";
     if (ck.state === "open" && isFinite(a) && a > 0) {
       if (eth) out = "Your ETH is changed to USDC as it arrives, and counts the same as USDC.";
-      else { var share = a / (sim.sent + a); out = "If this sale closed now, " + a.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " USDC would get about " + num(share * winBcu(ck.i)) + " BCU, " + (share * 100).toFixed(share < 0.01 ? 3 : 2) + "% of this sale."; }
+      else { var share = a / (sim.sent + a); out = "If this round ended now, " + a.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " USDC would get about " + num(share * winBcu(ck.i)) + " BCU, " + (share * 100).toFixed(share < 0.01 ? 3 : 2) + "% of this round."; }
     }
     if ($("lvEst").textContent !== out) $("lvEst").textContent = out;
   }
@@ -647,7 +654,7 @@ footer p{max-width:120ch;margin-top:8px}
     }
     if (rows !== lastSales) { lastSales = rows; $("salesT").innerHTML = rows; }
   }
-  $("salesMore").addEventListener("click", function () { salesAll = !salesAll; this.textContent = salesAll ? "Show fewer" : "Show all 351 sales"; salesList(clock(Date.now()), true); });
+  $("salesMore").addEventListener("click", function () { salesAll = !salesAll; this.textContent = salesAll ? "Show fewer" : "Show all 351 rounds"; salesList(clock(Date.now()), true); });
 
   /* ------------------------------------------------------------------ terminal panels */
   function tag(id, text, cls) { var e = $(id); e.textContent = text; e.className = "tagc " + (cls || ""); }
@@ -669,12 +676,12 @@ footer p{max-width:120ch;margin-top:8px}
       var p = (base + add) / bcu, pc = base ? (p / (base / bcu) - 1) * 100 : 0, ch = base ? "+" + (pc >= 100 ? num(pc) : pc.toFixed(pc >= 10 ? 1 : 2)) + "%" : "", w = Math.max(3, Math.round(Math.log(add / steps[0] + 1) / Math.log(top / steps[0] + 1) * 100));
       rows += '<tr style="background:linear-gradient(to right,rgba(255,255,255,.13) ' + w + "%,transparent " + w + '%)"><td class="n">' + (open ? "+" : "") + usd(add) + '</td><td class="n">' + px(p) + '</td><td class="n up">' + ch + "</td></tr>";
     });
-    if (rows !== lastLadder) { lastLadder = rows; $("ladder").innerHTML = rows; $("ladH").textContent = open ? "If this much more is sent" : "If this much is sent to the first sale"; $("ladC").textContent = open ? "Change" : ""; }
+    if (rows !== lastLadder) { lastLadder = rows; $("ladder").innerHTML = rows; $("ladH").textContent = open ? "If this much more is raised" : "If this much is raised in the first round"; $("ladC").textContent = open ? "Change" : ""; }
   }
   var lastTape = "";
   function tape(ck) {
     var rows = "";
-    if (ck.state !== "open") rows = '<tr style="background:none"><td colspan="4" class="dim" style="white-space:normal;padding:26px 18px">The sale has not opened, so there are no orders yet. Show the simulation to see how this fills.</td></tr>';
+    if (ck.state !== "open") rows = '<tr style="background:none"><td colspan="4" class="dim" style="white-space:normal;padding:26px 18px">The sale has not opened, so there are no purchases yet.</td></tr>';
     else sim.tape.forEach(function (o) { var d = new Date(o.t), w = Math.min(100, Math.round(Math.sqrt(o.amt / 25000) * 100)); rows += '<tr class="' + (o.you ? "you" : "") + '" style="background:linear-gradient(to left,rgba(255,255,255,.13) ' + w + "%,transparent " + w + '%)"><td class="n dim hide-s">' + pad(d.getHours(), 2) + ":" + pad(d.getMinutes(), 2) + ":" + pad(d.getSeconds(), 2) + '</td><td class="n">' + (o.tx ? '<a class="txl" href="https://basescan.org/tx/' + esc(o.tx) + '" target="_blank" rel="noopener">' + esc(o.tx.slice(0, 8) + "…" + o.tx.slice(-6)) + "</a>" : esc(o.who || "confirming")) + '</td><td class="n">' + (o.eth ? esc(o.eth) + ' ETH <span class="dim">' + usd(o.amt) + "</span>" : usd(o.amt)) + '</td><td class="n">' + px(o.price) + "</td></tr>"; });
     if (rows !== lastTape) { lastTape = rows; $("tape").innerHTML = rows; }
   }
@@ -686,7 +693,7 @@ footer p{max-width:120ch;margin-top:8px}
     var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
     var bcu = winBcu(ck.i), pts = sim.hist.map(function (p) { return [p[0], p[1] / bcu]; }), top = Math.max(pts[pts.length - 1][1] * 1.35, 1e-4), hrs = winLen(ck.i) / HOUR;
     var xt = [0, 0.25, 0.5, 0.75, 1].map(function (f, k) { return [f, k === 0 ? "open" : k === 4 ? "close" : "+" + Math.round(hrs * f) + "h", k === 0 ? "start" : k === 4 ? "end" : "middle"]; });
-    return { x: [0, 1], y: [0, top], yt: ticks(top, axis$), xt: xt, left: 64, sim: SIM, label: "Price if this sale closed now, since it opened", vlines: [[ck.frac, "now"]],
+    return { x: [0, 1], y: [0, top], yt: ticks(top, axis$), xt: xt, left: 64, sim: SIM, label: "BCU price if this round ended now, since it opened", vlines: [[ck.frac, "now"]],
       series: [{ pts: pts, color: "#F0C25A", width: 1.8, fill: "rgba(240,194,90,.10)" }], marks: [[ck.frac, pts[pts.length - 1][1], px(pts[pts.length - 1][1])]] };
   });
   plot("pHist", function () {
@@ -694,7 +701,7 @@ footer p{max-width:120ch;margin-top:8px}
     var bars = [], top = 0, k, n = Math.max(ck.closed, 12);
     for (k = 0; k < ck.closed; k++) { var p = simTotal(k) / winBcu(k); top = Math.max(top, p); bars.push([k, k + 1, p, "#F0C25A", 0.8]); }
     top = Math.max(top * 1.15, 1e-4);
-    return { x: [0, n], y: [0, top], bars: bars, left: 64, sim: SIM, label: "Closing price of each sale so far", yt: ticks(top, axis$), xt: [[0.5, "sale 1", "start"], [n - 0.5, "sale " + n, "end"]] };
+    return { x: [0, n], y: [0, top], bars: bars, left: 64, sim: SIM, label: "Closing price of each round so far", yt: ticks(top, axis$), xt: [[0.5, "round 1", "start"], [n - 0.5, "round " + n, "end"]] };
   });
   plot("pYear", function (W) {
     var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
@@ -704,8 +711,8 @@ footer p{max-width:120ch;margin-top:8px}
     var f = pace();
     for (k = ck.i + 1; k < WINDOWS; k += 2) { p = f * trend(k) / winBcu(k); mid.push([k + 0.5, p]); lo.push([k + 0.5, p * 0.6]); hi.push([k + 0.5, p * 1.4]); top = Math.max(top, p * 1.4); }
     top = Math.max(top * 1.12, 1e-4);
-    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Price in each sale of the year: closed sales and the open sale as bars, the rest of the year as a simulated path with a range, scaled to what has been sent so far" : "Price in each sale of the year: closed sales as bars, the rest of the year as a simulated path with a range",
-      yt: ticks(top, axis$), xt: [[0, "sale 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "sale 351", "end"]], vlines: [[ck.i + 1, "today"]], bars: bars,
+    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Price in each round of the year: ended rounds and the open round as bars, the rest of the year as a simulated path with a range, scaled to what has been raised so far" : "Price in each round of the year: ended rounds as bars, the rest of the year as a simulated path with a range",
+      yt: ticks(top, axis$), xt: [[0, "round 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "round 351", "end"]], vlines: [[ck.i + 1, "today"]], bars: bars,
       bands: hi.length ? [{ hi: hi, lo: lo, fill: "rgba(240,194,90,.09)" }] : [], series: [{ pts: mid, color: "#F0C25A", dash: "5 4", name: W > 520 ? "simulated path for the rest of the year" : "simulated path", dy: -16 }] };
   });
   plot("pRaised", function (W) {
@@ -716,8 +723,8 @@ footer p{max-width:120ch;margin-top:8px}
     var f = pace();
     for (k = ck.i + 1; k < WINDOWS; k++) { cum += f * trend(k); if (k % 3 === 0 || k === WINDOWS - 1) todo.push([k + 1, cum]); }
     var top = Math.max(cum * 1.12, 100);
-    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Money sent to the sale so far, and a simulated path for the rest of the year scaled to it" : "Money raised so far and a simulated path for the rest of the year", yt: ticks(top, short$),
-      xt: [[0, "sale 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "sale 351", "end"]], vlines: [[ck.i + 1, "today"]],
+    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Money raised so far, and a simulated path for the rest of the year scaled to it" : "Money raised so far and a simulated path for the rest of the year", yt: ticks(top, short$),
+      xt: [[0, "round 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "round 351", "end"]], vlines: [[ck.i + 1, "today"]],
       series: [{ pts: todo, color: "#F0C25A", dash: "5 4", name: short$(cum) + (W > 520 ? " if the simulated path held" : ""), dy: -10 }, { pts: done, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)" }], marks: [[ck.i + 1, now, short$(now)]] };
   });
   plot("pSupply", function (W) {
@@ -737,7 +744,7 @@ footer p{max-width:120ch;margin-top:8px}
       .then(function (r) { return r.json(); }).then(function (j) {
         var ms = Math.round(performance.now() - t0), n = parseInt(j.result, 16); if (!isFinite(n)) throw new Error("no block");
         lastBlock = n; chainFails = 0; $("chainText").textContent = "Base block " + num(n); $("chain").className = "pill live";
-        $("tickExec").textContent = "An order settles in one Base block, and blocks are 200 ms apart. This browser reached Base and back in " + ms + " ms just now.";
+        $("tickExec").textContent = "A purchase settles in one Base block, and blocks are 200 ms apart. This browser reached Base and back in " + ms + " ms just now.";
       }).catch(function () {
         if (++chainFails < 2) return;
         $("chain").hidden = true;
@@ -801,8 +808,8 @@ footer p{max-width:120ch;margin-top:8px}
       ["liveTag", "tapeTag", "histTag", "raisedTag", "salesTag"].forEach(function (id) { tag(id, t, c); });
       if (mode === "real") tag("raisedTag", "Live, with a simulated path ahead", c);
       tag("yearTag", mode === "sim" ? "Simulated: one possible path" : mode === "real" ? "Live, with a simulated path ahead" : t, c);
-      tag("tickTag", mode === "sim" ? "Simulated prices: the sale has not opened" : mode === "real" ? "Open" : "Opens with the first sale", c);
-      $("liveTitle").textContent = open ? "What one BCU costs if sale " + (ck.i + 1) + " closed now" : "What one BCU costs if this sale closed now";
+      $("tickTag").textContent = mode === "real" ? "Open" : mode === "sim" ? "Simulated" : "Not open"; $("tickTag").className = mode === "real" ? "openb" : "openb shut";
+      $("liveTitle").textContent = open ? "BCU price if round " + (ck.i + 1) + " ended now" : "BCU price if this round ended now";
       redraw("pLive", "pHist", "pYear", "pRaised", "pGpus");
     }
   }
@@ -813,7 +820,7 @@ footer p{max-width:120ch;margin-top:8px}
 </script>
 <script nomodule>document.body.classList.add("nogl");</script>
 <script>setTimeout(function () { if (!document.body.classList.contains("gl")) document.body.classList.add("nogl"); }, 20000);</script>
-<script type="module" src="/b/door.js?v=6fc5ea31cf"></script>
+<script type="module" src="/b/door.js?v=0e6c4744ba"></script>
 <script type="module" src="/b/sale.js?v=5cdd953124"></script>
 </body>
 </html>
