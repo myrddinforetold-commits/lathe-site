@@ -166,16 +166,15 @@ function start() {
   let W = 1, H = 1, dpr = 1, fitDist = 16;
   const pose = { dist: 16, x: 0, y: 0, tilt: -0.3, dim: 1 }, aim = { dist: 16, x: 0, y: 0, tilt: -0.3, dim: 1 };
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(15));
+  // One composition for every step: the object beside the column on wide screens, above it on narrow ones.
+  // x and y are fractions of the screen; the lens is shifted, so the object is never seen from an angle.
   function frameFor(step) {
-    const portrait = W / H < 0.85, span = 6.2;
-    fitDist = portrait ? (span / 0.84) / (W / H) / (2 * tanHalf) : (span / 0.7) / (2 * tanHalf);
-    const far = step === 'sign' || step === 'signed';
-    const d = fitDist * (step === 'work' ? 0.8 : step === 'mark' ? 0.88 : far ? (portrait ? 1.55 : 1.2) : 1);
-    aim.dist = d; aim.dim = far ? 0.8 : 1;
-    aim.tilt = step === 'work' ? -0.12 : -0.3;
-    // x and y are fractions of the screen; the lens is shifted, so the object is never seen from an angle
-    aim.x = portrait ? (far ? 0.2 : 0) : (far ? 0.21 : 0.1);
-    aim.y = portrait ? (far ? 0.33 : step === 'door' ? 0.115 : 0.15) : (far ? 0.02 : 0.055);
+    const stacked = W < 860, span = 6.2;
+    const across = stacked ? Math.min(0.84 * W, 0.46 * H) : Math.min(0.72 * H, 0.54 * W);
+    fitDist = (span / (across / H)) / (2 * tanHalf);
+    aim.dist = fitDist * (step === 'work' ? (stacked ? 0.9 : 0.86) : 1);
+    aim.dim = 1; aim.tilt = step === 'work' ? -0.12 : -0.3;
+    aim.x = stacked ? 0 : 0.18; aim.y = stacked ? 0.19 : 0;
   }
   function resize() {
     const r = canvas.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));

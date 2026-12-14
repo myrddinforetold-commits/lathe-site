@@ -14,7 +14,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bitcomp</title>
-<meta name="description" content="A year-long open sale of BCU in 351 windows. Entry is by work.">
+<meta name="description" content="Bitcomp pays GPUs for AI work they can prove. Its token is sold in the open over one year, in 351 windows.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/bitcomp-favicon.ico" sizes="48x48">
@@ -22,203 +22,171 @@
 <link rel="apple-touch-icon" href="/bitcomp-apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=IBM+Plex+Mono:wght@400;500&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="modulepreload" href="/b/door.js">
 <style>
+/* One typeface, three sizes, one column. Gold is only for the action and for values that are yours. */
 :root{
-  --ink:#EDE6D6; --soft:#CFC7B4; --dim:#9C9584; --faint:#5E5849; --line:#2A261D; --gold:#F0C25A; --red:#FF7A5C;
-  --fell:'IM Fell English',Georgia,'Times New Roman',serif;
+  --ink:#EDE6D6; --dim:#9C9584; --line:#2A261D; --gold:#F0C25A; --red:#FF7A5C;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --dot:'Doto','IBM Plex Mono',ui-monospace,monospace;
-  --pad:clamp(18px,3.2vw,44px);
+  --small:13px; --body:15px; --head:clamp(25px,2.9vw,38px);
+  --pad:clamp(20px,5vw,72px);
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:#000;color-scheme:dark}
-body{margin:0;background:#000;color:var(--ink);font:400 14px/1.55 var(--mono);-webkit-font-smoothing:antialiased;overflow-x:clip}
-h1,h2,p,dl,dd,dt,figure{margin:0;padding:0;font-weight:400}
+body{margin:0;background:#000;color:var(--ink);font:400 var(--body)/1.6 var(--mono);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,p,dl,dd,dt,figure{margin:0;padding:0;font:inherit}
+p:empty{display:none}
 a{color:inherit;text-underline-offset:4px}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 :focus-visible{outline:1px solid var(--gold);outline-offset:4px}
 ::selection{background:var(--gold);color:#000}
 
-/* the stage: the object fills the screen, words sit in its corners */
-.stage{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--pad) clamp(20px,4svh,40px);overflow:hidden}
+.bar{position:absolute;inset:0 0 auto 0;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:max(20px,env(safe-area-inset-top)) var(--pad) 0;font-size:var(--small)}
+.bar h1{font-weight:500;font-size:var(--body);line-height:1.3}
+.bar nav{display:flex;gap:24px;color:var(--dim);white-space:nowrap}
+.bar nav a{text-decoration:none}
+.bar nav a:hover,.bar nav button:hover{color:var(--ink)}
+.reh{color:var(--gold);margin-top:6px;max-width:46ch}
+.reh button{text-decoration:underline;text-underline-offset:4px}
+
+.stage{position:relative;min-height:100svh;display:flex;align-items:center;padding:96px var(--pad) 56px;overflow:hidden}
 #gl{position:absolute;left:0;top:0;width:100%;height:100svh;display:none}
 body.gl #gl{display:block}
-#dial{position:absolute;left:50%;top:9svh;translate:-50% 0;width:min(84vw,50svh,560px);aspect-ratio:1}
+#dial{position:absolute;right:max(var(--pad),8vw);top:50%;translate:0 -50%;width:min(46vw,70svh);aspect-ratio:1}
 body.gl #dial{opacity:0;pointer-events:none}
-.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 62% at 0 100%,rgba(0,0,0,.94) 0,rgba(0,0,0,.62) 42%,transparent 74%)}
-body[data-step="sign"] .stage::after,body[data-step="signed"] .stage::after{background:linear-gradient(90deg,rgba(0,0,0,.95) 0,rgba(0,0,0,.82) 36%,transparent 68%)}
-.tl,.tr{position:absolute;top:max(16px,env(safe-area-inset-top));z-index:2;font-size:13px;line-height:1.6;color:var(--dim)}
-.tl{left:var(--pad)}
-.tl h1{font:500 13px/1.6 var(--mono);color:var(--ink)}
-.tr{right:var(--pad);display:flex;gap:22px}
-.tr a,.tr button{text-decoration:none}
-.tr a:hover,.tr button:hover{color:var(--ink)}
-.reh{color:var(--gold);margin-top:10px;max-width:30ch}
-.reh button{text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
-
-.under{position:relative;z-index:2;width:min(100%,580px);margin-top:48svh}
-body[data-step="sign"] .under{margin-top:26svh}
-.panel{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,1.5svh,14px)}
-.big{font-family:var(--dot);font-weight:900;font-size:clamp(50px,6.6vw,96px);line-height:.9;letter-spacing:.01em;color:var(--gold);text-shadow:0 0 38px rgba(240,160,60,.5);font-variant-numeric:tabular-nums;margin-left:-.04em}
-.cap{color:var(--dim)}
-.read{display:flex;flex-wrap:wrap;gap:4px 30px;margin-top:2px}
-.read dt{font-size:12px;color:var(--faint)}
-.read dd{font-size:15px;font-variant-numeric:tabular-nums}
-.ledger{color:var(--gold)}
-.ledger:empty{display:none}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-top:6px}
-.key{font:500 15px/1 var(--mono);color:var(--gold);border:1px solid var(--gold);padding:14px 20px;background:rgba(0,0,0,.45);display:inline-flex;align-items:center;gap:10px;transition:background .12s,color .12s}
-.key:hover{background:var(--gold);color:#000}
-.key img{width:18px;height:18px}
-.cur{width:.6em;height:1.05em;background:currentColor;animation:blink 1.06s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.lnk{color:var(--dim);text-decoration:underline;text-underline-offset:4px;padding:8px 0}
-.lnk:hover{color:var(--ink)}
-.say{font:400 clamp(18px,2.2vw,21px)/1.38 var(--fell);color:var(--ink);max-width:36ch}
-.say.it{font-style:italic;color:var(--soft)}
-h2{font:400 clamp(30px,4.4vw,46px)/1.02 var(--fell);letter-spacing:-.01em}
-h2:focus{outline:0}
-.log{display:grid;grid-template-columns:auto 1fr;gap:2px 18px;width:min(100%,500px);min-height:8em}
-.log dt{color:var(--faint)}
+.col{position:relative;z-index:2;width:min(100%,460px)}
+.panel{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.head{font-weight:500;font-size:var(--head);line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.head:focus{outline:0}
+.dim{color:var(--dim)}
+.small{font-size:var(--small);color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:8px}
+.go{font-weight:500;color:var(--gold);border:1px solid var(--gold);padding:13px 22px;line-height:1.2;display:inline-flex;align-items:center;gap:10px;transition:background .12s,color .12s}
+.go:hover{background:var(--gold);color:#000}
+.go img{width:18px;height:18px}
+.alt{color:var(--dim);text-decoration:underline;text-underline-offset:4px;padding:8px 0}
+.alt:hover{color:var(--ink)}
+.log{display:grid;grid-template-columns:auto 1fr;gap:2px 20px;font-size:var(--small);min-height:9.6em;width:100%}
+.log dt{color:var(--dim)}
 .log dd{overflow-wrap:anywhere}
-.log dt,.log dd{animation:in .3s both}
-@keyframes in{from{opacity:0}}
-.hex{color:var(--gold);overflow-wrap:anywhere;max-width:40ch;font-family:var(--mono)}
-.decl{font:400 clamp(19px,2.3vw,22px)/1.36 var(--fell);display:flex;flex-direction:column;gap:.62em;max-width:27em}
-.decl p:first-child::first-letter{font-size:2.9em;float:left;line-height:.82;padding:.06em .1em 0 0;color:var(--gold)}
-.decl .hex{font-size:.66em;white-space:nowrap}
-.fine{font-size:12.5px;color:var(--dim);max-width:54ch}
-.msg{color:var(--red);max-width:52ch}
-.msg:empty{display:none}
+.hex{color:var(--gold);font-size:var(--small);overflow-wrap:anywhere}
+.decl{display:flex;flex-direction:column;gap:12px}
+.decl .hex{white-space:nowrap}
+.msg{color:var(--red);font-size:var(--small)}
 
-/* below the door */
-.text{max-width:760px;margin:0 auto;padding:clamp(80px,13vw,160px) 24px 0}
-.text h2{font-size:clamp(40px,7vw,72px);margin-bottom:.5em}
-.text .decl{font-size:clamp(22px,3.1vw,29px)}
-.year div{display:grid;grid-template-columns:minmax(0,12em) 1fr;gap:4px 28px;padding:18px 0;border-top:1px solid var(--line)}
-.year dt{color:var(--gold);padding-top:.35em}
-.year dd{font:400 20px/1.4 var(--fell);color:var(--soft)}
-.rollnote{font:italic 400 20px/1.4 var(--fell);color:var(--soft);max-width:34em;margin-bottom:34px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:28px 14px}
-.grid figure{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11.5px;color:var(--dim);text-align:center;line-height:1.4}
+.roll{padding:96px var(--pad) 0}
+.roll .panel{max-width:460px;margin-bottom:40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:28px 16px}
+.grid figure{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--dim);text-align:center;line-height:1.45}
 .grid canvas{width:96px;height:96px}
 .grid .you{color:var(--gold)}
-footer{max-width:760px;margin:0 auto;padding:clamp(80px,11vw,130px) 24px 56px;display:flex;flex-wrap:wrap;gap:6px 26px;font-size:13px;color:var(--dim)}
-footer a{padding:6px 0}
+footer{padding:80px var(--pad) 40px;display:flex;flex-wrap:wrap;gap:6px 28px;font-size:var(--small);color:var(--dim)}
 footer a:hover{color:var(--ink)}
-footer span{flex-basis:100%}
 
-@media (max-width:620px){
-  .stage::after{background:linear-gradient(to top,#000 0,rgba(0,0,0,.9) 26%,transparent 56%)}
-  body[data-step="sign"] .stage::after,body[data-step="signed"] .stage::after{background:linear-gradient(to top,#000 0,rgba(0,0,0,.94) 62%,transparent 86%)}
-  .under{margin-top:54svh}
-  body[data-step="sign"] .under,body[data-step="signed"] .under{margin-top:27svh}
-  .tl,.tr{font-size:12px}
-  .tr{gap:14px}
-  .reh{max-width:22ch}
-  .year div{grid-template-columns:1fr}
+/* narrow screens: the object on top, the same column under it */
+@media (max-width:860px){
+  .stage{align-items:flex-start;padding-top:max(57svh,300px);padding-bottom:40px}
+  #dial{right:auto;left:50%;top:9svh;translate:-50% 0;width:min(84vw,46svh)}
+  .col{width:100%}
+  .bar nav{gap:16px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body data-step="door">
+<header class="bar">
+  <div>
+    <h1>Bitcomp</h1>
+    <p class="reh" id="reh" hidden>Rehearsal: figures and signers are simulated. <button type="button" id="rehClose">Close this window now</button></p>
+  </div>
+  <nav aria-label="Elsewhere">
+    <button type="button" id="snd" aria-pressed="false">Sound off</button>
+    <a href="/bitcomp">How it works</a>
+  </nav>
+</header>
+
 <main>
-<section class="stage" aria-labelledby="h">
+<section class="stage">
   <canvas id="gl" aria-hidden="true"></canvas>
   <canvas id="dial" role="img" aria-label="The Bitcomp mark inside a ring of 351 sale windows."></canvas>
 
-  <div class="tl">
-    <h1 id="h">Bitcomp</h1>
-    <p id="tlWin">no window has opened</p>
-    <p class="reh" id="reh" hidden>rehearsal: figures and signers are simulated. <button type="button" id="rehClose">close this window now</button></p>
-  </div>
-  <nav class="tr" aria-label="Elsewhere">
-    <button type="button" id="snd" aria-pressed="false">sound off</button>
-    <a href="/bitcomp">the network</a>
-  </nav>
-
-  <div class="under">
+  <div class="col">
     <div class="panel" id="pDoor">
-      <p class="big" id="big">000/351</p>
-      <p class="cap" id="cap">windows closed. The first has not opened, and no date is set.</p>
-      <dl class="read" id="read" hidden>
-        <div><dt>sent to this window</dt><dd id="rSent"></dd></div>
-        <div><dt>price if it closed now</dt><dd id="rPrice"></dd></div>
-        <div><dt>BCU in this window</dt><dd id="rBcu"></dd></div>
-      </dl>
-      <p class="ledger" id="ledger" aria-live="polite"></p>
-      <div class="row"><button type="button" class="key" id="enter"><span id="enterText">enter</span><i class="cur" aria-hidden="true"></i></button></div>
-      <p class="say it" id="doorHint">Entry is by work. Your machine computes, and what it computes becomes your mark.</p>
+      <p class="head" id="status">The first window has not opened.</p>
+      <p class="dim" id="cap"></p>
+      <p id="fig"></p>
+      <p id="ledger" aria-live="polite"></p>
+      <p id="blurb">Bitcomp pays GPUs for AI work they can prove. Its token, BCU, is sold in the open: 351 windows over one year, one price in each, no private round.</p>
+      <div class="row">
+        <button type="button" class="go" id="enter">Enter</button>
+        <button type="button" class="alt" id="readFirst">Read the declaration first</button>
+      </div>
+      <p class="small" id="doorHint">Entering takes a few seconds and costs nothing. Your machine does a short piece of work, the result becomes your mark, and you can sign the declaration with your wallet.</p>
+    </div>
+
+    <div class="panel" id="pRead" hidden>
+      <h2 class="head" id="hRead" tabindex="-1">The declaration</h2>
+      <div class="decl" id="declPage"></div>
+      <div class="row">
+        <button type="button" class="go" id="enter2">Enter</button>
+        <button type="button" class="alt" id="backRead">Back</button>
+      </div>
     </div>
 
     <div class="panel" id="pWork" hidden>
-      <p class="big" id="pct">000/100</p>
-      <h2 id="hWork" tabindex="-1">Your machine is working.</h2>
+      <h2 class="head" id="hWork" tabindex="-1">Your machine is working.</h2>
+      <p id="pct">0%</p>
       <dl class="log" id="log" aria-live="polite"></dl>
     </div>
 
     <div class="panel" id="pMark" hidden>
-      <h2 id="hMark" tabindex="-1">This is your mark.</h2>
-      <p class="say">It is made from what your machine just computed and a number only this browser holds. Nobody else has the same one.</p>
+      <h2 class="head" id="hMark" tabindex="-1">This is your mark.</h2>
+      <p>It is made from what your machine just computed and a number only this browser holds. Nobody else has the same one.</p>
       <p class="hex" id="markHex"></p>
       <div class="row">
-        <button type="button" class="key" id="toSign">sign the declaration</button>
-        <button type="button" class="lnk" id="saveMark">save the image</button>
-        <button type="button" class="lnk" id="backDoor">not now</button>
+        <button type="button" class="go" id="toSign">Sign the declaration</button>
+        <button type="button" class="alt" id="saveMark">Save the image</button>
+        <button type="button" class="alt" id="backDoor">Not now</button>
       </div>
     </div>
 
     <div class="panel" id="pSign" hidden>
-      <h2 id="hSign" tabindex="-1">The declaration</h2>
+      <h2 class="head" id="hSign" tabindex="-1">The declaration</h2>
       <div class="decl" id="declSign"></div>
       <div class="row" id="wallets"></div>
       <p class="msg" id="signMsg" role="status"></p>
-      <p class="fine">Signing is free. It sends no transaction and moves nothing. Buying in the sale needs an identity check; signing this does not.</p>
+      <p class="small">Signing is free. It sends no transaction and moves nothing. Buying in the sale needs an identity check; signing this does not.</p>
     </div>
 
     <div class="panel" id="pSigned" hidden>
-      <h2 id="hSigned" tabindex="-1">Signed.</h2>
-      <p class="say" id="signedLine"></p>
+      <h2 class="head" id="hSigned" tabindex="-1">Signed.</h2>
+      <p id="signedLine"></p>
       <p class="hex" id="sigHex"></p>
-      <p class="fine" id="rollLine"></p>
+      <p class="small" id="rollLine"></p>
       <div class="row">
-        <button type="button" class="key" id="saveSigned">save the image</button>
-        <a class="lnk" href="#roll">see the roll</a>
+        <button type="button" class="go" id="saveSigned">Save the image</button>
+        <a class="alt" href="#roll">See the roll</a>
       </div>
     </div>
   </div>
 </section>
 
-<section class="text" aria-labelledby="hDecl">
-  <h2 id="hDecl">The declaration</h2>
-  <div class="decl" id="declPage"></div>
-</section>
-
-<section class="text" aria-labelledby="hYear">
-  <h2 id="hYear">How the year runs</h2>
-  <dl class="year">
-    <div><dt>351 windows</dt><dd>The first lasts five days and holds 191,000,000 BCU. Then 350 more, each 23 hours long, each holding 2,000,000.</dd></div>
-    <div><dt>one price in each</dt><dd>When a window closes, its BCU is split in proportion to what each buyer sent. Everyone in that window pays the same price.</dd></div>
-    <div><dt>no private round</dt><dd>891,000,000 BCU are sold this way. 9,000,000 go to early members and GPU providers. 100,000,000 go to Lathe Intelligence and vest over ten years.</dd></div>
-    <div><dt>entry by work</dt><dd>The network pays GPUs for AI work they can prove. The door asks the same of your machine, once.</dd></div>
-  </dl>
-</section>
-
-<section class="text" id="roll" aria-labelledby="hRoll">
-  <h2 id="hRoll">The roll</h2>
-  <p class="rollnote" id="rollNote">Everyone who signs is listed here in order, with their mark. The roll is not recording yet.</p>
+<section class="roll" id="roll" aria-labelledby="hRoll" hidden>
+  <div class="panel">
+    <h2 class="head" id="hRoll">The roll</h2>
+    <p class="dim" id="rollNote"></p>
+  </div>
   <div class="grid" id="rollGrid"></div>
 </section>
 </main>
 
 <footer>
-  <span>sale contract: not deployed yet. what touches your machine and wallet is in this page's source; read it.</span>
-  <a href="/bitcomp">the network</a>
-  <a href="https://t.me/bitcompnetwork" rel="noopener">telegram</a>
-  <a href="https://x.com/bitcompnetwork" rel="noopener">x</a>
+  <span>The sale contract is not deployed yet.</span>
+  <a href="/bitcomp">How it works</a>
+  <a href="https://t.me/bitcompnetwork" rel="noopener">Telegram</a>
+  <a href="https://x.com/bitcompnetwork" rel="noopener">X</a>
 </footer>
 
 <script>
@@ -237,7 +205,7 @@ footer span{flex-basis:100%}
   var day = function (d) { return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); };
   function pad(n, w) { n = String(n); while (n.length < w) n = "0" + n; return n; }
 
-  console.log("%cBitcomp", "font:22px Georgia,serif;color:#F0C25A", "\nYou opened the console. Read the source of this page.\nThe work your machine does at the door is doWork(). The text you are asked to sign is declaration().");
+  console.log("%cBitcomp", "font:500 20px ui-monospace,monospace;color:#F0C25A", "\nYou opened the console. Read the source of this page.\nThe work your machine does at the door is doWork(). The text you are asked to sign is declaration().");
 
   /* ------------------------------------------------------------------ the sale's year
      Window 1 lasts five days. The other 350 last 23 hours each. The ring shows them to scale. */
@@ -343,36 +311,32 @@ footer span{flex-basis:100%}
   }
   var chime = function () { blip(98, 2.4, 0.12); blip(147, 2.0, 0.07); blip(196, 1.8, 0.05); blip(392, 2.6, 0.02); };
   $("snd").addEventListener("click", function () {
-    sound = !sound; this.setAttribute("aria-pressed", String(sound)); this.textContent = sound ? "sound on" : "sound off";
+    sound = !sound; this.setAttribute("aria-pressed", String(sound)); this.textContent = sound ? "Sound on" : "Sound off";
     if (sound) { if (audio && audio.resume) audio.resume(); blip(98, 0.5, 0.08); }
   });
 
-  /* ------------------------------------------------------------------ the readout */
+  /* ------------------------------------------------------------------ the readout: one status line, and the window's figures when one is open */
   var lastText = "", lastClosed = clock(Date.now()).closed, lastSecond = -1;
   function readout() {
-    var now = Date.now(), ck = clock(now), big, cap, tl;
+    var now = Date.now(), ck = clock(now), head, cap = "", fig = "";
     if (ck.state === "open") {
       var s = Math.max(0, Math.floor(ck.left / 1000)), h = Math.floor(s / 3600);
-      big = pad(h, 2) + ":" + pad(Math.floor(s / 60) % 60, 2) + ":" + pad(s % 60, 2);
-      cap = "until window " + (ck.i + 1) + " of 351 closes"; tl = "window " + (ck.i + 1) + " of 351 is open";
+      head = pad(h, 2) + ":" + pad(Math.floor(s / 60) % 60, 2) + ":" + pad(s % 60, 2);
+      cap = "until window " + (ck.i + 1) + " of 351 closes.";
       var sent = simSent(ck);                                    // rehearsal only: SALE_START is null otherwise
-      $("rSent").textContent = usd(sent); $("rPrice").textContent = usd(sent / winBcu(ck.i), 4); $("rBcu").textContent = num(winBcu(ck.i));
-      $("read").hidden = false;
+      fig = usd(sent) + " sent to this window so far. That is " + usd(sent / winBcu(ck.i), 4) + " per BCU if it closed now.";
       if (s !== lastSecond) { lastSecond = s; blip(70, 0.09, 0.05); }
-    } else if (ck.state === "after") {
-      big = "351/351"; cap = "windows closed. The sale has ended."; tl = "the sale has ended"; $("read").hidden = true;
-    } else {
-      big = "000/351"; cap = "windows closed. The first has not opened, and no date is set."; tl = "no window has opened"; $("read").hidden = true;
-    }
+    } else if (ck.state === "after") head = "The sale has ended.";
+    else head = "The first window has not opened.";
     if (ck.closed !== lastClosed) {
       if (ck.closed > lastClosed && REHEARSAL) {
         var w = ck.closed - 1;
-        $("ledger").textContent = "window " + (w + 1) + " closed: " + num(winBcu(w)) + " BCU at " + usd(simTotal(w) / winBcu(w), 4) + " each";
+        $("ledger").textContent = "Window " + (w + 1) + " closed: " + num(winBcu(w)) + " BCU at " + usd(simTotal(w) / winBcu(w), 4) + " each.";
         ripple(); chime();
       }
       lastClosed = ck.closed;
     }
-    if (big + cap !== lastText) { lastText = big + cap; $("big").textContent = big; $("cap").textContent = cap; $("tlWin").textContent = tl; }
+    if (head + cap + fig !== lastText) { lastText = head + cap + fig; $("status").textContent = head; $("cap").textContent = cap; $("fig").textContent = fig; }
     cv.setAttribute("aria-label", "The Bitcomp mark inside a ring of 351 sale windows. " + ck.closed + " have closed." + (view.bits && view.reveal === 1 ? " Your mark is set around it." : ""));
   }
   setInterval(readout, 200); readout();
@@ -445,10 +409,10 @@ footer span{flex-basis:100%}
       var probe = (await multiply(device, 512, flat(512), flat(512), 1)).ms;
       var N = probe < 2.5 ? 2048 : probe < 20 ? 1024 : 512, data = flat(N);
       var one = (await multiply(device, N, data, data, 1)).ms, reps = Math.max(1, Math.min(20, Math.round(150 / Math.max(one, 0.5)))), best = one, rounds = 10;
-      say("work", num(N) + " × " + num(N) + " matrix multiply, " + num(reps * rounds) + " times");
+      say("Work", num(N) + " × " + num(N) + " matrix multiply, " + num(reps * rounds) + " times");
       for (var k = 0; k < rounds; k++) { best = Math.min(best, (await multiply(device, N, data, data, reps)).ms / reps); progress(0.1 + 0.76 * (k + 1) / rounds); }
       var tflops = (2 * Math.pow(N, 3)) / (best / 1000) / 1e12;
-      say("rate", tflops.toFixed(tflops < 10 ? 2 : 1) + " TFLOPS");
+      say("Rate", tflops.toFixed(tflops < 10 ? 2 : 1) + " TFLOPS");
       var rnd = seeded(seed), M = 256, a = new Float32Array(M * M), b = new Float32Array(M * M);
       for (var i = 0; i < a.length; i++) { a[i] = rnd() * 2 - 1; b[i] = rnd() * 2 - 1; }
       var result = (await multiply(device, M, a, b, 1, true)).result;
@@ -458,20 +422,20 @@ footer span{flex-basis:100%}
   }
   async function cpuWork(seed, name, say, progress) {
     var rounds = 30000, h = await sha([seed, new TextEncoder().encode(name)]);
-    say("work", num(rounds) + " rounds of SHA-256 on the processor");
+    say("Work", num(rounds) + " rounds of SHA-256 on the processor");
     for (var i = 0; i < rounds; i++) { h = new Uint8Array(await crypto.subtle.digest("SHA-256", h)); if (i % 250 === 0) progress(0.1 + 0.84 * i / rounds); }
     return { how: "cpu", tflops: null, mark: h };
   }
   async function doWork(say, progress) {
     var seed = crypto.getRandomValues(new Uint8Array(16)), name = machineName(), t0 = performance.now(), out = null;
-    say("seed", short(hex(seed), 12, 6) + " (made here, kept here)");
-    say("machine", name && !NOT_GPU.test(name) ? name : "hidden by this browser");
+    say("Seed", short(hex(seed), 12, 6) + " (made here, kept here)");
+    say("Machine", name && !NOT_GPU.test(name) ? name : "hidden by this browser");
     progress(0.06);
     try { out = await within(gpuWork(seed, name, say, progress), 25000, "The work"); } catch (e) { console.warn("[door] GPU work failed:", e && e.message); out = null; }
-    if (!out) { say("note", "this browser can't reach the graphics card, so the processor does the work"); out = await cpuWork(seed, name, say, progress); }
+    if (!out) { say("Note", "This browser can't reach the graphics card, so the processor does the work."); out = await cpuWork(seed, name, say, progress); }
     var spent = performance.now() - t0; if (!reduce && spent < 3600) await sleep(3600 - spent);    // let it be seen
     progress(1);
-    say("mark", short(hex(out.mark), 16, 8));
+    say("Mark", short(hex(out.mark), 16, 8));
     return { seed: hex(seed), mark: hex(out.mark), how: out.how, machine: name, tflops: out.tflops, made: new Date().toISOString() };
   }
 
@@ -498,7 +462,7 @@ footer span{flex-basis:100%}
   fillDecl($("declPage"), null);
 
   /* ------------------------------------------------------------------ steps */
-  var PANELS = { door: "pDoor", work: "pWork", mark: "pMark", sign: "pSign", signed: "pSigned" }, HEADS = { work: "hWork", mark: "hMark", sign: "hSign", signed: "hSigned" };
+  var PANELS = { door: "pDoor", read: "pRead", work: "pWork", mark: "pMark", sign: "pSign", signed: "pSigned" }, HEADS = { read: "hRead", work: "hWork", mark: "hMark", sign: "hSign", signed: "hSigned" };
   function go(step) {
     document.body.dataset.step = step;
     Object.keys(PANELS).forEach(function (k) { $(PANELS[k]).hidden = k !== step; });
@@ -506,8 +470,9 @@ footer span{flex-basis:100%}
     if (step !== "door") window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   }
   function doorState() {
-    if (mine && mine.sig) { $("enterText").textContent = "your signature"; $("doorHint").textContent = "You signed the declaration on " + day(new Date(mine.signed)) + "."; }
-    else if (mine) { $("enterText").textContent = "sign the declaration"; $("doorHint").textContent = "Your mark is set around the centre. It is kept in this browser."; }
+    if (mine && mine.sig) { $("enter").textContent = "See your signature"; $("doorHint").textContent = "You signed the declaration on " + day(new Date(mine.signed)) + ". Your mark is set in the machine and kept in this browser."; }
+    else if (mine) { $("enter").textContent = "Sign the declaration"; $("doorHint").textContent = "Your mark is set in the machine. It is kept in this browser."; }
+    $("readFirst").hidden = !!mine; $("roll").hidden = !(mine || REHEARSAL);
   }
   function showMark() { $("markHex").textContent = mine.mark; go("mark"); }
   function showSigned() {
@@ -521,9 +486,9 @@ footer span{flex-basis:100%}
     if (working) return;
     if (mine && mine.sig) return showSigned();
     if (mine) return showSign();
-    working = true; $("log").textContent = ""; $("pct").textContent = "000/100"; view.bits = null; view.reveal = 0; view.work = 0; go("work");
+    working = true; $("log").textContent = ""; $("pct").textContent = "0%"; view.bits = null; view.reveal = 0; view.work = 0; go("work");
     var say = function (k, v) { var dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; $("log").appendChild(dt); $("log").appendChild(dd); blip(180, 0.07, 0.04, "square"); };
-    var shownPct = 0, target = 0, counting = setInterval(function () { if (shownPct < target) { shownPct = Math.min(target, shownPct + 1); $("pct").textContent = pad(shownPct, 3) + "/100"; blip(110 + shownPct * 4, 0.03, 0.012, "sawtooth"); } }, 24);
+    var shownPct = 0, target = 0, counting = setInterval(function () { if (shownPct < target) { shownPct = Math.min(target, shownPct + 1); $("pct").textContent = shownPct + "%"; blip(110 + shownPct * 4, 0.03, 0.012, "sawtooth"); } }, 24);
     try {
       var made = await doWork(say, function (p) { view.work = p; target = Math.round(p * 100); });
       while (shownPct < 100) await sleep(30);
@@ -536,7 +501,8 @@ footer span{flex-basis:100%}
       $("doorHint").textContent = "The work didn't finish in this browser. Try again, or open this page in another browser.";
     } finally { clearInterval(counting); working = false; }
   }
-  $("enter").addEventListener("click", enter);
+  $("enter").addEventListener("click", enter); $("enter2").addEventListener("click", enter);
+  $("readFirst").addEventListener("click", function () { go("read"); }); $("backRead").addEventListener("click", function () { go("door"); });
   addEventListener("keydown", function (e) { if (e.key === "Enter" && document.body.dataset.step === "door" && (e.target === document.body || e.target === document.documentElement)) enter(); });
   $("toSign").addEventListener("click", showSign);
   $("backDoor").addEventListener("click", function () { go("door"); });
@@ -549,19 +515,19 @@ footer span{flex-basis:100%}
   });
   function lookForWallets() {
     try { dispatchEvent(new Event("eip6963:requestProvider")); } catch (e) {}
-    if (!found.length && window.ethereum) found.push({ info: { uuid: "injected", name: "browser wallet", icon: "" }, provider: window.ethereum });
+    if (!found.length && window.ethereum) found.push({ info: { uuid: "injected", name: "your browser wallet", icon: "" }, provider: window.ethereum });
   }
   function listWallets() {
     var box = $("wallets"); box.textContent = "";
     found.forEach(function (w) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "key";
+      var b = document.createElement("button"); b.type = "button"; b.className = "go";
       if (found.length > 1 && /^data:image\//.test(w.info.icon || "")) { var im = document.createElement("img"); im.src = w.info.icon; im.alt = ""; b.appendChild(im); }
-      b.appendChild(document.createTextNode("sign with " + w.info.name));
+      b.appendChild(document.createTextNode("Sign with " + w.info.name));
       b.addEventListener("click", function () { sign(w.provider); });
       box.appendChild(b);
     });
     if (!found.length) {
-      var again = document.createElement("button"); again.type = "button"; again.className = "lnk"; again.textContent = "look for a wallet again";
+      var again = document.createElement("button"); again.type = "button"; again.className = "alt"; again.textContent = "Look for a wallet again";
       again.addEventListener("click", function () { lookForWallets(); listWallets(); }); box.appendChild(again);
       $("signMsg").textContent = "No wallet found in this browser. Open this page in your wallet's own browser, or on a computer with a wallet extension. Your mark stays in this browser.";
     } else $("signMsg").textContent = "";
@@ -591,12 +557,12 @@ footer span{flex-basis:100%}
     var shot = null; try { shot = view.snapshot && view.snapshot(1200); } catch (e) { shot = null; }
     if (shot) x.drawImage(shot, 0, 0);
     else { x.save(); x.translate(600, 600); drawBits(x, 520, unhex(mine.mark), 1); drawMark(x, 187, 70); x.restore(); }
-    x.textAlign = "center"; x.fillStyle = "#EDE6D6"; x.font = "400 68px 'IM Fell English', Georgia, serif";
+    x.textAlign = "center"; x.fillStyle = "#EDE6D6"; x.font = "500 44px 'IBM Plex Mono', ui-monospace, monospace";
     x.fillText(mine.sig ? "Signed the Bitcomp declaration" : "A Bitcomp mark", 600, 1262);
     x.font = "400 27px 'IBM Plex Mono', ui-monospace, monospace"; x.fillStyle = "#F0C25A";
     x.fillText(short(mine.mark, 16, 16), 600, 1330);
     x.fillStyle = "#9C9584";
-    x.fillText(mine.sig ? short(mine.addr, 6, 4) + ", " + day(new Date(mine.signed)) : "made " + day(new Date(mine.made)), 600, 1378);
+    x.fillText(mine.sig ? short(mine.addr, 6, 4) + ", " + day(new Date(mine.signed)) : "Made " + day(new Date(mine.made)), 600, 1378);
     x.font = "400 22px 'IBM Plex Mono', ui-monospace, monospace"; x.fillText("bitcomp.network", 600, 1444);
     return c;
   }
@@ -604,7 +570,7 @@ footer span{flex-basis:100%}
     var done = function () {
       picture().toBlob(function (blob) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bitcomp-mark-" + mine.mark.slice(0, 8) + ".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, "image/png");
     };
-    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load("400 68px 'IM Fell English'"), document.fonts.load("400 27px 'IBM Plex Mono'")]).then(done, done); else done();
+    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load("500 44px 'IBM Plex Mono'"), document.fonts.load("400 27px 'IBM Plex Mono'")]).then(done, done); else done();
   }
   $("saveMark").addEventListener("click", save); $("saveSigned").addEventListener("click", save);
 
@@ -618,13 +584,13 @@ footer span{flex-basis:100%}
   }
   function roll() {
     var grid = $("rollGrid"); grid.textContent = "";
-    if (mine) grid.appendChild(tile(unhex(mine.mark), [mine.sig ? "you" : "you, not signed", mine.sig ? short(mine.addr, 6, 4) : short(mine.mark, 6, 4)], true));
+    if (mine) grid.appendChild(tile(unhex(mine.mark), [mine.sig ? "You" : "You, not signed", mine.sig ? short(mine.addr, 6, 4) : short(mine.mark, 6, 4)], true));
     if (!REHEARSAL) { $("rollNote").textContent = "Everyone who signs is listed here in order, with their mark. The roll is not recording yet" + (mine ? ", so yours is the only one this browser can show." : "."); return; }
     $("rollNote").textContent = "Rehearsal: these 23 signers are simulated, to show what the roll looks like once it is recording.";
     for (var n = 0; n < 23; n++) {
       var bits = new Uint8Array(32), addr = ""; for (var i = 0; i < 32; i++) bits[i] = Math.floor(noise(n * 64 + i + 5000) * 256);
       for (var j = 0; j < 20; j++) addr += ("0" + Math.floor(noise(n * 64 + j + 90000) * 256).toString(16)).slice(-2);
-      grid.appendChild(tile(bits, ["no. " + num(ROLL_SIZE - n), short("0x" + addr, 6, 4)], false));
+      grid.appendChild(tile(bits, ["No. " + num(ROLL_SIZE - n), short("0x" + addr, 6, 4)], false));
     }
   }
   doorState(); roll();
