@@ -172,7 +172,7 @@ function start() {
     const far = step === 'sign' || step === 'signed';
     const d = fitDist * (step === 'work' ? 0.8 : step === 'mark' ? 0.88 : far ? (portrait ? 1.55 : 1.2) : 1);
     aim.dist = d; aim.dim = far ? 0.8 : 1;
-    aim.tilt = step === 'work' ? -0.12 : step === 'mark' ? -0.2 : -0.3;
+    aim.tilt = step === 'work' ? -0.12 : -0.3;
     // x and y are fractions of the screen; the lens is shifted, so the object is never seen from an angle
     aim.x = portrait ? (far ? 0.2 : 0) : (far ? 0.21 : 0.1);
     aim.y = portrait ? (far ? 0.33 : step === 'door' ? 0.115 : 0.15) : (far ? 0.02 : 0.055);
@@ -250,6 +250,7 @@ function start() {
       rig.position.set((hash(tick) - 0.5) * shake, (hash(tick + 9) - 0.5) * shake, 0);
       camera.setViewOffset(W, H, -pose.x * W, pose.y * H, W, H);
       rig.rotation.x = pose.tilt + drift * (Math.sin(t * 0.21) * 0.04 + pointer.y * 0.14);
+      if (working < 0 && aim.tilt < -0.2) rig.rotation.x = Math.min(rig.rotation.x, -0.24);   // face-on, the metal mirrors the room and the mark washes out
       rig.rotation.y = drift * (Math.sin(t * 0.13) * 0.22 + pointer.x * 0.24);
       dust.rotation.y = t * 0.012 * drift; dust.position.y = Math.sin(t * 0.05) * 0.3 * drift;
       camera.position.set(0, 0, pose.dist); camera.lookAt(0, 0, 0);
