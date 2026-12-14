@@ -170,11 +170,11 @@ function start() {
   // x and y are fractions of the screen; the lens is shifted, so the object is never seen from an angle.
   function frameFor(step) {
     const stacked = W < 860, span = 6.2;
-    const across = stacked ? Math.min(0.84 * W, 0.46 * H) : Math.min(0.72 * H, 0.54 * W);
+    const across = stacked ? Math.min(0.84 * W, 0.36 * H) : Math.min(0.72 * H, 0.54 * W);
     fitDist = (span / (across / H)) / (2 * tanHalf);
     aim.dist = fitDist * (step === 'work' ? (stacked ? 0.9 : 0.86) : 1);
     aim.dim = 1; aim.tilt = step === 'work' ? -0.12 : -0.3;
-    aim.x = stacked ? 0 : 0.18; aim.y = stacked ? 0.19 : 0;
+    aim.x = stacked ? 0 : 0.18; aim.y = stacked ? 0.255 : 0;
   }
   function resize() {
     const r = canvas.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));

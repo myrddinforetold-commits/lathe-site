@@ -14,7 +14,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bitcomp</title>
-<meta name="description" content="Bitcomp pays GPUs for AI work they can prove. Its token is sold in the open over one year, in 351 windows.">
+<meta name="description" content="Bitcomp is the compute behind an AI lab, open to everyone. Lathe Intelligence trains AI models for organisations; Bitcomp puts that compute on graphics cards owned by ordinary people.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/bitcomp-favicon.ico" sizes="48x48">
@@ -45,7 +45,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 .bar{position:absolute;inset:0 0 auto 0;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:max(20px,env(safe-area-inset-top)) var(--pad) 0;font-size:var(--small)}
 .bar h1{font-weight:500;font-size:var(--body);line-height:1.3}
-.bar nav{display:flex;gap:24px;color:var(--dim);white-space:nowrap}
+.bar nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 24px;color:var(--dim);white-space:nowrap}
 .bar nav a{text-decoration:none}
 .bar nav a:hover,.bar nav button:hover{color:var(--ink)}
 .reh{color:var(--gold);margin-top:6px;max-width:46ch}
@@ -61,6 +61,7 @@ body.gl #dial{opacity:0;pointer-events:none}
 .head{font-weight:500;font-size:var(--head);line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .head:focus{outline:0}
 .dim{color:var(--dim)}
+.strong{font-weight:500;font-variant-numeric:tabular-nums}
 .small{font-size:var(--small);color:var(--dim)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:8px}
 .go{font-weight:500;color:var(--gold);border:1px solid var(--gold);padding:13px 22px;line-height:1.2;display:inline-flex;align-items:center;gap:10px;transition:background .12s,color .12s}
@@ -87,10 +88,11 @@ footer a:hover{color:var(--ink)}
 
 /* narrow screens: the object on top, the same column under it */
 @media (max-width:860px){
-  .stage{align-items:flex-start;padding-top:max(57svh,300px);padding-bottom:40px}
-  #dial{right:auto;left:50%;top:9svh;translate:-50% 0;width:min(84vw,46svh)}
+  .stage{align-items:flex-start;padding-top:max(44svh,250px);padding-bottom:40px}
+  #dial{right:auto;left:50%;top:7svh;translate:-50% 0;width:min(84vw,36svh)}
   .col{width:100%}
   .bar nav{gap:16px}
+  .bar nav button{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -99,10 +101,11 @@ footer a:hover{color:var(--ink)}
 <header class="bar">
   <div>
     <h1>Bitcomp</h1>
-    <p class="reh" id="reh" hidden>Rehearsal: figures and signers are simulated. <button type="button" id="rehClose">Close this window now</button></p>
+    <p class="reh" id="reh" hidden>Rehearsal: figures and signers are simulated. <button type="button" id="rehClose">Close this sale now</button></p>
   </div>
   <nav aria-label="Elsewhere">
     <button type="button" id="snd" aria-pressed="false">Sound off</button>
+    <a href="/check">Check your GPU</a>
     <a href="/bitcomp">How it works</a>
   </nav>
 </header>
@@ -110,40 +113,41 @@ footer a:hover{color:var(--ink)}
 <main>
 <section class="stage">
   <canvas id="gl" aria-hidden="true"></canvas>
-  <canvas id="dial" role="img" aria-label="The Bitcomp mark inside a ring of 351 sale windows."></canvas>
+  <canvas id="dial" role="img" aria-label="The Bitcomp mark inside a ring of 351 fins, one for each sale."></canvas>
 
   <div class="col">
     <div class="panel" id="pDoor">
-      <p class="head" id="status">The first window has not opened.</p>
-      <p class="dim" id="cap"></p>
-      <p id="fig"></p>
-      <p id="ledger" aria-live="polite"></p>
-      <p id="blurb">Bitcomp pays GPUs for AI work they can prove. Its token, BCU, is sold in the open: 351 windows over one year, one price in each, no private round.</p>
+      <h2 class="head">The compute behind an AI lab, open to everyone.</h2>
+      <p>Lathe Intelligence trains AI models for organisations. Bitcomp puts that compute on graphics cards owned by ordinary people, and pays them in its token, BCU.</p>
       <div class="row">
-        <button type="button" class="go" id="enter">Enter</button>
-        <button type="button" class="alt" id="readFirst">Read the declaration first</button>
+        <button type="button" class="go" id="enter">Join before it starts</button>
+        <button type="button" class="alt" id="readFirst">Read what you will sign</button>
       </div>
-      <p class="small" id="doorHint">Entering takes a few seconds and costs nothing. Your machine does a short piece of work, the result becomes your mark, and you can sign the declaration with your wallet.</p>
+      <p class="strong" id="status"></p>
+      <p id="sale">Bitcomp has not launched yet. BCU goes on public sale for one year: 351 sales, one price for everyone in each, no private investors first. No start date is set.</p>
+      <p id="ledger" aria-live="polite"></p>
+      <p class="small" id="doorHint">Joining is free and takes a few seconds: your computer does a short piece of work, and you sign a five-line declaration with a crypto wallet.</p>
+      <p class="small">Every Lathe job that can run on Bitcomp will, paid in BCU. Lathe's compute bill will be published here from the first paid job.</p>
     </div>
 
     <div class="panel" id="pRead" hidden>
       <h2 class="head" id="hRead" tabindex="-1">The declaration</h2>
       <div class="decl" id="declPage"></div>
       <div class="row">
-        <button type="button" class="go" id="enter2">Enter</button>
+        <button type="button" class="go" id="enter2">Join</button>
         <button type="button" class="alt" id="backRead">Back</button>
       </div>
     </div>
 
     <div class="panel" id="pWork" hidden>
-      <h2 class="head" id="hWork" tabindex="-1">Your machine is working.</h2>
-      <p id="pct">0%</p>
+      <h2 class="head" id="hWork" tabindex="-1">Your computer is working.</h2>
+      <p>This takes a few seconds. Nothing leaves your computer. <span id="pct">0%</span></p>
       <dl class="log" id="log" aria-live="polite"></dl>
     </div>
 
     <div class="panel" id="pMark" hidden>
       <h2 class="head" id="hMark" tabindex="-1">This is your mark.</h2>
-      <p>It is made from what your machine just computed and a number only this browser holds. Nobody else has the same one.</p>
+      <p>It is made from what your computer just worked out and a number only this browser holds, so nobody else has the same one. Sign the declaration to put your wallet to it.</p>
       <p class="hex" id="markHex"></p>
       <div class="row">
         <button type="button" class="go" id="toSign">Sign the declaration</button>
@@ -167,7 +171,7 @@ footer a:hover{color:var(--ink)}
       <p class="small" id="rollLine"></p>
       <div class="row">
         <button type="button" class="go" id="saveSigned">Save the image</button>
-        <a class="alt" href="#roll">See the roll</a>
+        <a class="alt" href="#roll">See who has signed</a>
       </div>
     </div>
   </div>
@@ -175,7 +179,7 @@ footer a:hover{color:var(--ink)}
 
 <section class="roll" id="roll" aria-labelledby="hRoll" hidden>
   <div class="panel">
-    <h2 class="head" id="hRoll">The roll</h2>
+    <h2 class="head" id="hRoll">Who has signed</h2>
     <p class="dim" id="rollNote"></p>
   </div>
   <div class="grid" id="rollGrid"></div>
@@ -183,7 +187,8 @@ footer a:hover{color:var(--ink)}
 </main>
 
 <footer>
-  <span>The sale contract is not deployed yet.</span>
+  <span>Built and run by Lathe Intelligence. The sale has not started and its contract is not live yet.</span>
+  <a href="/check">Check your GPU</a>
   <a href="/bitcomp">How it works</a>
   <a href="https://t.me/bitcompnetwork" rel="noopener">Telegram</a>
   <a href="https://x.com/bitcompnetwork" rel="noopener">X</a>
@@ -208,7 +213,8 @@ footer a:hover{color:var(--ink)}
   console.log("%cBitcomp", "font:500 20px ui-monospace,monospace;color:#F0C25A", "\nYou opened the console. Read the source of this page.\nThe work your machine does at the door is doWork(). The text you are asked to sign is declaration().");
 
   /* ------------------------------------------------------------------ the sale's year
-     Window 1 lasts five days. The other 350 last 23 hours each. The ring shows them to scale. */
+     The sale code calls each of the 351 sales a "window". The first lasts five days, the other 350 last 23 hours
+     each, and the ring shows them to scale. */
   var HOUR = 3600e3, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
   var SALE_START = null;                      // set when the sale contract is deployed; until then nothing is open
   if (REHEARSAL) SALE_START = Date.now() - (FIRST_MS + 36 * EACH_MS + 15.31 * HOUR);
@@ -223,7 +229,7 @@ footer a:hover{color:var(--ink)}
     return { state: "open", i: i, closed: i, t: t, frac: (t - winStart(i)) / winLen(i), left: winStart(i) + winLen(i) - t };
   }
 
-  /* Rehearsal only: made-up contributions so the instrument can be seen running. Never shown without the label. */
+  /* Rehearsal only: made-up contributions so the page can be seen running. Never shown without the label. */
   function noise(i) { var t = Math.imul(i + 1, 0x9E3779B1) >>> 0; t ^= t >>> 15; t = Math.imul(t, 0x85EBCA6B); t ^= t >>> 13; t = Math.imul(t, 0xC2B2AE35); t ^= t >>> 16; return (t >>> 0) / 4294967296; }
   function simTotal(i) { return i === 0 ? 3.06e6 : 6e4 + noise(i) * noise(i + 999) * 3.4e5; }
   function simSent(ck) { return simTotal(ck.i) * Math.pow(ck.frac, 1.5); }
@@ -317,27 +323,26 @@ footer a:hover{color:var(--ink)}
 
   /* ------------------------------------------------------------------ the readout: one status line, and the window's figures when one is open */
   var lastText = "", lastClosed = clock(Date.now()).closed, lastSecond = -1;
+  var BEFORE = $("sale").textContent;
   function readout() {
-    var now = Date.now(), ck = clock(now), head, cap = "", fig = "";
+    var now = Date.now(), ck = clock(now), status = "", fig = BEFORE;
     if (ck.state === "open") {
       var s = Math.max(0, Math.floor(ck.left / 1000)), h = Math.floor(s / 3600);
-      head = pad(h, 2) + ":" + pad(Math.floor(s / 60) % 60, 2) + ":" + pad(s % 60, 2);
-      cap = "until window " + (ck.i + 1) + " of 351 closes.";
+      status = "Sale " + (ck.i + 1) + " of 351 closes in " + pad(h, 2) + ":" + pad(Math.floor(s / 60) % 60, 2) + ":" + pad(s % 60, 2) + ".";
       var sent = simSent(ck);                                    // rehearsal only: SALE_START is null otherwise
-      fig = usd(sent) + " sent to this window so far. That is " + usd(sent / winBcu(ck.i), 4) + " per BCU if it closed now.";
+      fig = num(winBcu(ck.i)) + " BCU are in this sale and " + usd(sent) + " has been sent, so each would cost " + usd(sent / winBcu(ck.i), 4) + " if it closed now. Everyone in a sale pays the same price.";
       if (s !== lastSecond) { lastSecond = s; blip(70, 0.09, 0.05); }
-    } else if (ck.state === "after") head = "The sale has ended.";
-    else head = "The first window has not opened.";
+    } else if (ck.state === "after") { status = "All 351 sales have closed."; fig = "BCU was sold to the public over one year, at one price for everyone in each sale."; }
     if (ck.closed !== lastClosed) {
       if (ck.closed > lastClosed && REHEARSAL) {
         var w = ck.closed - 1;
-        $("ledger").textContent = "Window " + (w + 1) + " closed: " + num(winBcu(w)) + " BCU at " + usd(simTotal(w) / winBcu(w), 4) + " each.";
+        $("ledger").textContent = "Sale " + (w + 1) + " closed: " + num(winBcu(w)) + " BCU at " + usd(simTotal(w) / winBcu(w), 4) + " each.";
         ripple(); chime();
       }
       lastClosed = ck.closed;
     }
-    if (head + cap + fig !== lastText) { lastText = head + cap + fig; $("status").textContent = head; $("cap").textContent = cap; $("fig").textContent = fig; }
-    cv.setAttribute("aria-label", "The Bitcomp mark inside a ring of 351 sale windows. " + ck.closed + " have closed." + (view.bits && view.reveal === 1 ? " Your mark is set around it." : ""));
+    if (status + fig !== lastText) { lastText = status + fig; $("status").textContent = status; $("sale").textContent = fig; if (ck.state === "open" && !mine) $("enter").textContent = "Join"; }
+    cv.setAttribute("aria-label", "The Bitcomp mark inside a ring of 351 fins, one for each sale. " + ck.closed + " have closed." + (view.bits && view.reveal === 1 ? " Your mark is set around it." : ""));
   }
   setInterval(readout, 200); readout();
   if (REHEARSAL) {
@@ -445,7 +450,7 @@ footer a:hover{color:var(--ink)}
       "The machines that train AI are the scarce thing now. They should not all belong to a few companies.",
       "Bitcomp is a network that pays a machine for AI work it can prove, whoever owns it.",
       mark ? "My machine did work to get here. Its mark is " + mark + "." : "My machine did work to get here. Its mark is on this declaration.",
-      "In the sale there is one price in each window, the same for everyone, and no private round.",
+      "Its token is sold in public. Everyone who buys in the same sale pays the same price, and nobody buys early in private.",
       "Nobody has promised me a price."
     ];
   }
@@ -470,15 +475,15 @@ footer a:hover{color:var(--ink)}
     if (step !== "door") window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   }
   function doorState() {
-    if (mine && mine.sig) { $("enter").textContent = "See your signature"; $("doorHint").textContent = "You signed the declaration on " + day(new Date(mine.signed)) + ". Your mark is set in the machine and kept in this browser."; }
-    else if (mine) { $("enter").textContent = "Sign the declaration"; $("doorHint").textContent = "Your mark is set in the machine. It is kept in this browser."; }
+    if (mine && mine.sig) { $("enter").textContent = "See your signature"; $("doorHint").textContent = "You signed the declaration on " + day(new Date(mine.signed)) + ". Your mark is set in the ring and kept in this browser."; }
+    else if (mine) { $("enter").textContent = "Sign the declaration"; $("doorHint").textContent = "Your computer has done its work and your mark is set in the ring. It is kept in this browser until you sign."; }
     $("readFirst").hidden = !!mine; $("roll").hidden = !(mine || REHEARSAL);
   }
   function showMark() { $("markHex").textContent = mine.mark; go("mark"); }
   function showSigned() {
     $("signedLine").textContent = short(mine.addr, 6, 4) + " signed the declaration on " + day(new Date(mine.signed)) + ".";
     $("sigHex").textContent = short(mine.sig, 18, 12);
-    $("rollLine").textContent = REHEARSAL ? "Rehearsal: you would be number " + num(ROLL_SIZE + 1) + " on the roll. Nothing was recorded." : "The roll is not recording yet, so this signature is kept only in this browser.";
+    $("rollLine").textContent = REHEARSAL ? "Rehearsal: you would be signer number " + num(ROLL_SIZE + 1) + ". Nothing was recorded." : "The public list of signers is not recording yet, so this signature is kept only in this browser.";
     go("signed"); roll();
   }
   var working = false;
@@ -585,8 +590,8 @@ footer a:hover{color:var(--ink)}
   function roll() {
     var grid = $("rollGrid"); grid.textContent = "";
     if (mine) grid.appendChild(tile(unhex(mine.mark), [mine.sig ? "You" : "You, not signed", mine.sig ? short(mine.addr, 6, 4) : short(mine.mark, 6, 4)], true));
-    if (!REHEARSAL) { $("rollNote").textContent = "Everyone who signs is listed here in order, with their mark. The roll is not recording yet" + (mine ? ", so yours is the only one this browser can show." : "."); return; }
-    $("rollNote").textContent = "Rehearsal: these 23 signers are simulated, to show what the roll looks like once it is recording.";
+    if (!REHEARSAL) { $("rollNote").textContent = "Everyone who signs will be listed here in order, each with their mark. The list is not recording yet" + (mine ? ", so yours is the only one this browser can show." : "."); return; }
+    $("rollNote").textContent = "Rehearsal: these 23 signers are simulated, to show what the list looks like once it is recording.";
     for (var n = 0; n < 23; n++) {
       var bits = new Uint8Array(32), addr = ""; for (var i = 0; i < 32; i++) bits[i] = Math.floor(noise(n * 64 + i + 5000) * 256);
       for (var j = 0; j < 20; j++) addr += ("0" + Math.floor(noise(n * 64 + j + 90000) * 256).toString(16)).slice(-2);
