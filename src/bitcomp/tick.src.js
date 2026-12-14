@@ -45,14 +45,18 @@ export async function run(env, now = Math.floor(Date.now() / 1000)) {
 }
 
 export async function onRequestPost({ env }) {
-  if (!env.BUYER_KEY || !env.SALE_ADDRESS || !env.REGISTRATIONS) return json({ action: 'idle', reason: 'not configured' }, 503);
+  if (!env.REGISTRATIONS) return json({ action: 'idle', reason: 'not configured' }, 503);
   const now = Math.floor(Date.now() / 1000);
   const last = await env.REGISTRATIONS.get('tick:last', 'json');
-  if (last && now - last.at < MIN_GAP) return json({ action: 'idle', reason: 'ran ' + Math.round((now - last.at) / 60) + ' minutes ago', last: last.result }, 429);
-  await env.REGISTRATIONS.put('tick:last', str({ at: now, result: { action: 'running' } })); // claim the slot before sending anything
+  if (last && now - last.at < MIN_GAP) return json({ action: 'idle', reason: 'ran ' + Math.round((now - last.at) / 60) + ' minutes ago' }, 429);
+  // one storage write per run (the free plan allows 1,000 a day across the whole site): it claims the slot
+  // before anything is sent and shows, on GET, that the timer is calling
+  const configured = !!(env.BUYER_KEY && env.SALE_ADDRESS);
+  await env.REGISTRATIONS.put('tick:last', str({ at: now, configured }));
+  if (!configured) return json({ action: 'idle', reason: 'not configured' }, 503);
   let result;
   try { result = await run(env, now); } catch (e) { result = { action: 'error', reason: String(e.shortMessage || e.message).slice(0, 300) }; }
-  await env.REGISTRATIONS.put('tick:last', str({ at: now, result }));
+  console.log(str(result));
   return json(result, result.action === 'error' ? 500 : 200);
 }
 export async function onRequestGet({ env }) { // status: when it last ran and what it did (all of it is public on the chain anyway)
