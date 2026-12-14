@@ -52,7 +52,7 @@ body.gl #gl{display:block}
 body.gl .hero .still{display:none}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 58% at 50% 44%,transparent 38%,rgba(0,0,0,.72) 72%,#000 100%),linear-gradient(to bottom,transparent 58%,#000 96%)}
 .hero .say{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:clamp(34px,7vh,78px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:28px}
-h1{font:500 clamp(38px,5.6vw,84px)/1.02 var(--sans);letter-spacing:-.045em;color:var(--ink);max-width:15ch;text-wrap:balance}
+h1{font:500 clamp(34px,4.3vw,64px)/1.04 var(--sans);letter-spacing:-.045em;color:var(--ink);max-width:15ch;text-wrap:balance}
 .hero .note{font:400 13px/1.5 var(--mono);color:var(--dim);text-align:right;max-width:30ch}
 .hero .note b{display:block;font-weight:400;color:var(--soft)}
 
@@ -232,7 +232,7 @@ footer nav a:hover{color:var(--ink)}
   /* the 3D piece (see /b/door.js). No sale has opened, so no fin is lit. */
   var HOUR = 3600e3, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
   var view = { bits: null, reveal: 0, work: -1, ripples: [], gl: false };
-  window.bitcompDoor = { layout: { x: 0, y: -0.06, acrossH: 0.8, acrossW: 0.86, stackY: -0.07, stackH: 0.56 }, view: view,
+  window.bitcompDoor = { layout: { x: 0, y: 0.04, acrossH: 0.8, acrossW: 0.86, stackY: 0.15, stackH: 0.5 }, view: view,
     clock: function () { return { state: "before", closed: 0 }; }, winStart: function (i) { return i === 0 ? 0 : FIRST_MS + (i - 1) * EACH_MS; }, winLen: function (i) { return i === 0 ? FIRST_MS : EACH_MS; },
     WINDOWS: WINDOWS, YEAR_MS: YEAR_MS, reduce: reduce, step: function () { return "door"; } };
 
