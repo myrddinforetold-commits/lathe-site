@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<!--
+  You opened the source. Good: that is what it is for.
+
+  This page is one file. Nothing in it is hidden behind a build step.
+  The ring is the sale's year: 351 windows, drawn in proportion to how long each one lasts.
+  The work your machine does at the door is in doWork().
+  The declaration you are asked to sign is in declaration(), word for word.
+
+  This is a preview. The sale contract is not deployed and the roll is not recording yet.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bitcomp</title>
+<meta name="description" content="A year-long open sale of BCU in 351 windows. Entry is by work.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/bitcomp-favicon.ico" sizes="48x48">
+<link rel="icon" href="/bitcomp-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/bitcomp-apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000; --ink:#EEF2EC; --dim:#93A39B; --faint:#55615B; --line:#1D2421; --gold:#F0C25A; --mint:#6FE3B0; --red:#FF8A7A;
+  --sans:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --dot:'Doto','Geist Mono',ui-monospace,monospace;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,p,dl,dd,dt,ol,ul,figure{margin:0;padding:0}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+::selection{background:var(--gold);color:#000}
+
+/* top bar: nothing on the left unless this is a rehearsal */
+.bar{position:absolute;inset:0 0 auto 0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:max(14px,env(safe-area-inset-top)) clamp(16px,3vw,32px) 0;font-size:14px;color:var(--dim);pointer-events:none}
+.bar>*{pointer-events:auto}
+.bar nav{display:flex;gap:22px;margin-left:auto}
+.bar a,.bar button{color:var(--dim);text-decoration:none;padding:6px 0}
+.bar a:hover,.bar button:hover{color:var(--ink)}
+.reh{max-width:34ch;color:var(--gold);line-height:1.35}
+.reh button{display:block;margin-top:4px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:2px 0}
+
+/* the door */
+.door{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:54px 20px 28px;gap:clamp(6px,1.6svh,18px)}
+#dial{width:min(86vw,46svh,600px);aspect-ratio:1;display:block;transition:width .7s var(--ease)}
+body[data-step="sign"] #dial,body[data-step="signed"] #dial{width:min(60vw,34svh,380px)}
+.under{width:min(100%,620px);text-align:center}
+.panel{display:flex;flex-direction:column;align-items:center;gap:clamp(9px,1.5svh,14px)}
+h1{font-size:21px;font-weight:600;letter-spacing:-.035em;line-height:1}
+.big{font-family:var(--dot);font-weight:900;font-size:clamp(46px,11.5vw,104px);line-height:.92;letter-spacing:.02em;color:var(--gold);text-shadow:0 0 34px rgba(240,194,90,.45);font-variant-numeric:tabular-nums}
+.cap{color:var(--dim);max-width:44ch;text-wrap:balance}
+.read{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;margin-top:4px}
+.read div{padding:2px clamp(12px,2.4vw,26px);border-left:1px solid var(--line);text-align:left}
+.read div:first-child{border-left:0}
+.read dt{font-size:13px;color:var(--dim);line-height:1.3}
+.read dd{font-family:var(--mono);font-size:clamp(15px,2.2vw,19px);font-variant-numeric:tabular-nums}
+.ledger{font-family:var(--mono);font-size:14px;color:var(--mint)}
+.ledger:empty{display:none}
+.go{background:var(--gold);color:#000;font-weight:600;padding:15px 38px;min-width:190px;transition:background .15s}
+.go:hover{background:var(--ink)}
+.go:disabled{background:var(--line);color:var(--faint);cursor:default}
+.alt{border:1px solid #37413C;padding:14px 24px;text-decoration:none;font-weight:500;display:inline-flex;align-items:center;gap:10px}
+.alt:hover{border-color:var(--ink)}
+.alt img{width:20px;height:20px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.hint{color:var(--dim);font-size:15px;max-width:40ch;text-wrap:balance}
+.hint kbd{font:500 13px var(--mono);border:1px solid #37413C;padding:1px 6px;color:var(--ink)}
+h2{font-size:clamp(24px,4vw,30px);font-weight:600;letter-spacing:-.04em;line-height:1.1}
+h2:focus{outline:0}
+.log{display:grid;grid-template-columns:auto 1fr;gap:3px 18px;width:min(100%,460px);text-align:left;font-family:var(--mono);font-size:14px;line-height:1.6;min-height:8.6em}
+.log dt{color:var(--dim)}
+.log dd{overflow-wrap:anywhere}
+.log dt,.log dd{animation:in .35s var(--ease) both}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.hex{font-family:var(--mono);font-size:14px;color:var(--gold);overflow-wrap:anywhere;max-width:36ch}
+.decl{text-align:left;width:min(100%,520px);font-size:clamp(17px,2.3vw,19px);line-height:1.5;display:flex;flex-direction:column;gap:.7em;border-left:1px solid var(--gold);padding-left:20px}
+.decl .hex{font-size:.82em;white-space:nowrap}
+.fine{font-size:14px;color:var(--dim);max-width:52ch;text-wrap:balance}
+.msg{font-size:15px;min-height:1.5em;color:var(--red);max-width:48ch}
+
+/* below the door */
+.text{max-width:720px;margin:0 auto;padding:clamp(72px,12vw,140px) 24px 0}
+.text h2{font-size:clamp(30px,5vw,44px);margin-bottom:28px}
+.text .decl{width:auto;font-size:clamp(19px,2.6vw,23px);max-width:30em}
+.year div{display:grid;grid-template-columns:minmax(0,11em) 1fr;gap:6px 28px;padding:18px 0;border-top:1px solid var(--line)}
+.year dt{font-weight:600}
+.year dd{color:var(--dim)}
+.rollnote{color:var(--dim);max-width:52ch;margin-bottom:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:26px 14px}
+.grid figure{display:flex;flex-direction:column;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--dim);text-align:center;line-height:1.35}
+.grid canvas{width:96px;height:96px}
+.grid .you{color:var(--gold)}
+footer{max-width:720px;margin:0 auto;padding:clamp(72px,10vw,120px) 24px 56px;display:flex;flex-wrap:wrap;gap:8px 26px;font-size:14px;color:var(--dim)}
+footer a{text-decoration:none;padding:6px 0}
+footer a:hover{color:var(--ink)}
+footer span:first-child{flex-basis:100%;font-family:var(--mono);font-size:13px}
+
+@media (max-width:560px){
+  .door{padding-top:60px}
+  #dial{width:min(84vw,42svh)}
+  .go{padding:13px 38px}
+  .read{grid-template-columns:1fr 1fr}
+  .read div:nth-child(3){display:none}
+  .year div{grid-template-columns:1fr}
+  .reh{max-width:19ch;font-size:13px}
+  .bar nav{gap:16px}
+}
+@media (pointer:coarse){.hint .key{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-step="door">
+
+<header class="bar">
+  <p class="reh" id="reh" hidden>Rehearsal. Figures and signers are simulated.<button type="button" id="rehClose">Close this window now</button></p>
+  <nav aria-label="Elsewhere">
+    <button type="button" id="snd" aria-pressed="false">Sound off</button>
+    <a href="/bitcomp">The network</a>
+  </nav>
+</header>
+
+<main>
+<section class="door" aria-labelledby="h">
+  <canvas id="dial" role="img" aria-label="The Bitcomp mark inside a ring of 351 sale windows."></canvas>
+  <div class="under">
+
+    <div class="panel" id="pDoor">
+      <h1 id="h">Bitcomp</h1>
+      <p class="big" id="big">000/351</p>
+      <p class="cap" id="cap">windows closed. The first has not opened, and no date is set.</p>
+      <dl class="read" id="read" hidden>
+        <div><dt>Sent to this window</dt><dd id="rSent"></dd></div>
+        <div><dt>Price if it closed now</dt><dd id="rPrice"></dd></div>
+        <div><dt>BCU in this window</dt><dd id="rBcu"></dd></div>
+      </dl>
+      <p class="ledger" id="ledger" aria-live="polite"></p>
+      <button type="button" class="go" id="enter">Enter</button>
+      <p class="hint" id="doorHint">Entry is by work. Your machine computes, and the result becomes your mark.<span class="key"> Press <kbd>Enter</kbd>.</span></p>
+    </div>
+
+    <div class="panel" id="pWork" hidden>
+      <h2 id="hWork" tabindex="-1">Your machine is working.</h2>
+      <dl class="log" id="log" aria-live="polite"></dl>
+    </div>
+
+    <div class="panel" id="pMark" hidden>
+      <h2 id="hMark" tabindex="-1">This is your mark.</h2>
+      <p class="cap">It is made from what your machine just computed and a number only this browser holds. Nobody else has the same one.</p>
+      <p class="hex" id="markHex"></p>
+      <div class="row">
+        <button type="button" class="go" id="toSign">Sign the declaration</button>
+        <button type="button" class="alt" id="saveMark">Save the image</button>
+      </div>
+      <p class="hint"><button type="button" id="backDoor" style="text-decoration:underline;text-underline-offset:3px">Not now</button></p>
+    </div>
+
+    <div class="panel" id="pSign" hidden>
+      <h2 id="hSign" tabindex="-1">The declaration</h2>
+      <div class="decl" id="declSign"></div>
+      <div class="row" id="wallets"></div>
+      <p class="msg" id="signMsg" role="status"></p>
+      <p class="fine">Signing is free. It sends no transaction and moves nothing. Buying in the sale needs an identity check; signing this does not.</p>
+    </div>
+
+    <div class="panel" id="pSigned" hidden>
+      <h2 id="hSigned" tabindex="-1">Signed.</h2>
+      <p class="cap" id="signedLine"></p>
+      <p class="hex" id="sigHex"></p>
+      <p class="fine" id="rollLine"></p>
+      <div class="row">
+        <button type="button" class="go" id="saveSigned">Save the image</button>
+        <a class="alt" href="#roll">See the roll</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="text" aria-labelledby="hDecl">
+  <h2 id="hDecl">The declaration</h2>
+  <div class="decl" id="declPage"></div>
+</section>
+
+<section class="text" aria-labelledby="hYear">
+  <h2 id="hYear">How the year runs</h2>
+  <dl class="year">
+    <div><dt>351 windows</dt><dd>The first lasts five days and holds 191,000,000 BCU. Then 350 more, each 23 hours long, each holding 2,000,000.</dd></div>
+    <div><dt>One price in each</dt><dd>When a window closes, its BCU is split in proportion to what each buyer sent. Everyone in that window pays the same price.</dd></div>
+    <div><dt>No private round</dt><dd>891,000,000 BCU are sold this way. 9,000,000 go to early members and GPU providers. 100,000,000 go to Lathe Intelligence and vest over ten years.</dd></div>
+    <div><dt>Entry by work</dt><dd>The network pays GPUs for AI work they can prove. The door asks the same of your machine, once.</dd></div>
+  </dl>
+</section>
+
+<section class="text" id="roll" aria-labelledby="hRoll">
+  <h2 id="hRoll">The roll</h2>
+  <p class="rollnote" id="rollNote">Everyone who signs is listed here in order, with their mark. The roll is not recording yet.</p>
+  <div class="grid" id="rollGrid"></div>
+</section>
+</main>
+
+<footer>
+  <span>Sale contract: not deployed yet. This page is one file; read its source.</span>
+  <a href="/bitcomp">The network</a>
+  <a href="https://t.me/bitcompnetwork" rel="noopener">Telegram</a>
+  <a href="https://x.com/bitcompnetwork" rel="noopener">X</a>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var REHEARSAL = new URLSearchParams(location.search).has("rehearsal");
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TAU = Math.PI * 2, TOP = -Math.PI / 2;
+  var usd = function (n, d) { return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
+  var num = function (n) { return Math.round(n).toLocaleString("en-US"); };
+  var hex = function (bytes) { return Array.prototype.map.call(bytes, function (b) { return (b < 16 ? "0" : "") + b.toString(16); }).join(""); };
+  var unhex = function (s) { var out = new Uint8Array(s.length / 2); for (var i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16); return out; };
+  var short = function (s, a, b) { return s.slice(0, a) + "…" + s.slice(-b); };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var day = function (d) { return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); };
+
+  console.log("%cBitcomp", "font:600 22px system-ui;color:#F0C25A", "\nYou opened the console. This page is one file: read it.\nThe work your machine does at the door is doWork(). The text you are asked to sign is declaration().");
+
+  /* ------------------------------------------------------------------ the sale's year
+     Window 1 lasts five days. The other 350 last 23 hours each. The ring draws them to scale. */
+  var HOUR = 3600e3, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
+  var SALE_START = null;                      // set when the sale contract is deployed; until then nothing is open
+  if (REHEARSAL) SALE_START = Date.now() - (FIRST_MS + 36 * EACH_MS + 15.31 * HOUR);
+  var winStart = function (i) { return i === 0 ? 0 : FIRST_MS + (i - 1) * EACH_MS; };
+  var winLen = function (i) { return i === 0 ? FIRST_MS : EACH_MS; };
+  var winBcu = function (i) { return i === 0 ? 191e6 : 2e6; };
+  function clock(now) {
+    if (SALE_START === null || now < SALE_START) return { state: "before", closed: 0 };
+    var t = now - SALE_START;
+    if (t >= YEAR_MS) return { state: "after", closed: WINDOWS };
+    var i = t < FIRST_MS ? 0 : 1 + Math.floor((t - FIRST_MS) / EACH_MS);
+    return { state: "open", i: i, closed: i, t: t, frac: (t - winStart(i)) / winLen(i), left: winStart(i) + winLen(i) - t };
+  }
+
+  /* Rehearsal only: made-up contributions so the instrument can be seen running. Never shown without the label. */
+  function noise(i) { var t = Math.imul(i + 1, 0x9E3779B1) >>> 0; t ^= t >>> 15; t = Math.imul(t, 0x85EBCA6B); t ^= t >>> 13; t = Math.imul(t, 0xC2B2AE35); t ^= t >>> 16; return (t >>> 0) / 4294967296; }
+  function simTotal(i) { return i === 0 ? 3.06e6 : 6e4 + noise(i) * noise(i + 999) * 3.4e5; }
+  function simSent(ck) { return simTotal(ck.i) * Math.pow(ck.frac, 1.5); }
+
+  /* ------------------------------------------------------------------ what this browser keeps */
+  var KEY = "bitcomp.mark", mine = null;
+  try { mine = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { mine = null; }
+  if (mine && !/^[0-9a-f]{64}$/.test(mine.mark || "")) mine = null;
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) {} }
+
+  /* ------------------------------------------------------------------ drawing */
+  var MARK = new Path2D("M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z");
+  function drawMark(c, r, glow) {
+    c.save();
+    c.shadowColor = "rgba(240,194,90,.8)"; c.shadowBlur = glow; c.fillStyle = "#F0C25A";
+    c.scale(r / 32, r / 32); c.translate(-50, -50); c.fill(MARK, "evenodd");
+    c.restore();
+  }
+  // A mark is 256 bits: four rings of 64 segments around the centre. `reveal` sweeps them on, clockwise.
+  var RINGS = [0.50, 0.59, 0.68, 0.77], RING_ALPHA = [1, 0.8, 0.62, 0.46];
+  function drawBits(c, R, bits, reveal) {
+    var seg = TAU / 64, gap = 0.014;
+    c.lineCap = "butt";
+    for (var k = 0; k < 4; k++) {
+      var r = R * RINGS[k];
+      c.lineWidth = 1; c.strokeStyle = "rgba(238,242,236,.08)"; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
+      if (!bits) continue;
+      var shown = Math.floor(64 * Math.max(0, Math.min(1, reveal * 1.45 - k * 0.15)));
+      c.lineWidth = R * 0.056; c.strokeStyle = "rgba(240,194,90," + RING_ALPHA[k] + ")"; c.beginPath();
+      for (var j = 0; j < shown; j++) {
+        var n = k * 64 + j;
+        if ((bits[n >> 3] >> (7 - (n & 7))) & 1) { var a0 = TOP + j * seg + gap / 2; c.moveTo(Math.cos(a0) * r, Math.sin(a0) * r); c.arc(0, 0, r, a0, a0 + seg - gap); }
+      }
+      c.stroke();
+    }
+  }
+  function drawYear(c, R, ck, now) {
+    var r = R * 0.955, gap = 0.0036;
+    var seg = function (i) { var a0 = TOP + winStart(i) / YEAR_MS * TAU + gap / 2, a1 = TOP + (winStart(i) + winLen(i)) / YEAR_MS * TAU - gap / 2; c.moveTo(Math.cos(a0) * r, Math.sin(a0) * r); c.arc(0, 0, r, a0, a1); };
+    var i;
+    c.lineCap = "butt"; c.lineWidth = R * 0.06;
+    c.strokeStyle = "rgba(240,194,90,.17)"; c.beginPath(); for (i = ck.closed; i < WINDOWS; i++) seg(i); c.stroke();
+    if (ck.closed) { c.strokeStyle = "rgba(240,194,90,.92)"; c.beginPath(); for (i = 0; i < ck.closed; i++) seg(i); c.stroke(); }
+    var at = TOP, beat = reduce ? 0 : Math.exp(-((now % 1000) / 1000) * 5);
+    if (ck.state === "open") {
+      c.strokeStyle = "rgba(255,255,255," + (0.55 + 0.45 * beat) + ")"; c.beginPath(); seg(ck.i); c.stroke();
+      at = TOP + ck.t / YEAR_MS * TAU;
+    }
+    // the hand: where now is in the year
+    c.save(); c.rotate(at + Math.PI / 2); c.fillStyle = ck.state === "open" ? "#EEF2EC" : "rgba(238,242,236,.35)";
+    c.beginPath(); c.moveTo(0, -R * 1.0); c.lineTo(-R * 0.022, -R * 1.055); c.lineTo(R * 0.022, -R * 1.055); c.closePath(); c.fill(); c.restore();
+  }
+  function drawArc(c, R, frac, colour) {
+    var r = R * 0.887;
+    c.lineWidth = 1; c.strokeStyle = "rgba(238,242,236,.1)"; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
+    if (frac > 0) { c.lineWidth = Math.max(1.5, R * 0.008); c.strokeStyle = colour; c.beginPath(); c.arc(0, 0, r, TOP, TOP + Math.min(1, frac) * TAU); c.stroke(); }
+  }
+
+  var cv = $("dial"), ctx = cv.getContext("2d"), size = 0, dpr = 1;
+  var view = { bits: mine ? unhex(mine.mark) : null, reveal: mine ? 1 : 0, work: -1, ripples: [] };
+  function fit() { var w = cv.getBoundingClientRect().width; dpr = Math.min(window.devicePixelRatio || 1, 2.5); size = w; var px = Math.round(w * dpr); if (cv.width !== px) { cv.width = cv.height = px; } }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); else addEventListener("resize", fit);
+  fit();
+  function frame() {
+    requestAnimationFrame(frame);
+    if (document.hidden || !size) return;
+    var now = Date.now(), ck = clock(now), R = size * 0.43;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size, size); ctx.translate(size / 2, size / 2);
+    drawYear(ctx, R, ck, now);
+    if (view.work >= 0) drawArc(ctx, R, view.work, "#EEF2EC");
+    else drawArc(ctx, R, ck.state === "open" ? ck.frac : 0, "#F0C25A");
+    drawBits(ctx, R, view.bits, view.reveal);
+    var beat = reduce ? 0 : Math.exp(-((now % 1000) / 1000) * 6);
+    drawMark(ctx, R * 0.36, (16 + 20 * beat + (view.work >= 0 ? 26 * view.work : 0)) * dpr);
+    for (var k = view.ripples.length - 1; k >= 0; k--) {
+      var e = (now - view.ripples[k]) / 1500;
+      if (e >= 1) { view.ripples.splice(k, 1); continue; }
+      ctx.lineWidth = 2 * (1 - e); ctx.strokeStyle = "rgba(240,194,90," + 0.7 * (1 - e) + ")"; ctx.beginPath(); ctx.arc(0, 0, R * (1 + 0.15 * e), 0, TAU); ctx.stroke();
+    }
+  }
+  requestAnimationFrame(frame);
+  function ripple() { if (!reduce) view.ripples.push(Date.now()); }
+  function sweepIn(ms) {
+    if (reduce) { view.reveal = 1; return Promise.resolve(); }
+    return new Promise(function (done) {
+      var t0 = performance.now(), last = -1;
+      (function step(t) {
+        var p = Math.min(1, (t - t0) / ms); view.reveal = p;
+        var n = Math.floor(p * 40); if (n !== last) { last = n; blip(520 + n * 14, 0.04, 0.018); }
+        if (p < 1) requestAnimationFrame(step); else done();
+      })(t0);
+    });
+  }
+
+  /* ------------------------------------------------------------------ sound (off until asked for) */
+  var audio = null, sound = false;
+  function blip(freq, dur, gain, type) {
+    if (!sound) return;
+    try {
+      if (!audio) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; audio = new AC(); }
+      var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  var chime = function () { blip(196, 1.6, 0.09); blip(294, 1.9, 0.06); blip(392, 2.2, 0.035); };
+  $("snd").addEventListener("click", function () {
+    sound = !sound; this.setAttribute("aria-pressed", String(sound)); this.textContent = sound ? "Sound on" : "Sound off";
+    if (sound) { if (audio && audio.resume) audio.resume(); blip(660, 0.12, 0.05); }
+  });
+
+  /* ------------------------------------------------------------------ the readout under the ring */
+  var lastText = "", lastClosed = clock(Date.now()).closed, lastSecond = -1;
+  function pad(n, w) { n = String(n); while (n.length < w) n = "0" + n; return n; }
+  function readout() {
+    var now = Date.now(), ck = clock(now), big, cap;
+    if (ck.state === "open") {
+      var s = Math.max(0, Math.floor(ck.left / 1000)), h = Math.floor(s / 3600);
+      big = pad(h, 2) + ":" + pad(Math.floor(s / 60) % 60, 2) + ":" + pad(s % 60, 2);
+      cap = "until window " + (ck.i + 1) + " of 351 closes";
+      var sent = simSent(ck);                                    // rehearsal only: SALE_START is null otherwise
+      $("rSent").textContent = usd(sent); $("rPrice").textContent = usd(sent / winBcu(ck.i), 4); $("rBcu").textContent = num(winBcu(ck.i));
+      $("read").hidden = false;
+      if (s !== lastSecond) { lastSecond = s; blip(1400, 0.03, 0.007); }
+    } else if (ck.state === "after") {
+      big = "351/351"; cap = "windows closed. The sale has ended."; $("read").hidden = true;
+    } else {
+      big = "000/351"; cap = "windows closed. The first has not opened, and no date is set."; $("read").hidden = true;
+    }
+    if (ck.closed !== lastClosed) {
+      if (ck.closed > lastClosed && REHEARSAL) {
+        var w = ck.closed - 1;
+        $("ledger").textContent = "Window " + (w + 1) + " closed: " + num(winBcu(w)) + " BCU at " + usd(simTotal(w) / winBcu(w), 4) + " each.";
+        ripple(); chime();
+      }
+      lastClosed = ck.closed;
+    }
+    if (big + cap !== lastText) { lastText = big + cap; $("big").textContent = big; $("cap").textContent = cap; }
+    cv.setAttribute("aria-label", "The Bitcomp mark inside a ring of 351 sale windows. " + ck.closed + " have closed." + (view.bits && view.reveal === 1 ? " Your mark is drawn around it." : ""));
+  }
+  setInterval(readout, 200); readout();
+  if (REHEARSAL) {
+    $("reh").hidden = false;
+    $("rehClose").addEventListener("click", function () { var ck = clock(Date.now()); if (ck.state === "open") { SALE_START -= ck.left + 50; readout(); } });
+    Array.prototype.forEach.call(document.querySelectorAll('a[href="/bitcomp"]'), function (a) { a.target = "_blank"; });
+  }
+
+  /* ------------------------------------------------------------------ the work
+     On a graphics card: time a large matrix multiply, then multiply two matrices filled from a seed only this
+     browser holds and hash the result. Where the browser can't reach the card, the processor hashes instead.
+     The mark is SHA-256 of the seed, the result and the machine's name. It identifies nothing but itself. */
+  var NOT_GPU = /swiftshader|llvmpipe|softpipe|microsoft basic|software/i;
+  function machineName() {
+    try {
+      var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl"); if (!gl) return "";
+      var ext = gl.getExtension("WEBGL_debug_renderer_info"), raw = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || "");
+      var m = /ANGLE \([^,]+,\s*([^,(]+?)(?:\s*\(0x[0-9a-f]+\))?(?:\s+Direct3D|\s+OpenGL|,|\)|$)/i.exec(raw);
+      return (m ? m[1] : raw).replace(/ANGLE Metal Renderer:\s*/i, "").replace(/\/PCIe\/SSE2/i, "").trim();
+    } catch (e) { return ""; }
+  }
+  function within(promise, ms, what) { return Promise.race([promise, new Promise(function (_, no) { setTimeout(function () { no(new Error(what + " took too long")); }, ms); })]); }
+  function shader(N) {
+    return "const N:u32=" + N + "u;const T:u32=16u;" +
+      "@group(0)@binding(0)var<storage,read>A:array<f32>;@group(0)@binding(1)var<storage,read>B:array<f32>;@group(0)@binding(2)var<storage,read_write>C:array<f32>;" +
+      "var<workgroup>As:array<f32,256>;var<workgroup>Bs:array<f32,256>;" +
+      "@compute @workgroup_size(16,16)fn main(@builtin(global_invocation_id)g:vec3<u32>,@builtin(local_invocation_id)l:vec3<u32>){" +
+      "let row=g.y;let col=g.x;var acc=0.0;" +
+      "for(var t=0u;t<N/T;t++){As[l.y*T+l.x]=A[row*N+t*T+l.x];Bs[l.y*T+l.x]=B[(t*T+l.y)*N+col];workgroupBarrier();" +
+      "for(var k=0u;k<T;k++){acc+=As[l.y*T+k]*Bs[k*T+l.x];}workgroupBarrier();}C[row*N+col]=acc;}";
+  }
+  // Multiplies two N x N matrices `reps` times in one submit. Returns the time taken, and the result if `read`.
+  async function multiply(device, N, a, b, reps, read) {
+    var bytes = N * N * 4, U = GPUBufferUsage, made = [];
+    var buf = function (usage) { var x = device.createBuffer({ size: bytes, usage: usage }); made.push(x); return x; };
+    try {
+      var A = buf(U.STORAGE | U.COPY_DST), B = buf(U.STORAGE | U.COPY_DST), C = buf(U.STORAGE | U.COPY_SRC), out = read ? buf(U.MAP_READ | U.COPY_DST) : null;
+      device.queue.writeBuffer(A, 0, a); device.queue.writeBuffer(B, 0, b);
+      var pipe = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code: shader(N) }), entryPoint: "main" } });
+      var bind = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: A } }, { binding: 1, resource: { buffer: B } }, { binding: 2, resource: { buffer: C } }] });
+      var enc = device.createCommandEncoder();
+      for (var r = 0; r < reps; r++) { var p = enc.beginComputePass(); p.setPipeline(pipe); p.setBindGroup(0, bind); p.dispatchWorkgroups(N / 16, N / 16); p.end(); }
+      if (read) enc.copyBufferToBuffer(C, 0, out, 0, bytes);
+      var t0 = performance.now(); device.queue.submit([enc.finish()]);
+      await within(device.queue.onSubmittedWorkDone(), 5000, "GPU work");
+      var ms = performance.now() - t0, result = null;
+      if (read) { await within(out.mapAsync(GPUMapMode.READ), 4000, "Reading the result"); result = new Uint8Array(out.getMappedRange().slice(0)); out.unmap(); }
+      return { ms: ms, result: result };
+    } finally { made.forEach(function (x) { try { x.destroy(); } catch (e) {} }); }
+  }
+  function seeded(seed) {                                         // small deterministic generator, seeded from the browser's random seed
+    var s = (seed[0] | seed[1] << 8 | seed[2] << 16 | seed[3] << 24) >>> 0;
+    return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = (t + Math.imul(t ^ t >>> 7, 61 | t)) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  async function sha(parts) {
+    var len = parts.reduce(function (n, p) { return n + p.length; }, 0), all = new Uint8Array(len), at = 0;
+    parts.forEach(function (p) { all.set(p, at); at += p.length; });
+    return new Uint8Array(await crypto.subtle.digest("SHA-256", all));
+  }
+  async function gpuWork(seed, name, say, progress) {
+    if (!navigator.gpu) return null;
+    var adapter = await within(navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), 4000, "Finding the GPU");
+    if (!adapter) return null;
+    var info = adapter.info || null, described = info ? [info.vendor, info.architecture, info.device, info.description].join(" ") : "";
+    if ((info && info.isFallbackAdapter) || adapter.isFallbackAdapter || NOT_GPU.test(described) || NOT_GPU.test(name)) return null;
+    var device = await within(adapter.requestDevice(), 4000, "Opening the GPU");
+    try {
+      var flat = function (N) { var d = new Float32Array(N * N); for (var i = 0; i < d.length; i++) d[i] = (i % 13) * 0.01; return d; };
+      // a small probe, then a size and repeat count that keep each submit well under a quarter of a second
+      var probe = (await multiply(device, 512, flat(512), flat(512), 1)).ms;
+      var N = probe < 2.5 ? 2048 : probe < 20 ? 1024 : 512, data = flat(N);
+      var one = (await multiply(device, N, data, data, 1)).ms, reps = Math.max(1, Math.min(20, Math.round(150 / Math.max(one, 0.5)))), best = one, rounds = 6;
+      say("work", num(N) + " × " + num(N) + " matrix multiply, " + num(reps * rounds) + " times");
+      for (var k = 0; k < rounds; k++) { best = Math.min(best, (await multiply(device, N, data, data, reps)).ms / reps); progress(0.1 + 0.7 * (k + 1) / rounds); }
+      var tflops = (2 * Math.pow(N, 3)) / (best / 1000) / 1e12;
+      say("rate", tflops.toFixed(tflops < 10 ? 2 : 1) + " TFLOPS");
+      var rnd = seeded(seed), M = 256, a = new Float32Array(M * M), b = new Float32Array(M * M);
+      for (var i = 0; i < a.length; i++) { a[i] = rnd() * 2 - 1; b[i] = rnd() * 2 - 1; }
+      var result = (await multiply(device, M, a, b, 1, true)).result;
+      progress(0.92);
+      return { how: "gpu", tflops: tflops, mark: await sha([seed, result, new TextEncoder().encode(name)]) };
+    } finally { try { device.destroy(); } catch (e) {} }
+  }
+  async function cpuWork(seed, name, say, progress) {
+    var rounds = 20000, h = await sha([seed, new TextEncoder().encode(name)]);
+    say("work", num(rounds) + " rounds of SHA-256 on the processor");
+    for (var i = 0; i < rounds; i++) { h = new Uint8Array(await crypto.subtle.digest("SHA-256", h)); if (i % 400 === 0) progress(0.1 + 0.82 * i / rounds); }
+    return { how: "cpu", tflops: null, mark: h };
+  }
+  async function doWork(say, progress) {
+    var seed = crypto.getRandomValues(new Uint8Array(16)), name = machineName(), t0 = performance.now(), out = null;
+    say("seed", short(hex(seed), 12, 6) + " (made here, kept here)");
+    say("machine", name && !NOT_GPU.test(name) ? name : "hidden by this browser");
+    progress(0.06);
+    try { out = await within(gpuWork(seed, name, say, progress), 20000, "The work"); } catch (e) { console.warn("[door] GPU work failed:", e && e.message); out = null; }
+    if (!out) { say("note", "This browser can't reach the graphics card, so the processor does the work."); out = await cpuWork(seed, name, say, progress); }
+    var spent = performance.now() - t0; if (!reduce && spent < 3200) await sleep(3200 - spent);    // let the ring be read
+    progress(1);
+    say("mark", short(hex(out.mark), 16, 8));
+    return { seed: hex(seed), mark: hex(out.mark), how: out.how, machine: name, tflops: out.tflops, made: new Date().toISOString() };
+  }
+
+  /* ------------------------------------------------------------------ the declaration, word for word */
+  function declaration(mark) {
+    return [
+      "The machines that train AI are the scarce thing now. They should not all belong to a few companies.",
+      "Bitcomp is a network that pays a machine for AI work it can prove, whoever owns it.",
+      mark ? "My machine did work to get here. Its mark is " + mark + "." : "My machine did work to get here. Its mark is on this declaration.",
+      "In the sale there is one price in each window, the same for everyone, and no private round.",
+      "Nobody has promised me a price."
+    ];
+  }
+  function message(mark, date) { return "Bitcomp declaration\n\n" + declaration(mark).join("\n") + "\n\nDate: " + date; }
+  function fillDecl(el, mark) {
+    el.textContent = "";
+    declaration(null).forEach(function (line, i) {
+      var p = document.createElement("p");
+      if (i === 2 && mark) { p.textContent = "My machine did work to get here. Its mark is "; var s = document.createElement("span"); s.className = "hex"; s.textContent = short(mark, 10, 8); p.appendChild(s); p.appendChild(document.createTextNode(".")); }
+      else p.textContent = line;
+      el.appendChild(p);
+    });
+  }
+  fillDecl($("declPage"), null);
+
+  /* ------------------------------------------------------------------ steps */
+  var PANELS = { door: "pDoor", work: "pWork", mark: "pMark", sign: "pSign", signed: "pSigned" }, HEADS = { work: "hWork", mark: "hMark", sign: "hSign", signed: "hSigned" };
+  function go(step) {
+    document.body.dataset.step = step;
+    Object.keys(PANELS).forEach(function (k) { $(PANELS[k]).hidden = k !== step; });
+    if (HEADS[step]) $(HEADS[step]).focus({ preventScroll: true });
+    if (step !== "door") window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  }
+  function doorState() {
+    var b = $("enter");
+    if (mine && mine.sig) { b.textContent = "Your signature"; $("doorHint").textContent = "You signed the declaration on " + day(new Date(mine.signed)) + "."; }
+    else if (mine) { b.textContent = "Sign the declaration"; $("doorHint").textContent = "Your mark is drawn around the centre. It is kept in this browser."; }
+  }
+  function showMark() { $("markHex").textContent = mine.mark; go("mark"); }
+  function showSigned() {
+    $("signedLine").textContent = short(mine.addr, 6, 4) + " signed the declaration on " + day(new Date(mine.signed)) + ".";
+    $("sigHex").textContent = short(mine.sig, 18, 12);
+    $("rollLine").textContent = REHEARSAL ? "Rehearsal: you would be number " + num(ROLL_SIZE + 1) + " on the roll. Nothing was recorded." : "The roll is not recording yet, so this signature is kept only in this browser.";
+    go("signed"); roll();
+  }
+  var working = false;
+  async function enter() {
+    if (working) return;
+    if (mine && mine.sig) return showSigned();
+    if (mine) return showSign();
+    working = true; $("log").textContent = ""; view.bits = null; view.reveal = 0; view.work = 0; go("work");
+    var say = function (k, v) { var dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; $("log").appendChild(dt); $("log").appendChild(dd); blip(900, 0.05, 0.02); };
+    try {
+      var made = await doWork(say, function (p) { view.work = p; });
+      mine = made; keep();
+      view.bits = unhex(mine.mark); view.work = -1;
+      await sweepIn(1700); ripple(); chime();
+      doorState(); showMark(); roll();
+    } catch (e) {
+      console.warn("[door]", e); view.work = -1; go("door");
+      $("doorHint").textContent = "The work didn't finish in this browser. Try again, or open this page in another browser.";
+    } finally { working = false; }
+  }
+  $("enter").addEventListener("click", enter);
+  addEventListener("keydown", function (e) { if (e.key === "Enter" && document.body.dataset.step === "door" && (e.target === document.body || e.target === document.documentElement)) enter(); });
+  $("toSign").addEventListener("click", showSign);
+  $("backDoor").addEventListener("click", function () { go("door"); });
+
+  /* ------------------------------------------------------------------ signing with a wallet (EIP-6963, then window.ethereum) */
+  var found = [];
+  addEventListener("eip6963:announceProvider", function (e) {
+    var d = e.detail; if (!d || !d.info || !d.provider || found.some(function (w) { return w.info.uuid === d.info.uuid; })) return;
+    found.push(d); if (document.body.dataset.step === "sign") listWallets();
+  });
+  function lookForWallets() {
+    try { dispatchEvent(new Event("eip6963:requestProvider")); } catch (e) {}
+    if (!found.length && window.ethereum) found.push({ info: { uuid: "injected", name: "Browser wallet", icon: "" }, provider: window.ethereum });
+  }
+  function listWallets() {
+    var box = $("wallets"); box.textContent = "";
+    found.forEach(function (w) {
+      var b = document.createElement("button"); b.type = "button"; b.className = found.length === 1 ? "go" : "alt";
+      if (found.length > 1 && /^data:image\//.test(w.info.icon || "")) { var im = document.createElement("img"); im.src = w.info.icon; im.alt = ""; b.appendChild(im); }
+      b.appendChild(document.createTextNode("Sign with " + w.info.name));
+      b.addEventListener("click", function () { sign(w.provider); });
+      box.appendChild(b);
+    });
+    if (!found.length) {
+      var again = document.createElement("button"); again.type = "button"; again.className = "alt"; again.textContent = "Look for a wallet again";
+      again.addEventListener("click", function () { lookForWallets(); listWallets(); }); box.appendChild(again);
+      $("signMsg").textContent = "No wallet found in this browser. Open this page in your wallet's own browser, or on a computer with a wallet extension. Your mark stays in this browser.";
+    } else $("signMsg").textContent = "";
+  }
+  function showSign() { fillDecl($("declSign"), mine.mark); go("sign"); lookForWallets(); listWallets(); setTimeout(function () { if (document.body.dataset.step === "sign") { lookForWallets(); listWallets(); } }, 500); }
+  var signing = false;
+  async function sign(provider) {
+    if (signing) return; signing = true; $("signMsg").textContent = "";
+    try {
+      var accounts = await provider.request({ method: "eth_requestAccounts" }), addr = accounts && accounts[0];
+      if (!/^0x[0-9a-fA-F]{40}$/.test(addr || "")) throw new Error("no account");
+      var date = new Date().toISOString().slice(0, 10), text = message(mine.mark, date);
+      var sig = await provider.request({ method: "personal_sign", params: ["0x" + hex(new TextEncoder().encode(text)), addr] });
+      if (!/^0x[0-9a-fA-F]{130}$/.test(sig || "")) throw new Error("unexpected signature");
+      mine.addr = addr; mine.sig = sig; mine.text = text; mine.signed = new Date().toISOString(); keep();
+      ripple(); chime(); doorState(); showSigned();
+    } catch (e) {
+      console.warn("[door] sign:", e && e.message);
+      $("signMsg").textContent = e && e.code === 4001 ? "The wallet declined to sign. Nothing was recorded." : "The wallet didn't sign. Nothing was recorded. Try again.";
+    } finally { signing = false; }
+  }
+
+  /* ------------------------------------------------------------------ the image to keep */
+  function picture() {
+    var c = document.createElement("canvas"), x = c.getContext("2d"); c.width = c.height = 1200;
+    x.fillStyle = "#000"; x.fillRect(0, 0, 1200, 1200);
+    x.save(); x.translate(600, 450); drawBits(x, 400, unhex(mine.mark), 1); drawMark(x, 144, 60); x.restore();
+    x.textAlign = "center"; x.fillStyle = "#EEF2EC"; x.font = "600 46px Geist, system-ui, sans-serif";
+    x.fillText(mine.sig ? "Signed the Bitcomp declaration" : "A Bitcomp mark", 600, 900);
+    x.font = "400 28px 'Geist Mono', ui-monospace, monospace"; x.fillStyle = "#F0C25A";
+    x.fillText(short(mine.mark, 16, 16), 600, 968);
+    x.fillStyle = "#93A39B";
+    x.fillText(mine.sig ? short(mine.addr, 6, 4) + ", " + day(new Date(mine.signed)) : "Made " + day(new Date(mine.made)), 600, 1040);
+    x.font = "400 24px 'Geist Mono', ui-monospace, monospace"; x.fillText("bitcomp.network", 600, 1112);
+    return c;
+  }
+  function save() {
+    var done = function () {
+      picture().toBlob(function (blob) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bitcomp-mark-" + mine.mark.slice(0, 8) + ".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, "image/png");
+    };
+    if (document.fonts && document.fonts.load) Promise.all([document.fonts.load("600 46px Geist"), document.fonts.load("400 28px 'Geist Mono'")]).then(done, done); else done();
+  }
+  $("saveMark").addEventListener("click", save); $("saveSigned").addEventListener("click", save);
+
+  /* ------------------------------------------------------------------ the roll */
+  var ROLL_SIZE = 1204;                                            // rehearsal only
+  function tile(bits, lines, you) {
+    var f = document.createElement("figure"), c = document.createElement("canvas"), x = c.getContext("2d"), cap = document.createElement("figcaption");
+    c.width = c.height = 192; x.translate(96, 96); drawBits(x, 118, bits, 1); drawMark(x, 36, 8);
+    cap.textContent = lines.join("\n"); cap.style.whiteSpace = "pre"; if (you) cap.className = "you";
+    f.appendChild(c); f.appendChild(cap); return f;
+  }
+  function roll() {
+    var grid = $("rollGrid"); grid.textContent = "";
+    if (mine) grid.appendChild(tile(unhex(mine.mark), [mine.sig ? "You" : "You, not signed", mine.sig ? short(mine.addr, 6, 4) : short(mine.mark, 6, 4)], true));
+    if (!REHEARSAL) { $("rollNote").textContent = "Everyone who signs is listed here in order, with their mark. The roll is not recording yet" + (mine ? ", so yours is the only one this browser can show." : "."); return; }
+    $("rollNote").textContent = "Rehearsal: these " + num(23) + " signers are simulated, to show what the roll looks like once it is recording.";
+    for (var n = 0; n < 23; n++) {
+      var bits = new Uint8Array(32), addr = ""; for (var i = 0; i < 32; i++) bits[i] = Math.floor(noise(n * 64 + i + 5000) * 256);
+      for (var j = 0; j < 20; j++) addr += ("0" + Math.floor(noise(n * 64 + j + 90000) * 256).toString(16)).slice(-2);
+      grid.appendChild(tile(bits, ["No. " + num(ROLL_SIZE - n), short("0x" + addr, 6, 4)], false));
+    }
+  }
+  doorState(); roll();
+})();
+</script>
+</body>
+</html>
