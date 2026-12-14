@@ -17,7 +17,7 @@
 <link rel="modulepreload" href="/b/door.js">
 <style>
 :root{
-  --bg:#040C0A; --line:#15302A; --line2:#2C5749; --ink:#EEF2EC; --soft:#B4C4BC; --dim:#7E958B; --gold:#F0C25A; --up:#6FE3B0; --down:#FF6F5E;
+  --bg:#000000; --line:#1F1F1F; --line2:#333333; --ink:#F2F2F2; --soft:#B8B8B8; --dim:#7A7A7A; --gold:#F0C25A; --up:#6FE3B0; --down:#FF6F5E;
   --sans:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --pad:clamp(20px,4.4vw,72px); --w:1500px;
 }
@@ -36,7 +36,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 
 /* bar */
 .top{position:fixed;inset:0 0 auto 0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:20px;height:64px;padding:0 var(--pad);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
-.top.solid{background:rgba(4,12,10,.86);backdrop-filter:blur(14px);border-bottom-color:var(--line)}
+.top.solid{background:rgba(0,0,0,.86);backdrop-filter:blur(14px);border-bottom-color:var(--line)}
 .lockup{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--sans);letter-spacing:-.035em;color:var(--ink)}
 .lockup svg{width:20px;height:20px;fill:var(--gold)}
 .top nav{display:flex;align-items:center;gap:clamp(14px,2.4vw,34px);font-size:15px;color:var(--soft)}
@@ -82,7 +82,7 @@ h2 + .after{margin-top:22px;max-width:62ch}
 .scene p b{font-weight:500;color:var(--ink)}
 .scene small{font:400 13px/1.5 var(--mono);color:var(--dim)}
 .scene small a{color:var(--soft);border-bottom:1px solid var(--line2)}
-.lathe{display:inline-flex;align-items:center;gap:26px;align-self:flex-start;padding:20px 26px;border:1px solid var(--line2);border-radius:14px;background:#07140F;transition:border-color .25s}
+.lathe{display:inline-flex;align-items:center;gap:26px;align-self:flex-start;padding:20px 26px;border:1px solid var(--line2);border-radius:14px;background:#050505;transition:border-color .25s}
 .lathe:hover{border-color:var(--ink)}
 .lathe .lk{display:inline-flex;align-items:center;gap:.36em;font-size:28px;line-height:1;white-space:nowrap;color:#F3F2EE}
 .lathe .lk svg{height:.94em;width:.8225em;fill:currentColor}
@@ -126,12 +126,12 @@ h2 + .after{margin-top:22px;max-width:62ch}
 .way .more{display:inline-block;margin-top:22px;font-size:16px;color:var(--ink);border-bottom:1px solid var(--gold);padding-bottom:3px}
 .way .more:hover{color:var(--gold)}
 
-.join{margin-top:clamp(44px,8vh,90px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:start;padding:clamp(26px,4vw,48px);border:1px solid var(--line);border-radius:18px;background:#07140F}
+.join{margin-top:clamp(44px,8vh,90px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:start;padding:clamp(26px,4vw,48px);border:1px solid var(--line);border-radius:18px;background:#050505}
 .join h3{font:500 clamp(24px,2.4vw,32px)/1.15 var(--sans);letter-spacing:-.03em;color:var(--ink)}
 .join p{margin-top:12px;font-size:16px;max-width:40ch}
 form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .f{display:flex;flex-direction:column;gap:7px;font:400 13px/1.3 var(--mono);color:var(--dim)}
-.f input{font:400 17px/1.2 var(--sans);color:var(--ink);background:#0B1D18;border:1px solid var(--line2);border-radius:10px;padding:14px 15px;outline:0;min-width:0}
+.f input{font:400 17px/1.2 var(--sans);color:var(--ink);background:#0A0A0A;border:1px solid var(--line2);border-radius:10px;padding:14px 15px;outline:0;min-width:0}
 .f input:focus{border-color:var(--gold)}
 .pick{grid-column:1/-1;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .pick legend{padding:0;margin-bottom:8px;font:400 13px/1.3 var(--mono);color:var(--dim)}
@@ -147,10 +147,10 @@ form button:hover{background:#fff} form button:disabled{opacity:.6;cursor:defaul
 #regMsg.up{color:var(--up)} #regMsg.down{color:var(--down)}
 
 /* the door to the portal */
-.portal .frame{position:relative;margin-top:clamp(36px,6vh,64px);border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:#06120F}
+.portal .frame{position:relative;margin-top:clamp(36px,6vh,64px);border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:#000000}
 .portal .win{position:relative;width:100%;overflow:hidden}
-.portal iframe{display:block;border:0;transform-origin:0 0;pointer-events:none;background:#06120F}
-.portal .frame::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,transparent 55%,rgba(4,12,10,.9) 97%);transition:opacity .5s}
+.portal iframe{display:block;border:0;transform-origin:0 0;pointer-events:none;background:#000000}
+.portal .frame::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,transparent 55%,rgba(0,0,0,.9) 97%);transition:opacity .5s}
 .portal .go{position:absolute;z-index:2;left:50%;bottom:clamp(22px,5vw,54px);translate:-50% 0;font:500 clamp(16px,1.5vw,19px)/1 var(--sans);padding:20px 30px;border-radius:999px;background:var(--gold);color:#0A0A0A;white-space:nowrap;transition:opacity .3s,background .2s}
 .portal .go:hover{background:#fff}
 .portal .frame.open{position:fixed;z-index:50;margin:0;border-color:transparent;transition:left .7s cubic-bezier(.7,0,.2,1),top .7s cubic-bezier(.7,0,.2,1),width .7s cubic-bezier(.7,0,.2,1),height .7s cubic-bezier(.7,0,.2,1),border-radius .7s}
@@ -163,7 +163,7 @@ footer{position:relative;z-index:1;background:var(--bg);padding:clamp(80px,12vh,
 footer p{max-width:120ch;margin-top:8px}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:15px;color:var(--soft);margin-bottom:8px}
 footer nav a:hover{color:var(--ink)}
-.word{font:700 clamp(80px,21vw,330px)/.8 var(--sans);letter-spacing:-.07em;color:transparent;-webkit-text-stroke:1px rgba(44,87,73,.9);user-select:none;margin:26px 0 4px}
+.word{font:700 clamp(80px,21vw,330px)/.8 var(--sans);letter-spacing:-.07em;color:transparent;-webkit-text-stroke:1px rgba(51,51,51,.9);user-select:none;margin:26px 0 4px}
 
 @media (max-width:860px){
   body{font-size:17px}
@@ -336,7 +336,7 @@ footer nav a:hover{color:var(--ink)}
   /* the 3D piece (see /b/door.js). No sale has opened, so no fin is lit. */
   var HOUR = 3600e3, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
   var view = { bits: null, reveal: 0, work: -1, ripples: [], gl: false };
-  window.bitcompDoor = { layout: { x: 0, y: 0.04, acrossH: 0.8, acrossW: 0.86, stackY: 0.15, stackH: 0.5 }, view: view,
+  window.bitcompDoor = { cool: true, layout: { x: 0, y: 0.04, acrossH: 0.8, acrossW: 0.86, stackY: 0.15, stackH: 0.5 }, view: view,
     clock: function () { return { state: "before", closed: 0 }; }, winStart: function (i) { return i === 0 ? 0 : FIRST_MS + (i - 1) * EACH_MS; }, winLen: function (i) { return i === 0 ? FIRST_MS : EACH_MS; },
     WINDOWS: WINDOWS, YEAR_MS: YEAR_MS, reduce: reduce, step: function () { return "door"; } };
 
