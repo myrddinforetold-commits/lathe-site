@@ -268,7 +268,7 @@ footer p{max-width:120ch;margin-top:8px}
   </nav>
   <div class="right">
     <span class="pill" id="chain" title="Read live from Base's public endpoint by this browser"><i></i><span id="chainText">Base: connecting</span></span>
-    <button type="button" class="sw go" data-go="reg">Register for the sale</button>
+    <button type="button" class="sw go" data-go="reg" id="topGo">Register for the sale</button>
   </div>
 </header>
 
@@ -323,7 +323,7 @@ footer p{max-width:120ch;margin-top:8px}
         <p class="lv-msg" id="lvMsg" role="status"></p>
         <div id="lvMine" hidden><p class="src" id="lvMineTxt"></p><button type="button" class="send" id="lvClaim" hidden>Claim your BCU</button></div>
         <hr class="lv-hr">
-        <p class="k">Estimate an order (simulation)</p>
+        <p class="k">What an order would get if this sale closed now</p>
       </div>
       <div class="field"><label class="k" for="amt">You send</label><div class="in"><input id="amt" inputmode="decimal" autocomplete="off" value="1,000"><span>USDC</span></div></div>
       <div class="quick" aria-label="Quick amounts"><button type="button" data-a="100">100</button><button type="button" data-a="1000">1K</button><button type="button" data-a="10000">10K</button><button type="button" data-a="100000">100K</button></div>
@@ -553,13 +553,14 @@ footer p{max-width:120ch;margin-top:8px}
      The contract calls each sale a window. The first lasts five days and offers 191M BCU; 350 more last 23 hours
      each and offer 2M. */
   var HOUR = 3600e3, DAY = 864e5, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
-  var REAL_START = null;                      // set when the sale contract is deployed; until then nothing real is open
+  var REAL_START = null;                      // set by the live feed (/b/sale.js) once the sale contract is deployed
+  var LIVE = null;                            // the real sale's figures, from the live feed
   var SIM = REAL_START === null && !new URLSearchParams(location.search).has("nosim");
   var SIM_START = Date.now() - (FIRST_MS + 36 * EACH_MS + 15.31 * HOUR);   // the simulation sits in its 38th sale
   var saleStart = function () { return REAL_START !== null ? REAL_START : SIM ? SIM_START : null; };
   var winStart = function (i) { return i === 0 ? 0 : FIRST_MS + (i - 1) * EACH_MS; };
   var winLen = function (i) { return i === 0 ? FIRST_MS : EACH_MS; };
-  var winBcu = function (i) { return i === 0 ? 191e6 : 2e6; };
+  var winBcu = function (i) { return LIVE && LIVE.supply && LIVE.supply[i] ? LIVE.supply[i] : i === 0 ? 191e6 : 2e6; };
   function clock(now) {
     var s = saleStart();
     if (s === null || now < s) return { state: "before", closed: 0 };
@@ -620,11 +621,12 @@ footer p{max-width:120ch;margin-top:8px}
      before the sale opens, and every panel it feeds is labelled while it is on. */
   function noise(i) { var t = Math.imul(i + 1, 0x9E3779B1) >>> 0; t ^= t >>> 15; t = Math.imul(t, 0x85EBCA6B); t ^= t >>> 13; t = Math.imul(t, 0xC2B2AE35); t ^= t >>> 16; return (t >>> 0) / 4294967296; }
   function trend(i) { return i === 0 ? 3.06e6 : 1.08e5 * Math.pow(1.045, (i - 1) * 23 / 24 / 30.4); }               // money sent to sale i, before day-to-day variation
-  function simTotal(i) { return i === 0 ? trend(0) : trend(i) * (0.6 + 0.8 * noise(i)) * (noise(i + 500) > 0.93 ? 1.8 : 1); }
+  function simTotal(i) { if (LIVE) return (LIVE.totals && LIVE.totals[i]) || 0; return i === 0 ? trend(0) : trend(i) * (0.6 + 0.8 * noise(i)) * (noise(i + 500) > 0.93 ? 1.8 : 1); }
   function simGpus(day) { return 400 + 24000 / (1 + Math.exp(-(day - 170) / 45)); }                                  // GPUs doing verified work on a given day
   var DAILY = 1e9 * 0.05 / 365;                                                                                       // the most new BCU a day, at the launch supply
   var sim = { i: -1, sent: 0, hist: [], tape: [], count: 0 };
   function simStart(ck) {
+    if (LIVE) { sim.i = ck.i; sim.sent = LIVE.sent || 0; sim.hist = LIVE.hist && LIVE.hist.length ? LIVE.hist : [[0, 0], [ck.frac, 0]]; sim.tape = LIVE.tape || []; sim.count = LIVE.count || 0; return; }
     var total = simTotal(ck.i), n = 70, k;
     sim.i = ck.i; sim.hist = []; sim.tape = [];
     sim.count = Math.round(40 + ck.frac * (ck.i === 0 ? 5200 : 620) * (0.6 + 0.8 * noise(ck.i + 77)));
@@ -653,14 +655,15 @@ footer p{max-width:120ch;margin-top:8px}
     if (ck.state === "open") {
       var raised = sim.sent, sold = 0, k, hi = 0, sum = 0;
       for (k = 0; k < ck.i; k++) { var t = simTotal(k), p = t / winBcu(k); raised += t; sold += winBcu(k); hi = Math.max(hi, p); if (k) sum += p; }
-      out = stat("Sale", (ck.i + 1) + " of 351", SIM) + stat("Closes in", hms(ck.left), SIM) + stat("Sent to this sale", usd(sim.sent), SIM) + stat("Raised so far", short$(raised), SIM) + stat("BCU sold so far", num(sold), SIM) + stat("Sold to the public", "891,000,000") + stat("BCU at launch", "1,000,000,000") + last;
+      out = stat("Sale", (ck.i + 1) + " of 351", SIM) + stat("Closes in", hms(ck.left), SIM) + stat("Sent to this sale", usd(sim.sent), SIM) + stat("Raised so far", short$(raised), SIM) + stat("BCU sold so far", num(sold), SIM) + stat("Sold to the public", "891,000,000") + (LIVE && LIVE.credit ? stat("Lathe bought on credit", usd(LIVE.credit.owed)) + stat("Lathe has paid", usd(LIVE.credit.paid)) : stat("BCU at launch", "1,000,000,000")) + last;
       $("bigPrice").textContent = px(sim.sent / winBcu(ck.i)); $("bigSub").textContent = SIM ? "Simulated: sale " + (ck.i + 1) + " of 351" : "Sale " + (ck.i + 1) + " of 351, price if it closed now"; $("bigSub").className = SIM ? "chg gold" : "chg";
       $("c1").textContent = usd(sim.sent); $("c2").textContent = num(sim.count); $("c3").textContent = num(winBcu(ck.i)); $("c4").textContent = hms(ck.left);
       $("y1").textContent = ck.i > 1 ? px(sum / (ck.i - 1)) : px(sim.sent / winBcu(ck.i)); $("y2").textContent = px(Math.max(hi, sim.sent / winBcu(ck.i))); $("y3").textContent = num(WINDOWS - ck.i - 1); $("y4").textContent = num(891e6 - sold - winBcu(ck.i));
-      var g = simGpus(ck.t / DAY), per = DAILY / g;
-      $("g1").textContent = num(g); $("g2").textContent = per >= 10 ? num(per) : per.toFixed(1); $("g3").textContent = usd(per * sim.sent / winBcu(ck.i), 2) + " a day";
+      if (LIVE) { ["g1", "g2", "g3"].forEach(function (id) { $(id).textContent = "from the first payout"; }); }
+      else { var g = simGpus(ck.t / DAY), per = DAILY / g;
+      $("g1").textContent = num(g); $("g2").textContent = per >= 10 ? num(per) : per.toFixed(1); $("g3").textContent = usd(per * sim.sent / winBcu(ck.i), 2) + " a day"; }
     } else {
-      out = stat("Sale", "0 of 351") + stat("First sale opens", "date not set") + stat("BCU at launch", "1,000,000,000") + stat("Sold to the public", "891,000,000") + stat("In the first sale", "191,000,000") + stat("In each later sale", "2,000,000") + stat("Customer fund", "100,000,000") + last;
+      out = stat("Sale", "0 of 351") + stat("First sale opens", REAL_START !== null ? new Date(REAL_START).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "date not set") + stat("BCU at launch", "1,000,000,000") + stat("Sold to the public", "891,000,000") + stat("In the first sale", "191,000,000") + stat("In each later sale", "2,000,000") + stat("Customer fund", "100,000,000") + last;
       $("bigPrice").textContent = "Not open"; $("bigSub").textContent = "Price is set by buyers in each sale"; $("bigSub").className = "chg";
       ["c1", "c2", "c4", "y1", "y2", "g1", "g2", "g3"].forEach(function (id) { $(id).textContent = "not open"; }); $("c3").textContent = "191,000,000"; $("y3").textContent = "351"; $("y4").textContent = "891,000,000";
     }
@@ -716,7 +719,7 @@ footer p{max-width:120ch;margin-top:8px}
   var CLOSED = "The sale has not opened yet. Show the simulation to see how this will look.";
   plot("pLive", function () {
     var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
-    var bcu = winBcu(ck.i), pts = sim.hist.map(function (p) { return [p[0], p[1] / bcu]; }), top = pts[pts.length - 1][1] * 1.35, hrs = winLen(ck.i) / HOUR;
+    var bcu = winBcu(ck.i), pts = sim.hist.map(function (p) { return [p[0], p[1] / bcu]; }), top = Math.max(pts[pts.length - 1][1] * 1.35, 1e-4), hrs = winLen(ck.i) / HOUR;
     var xt = [0, 0.25, 0.5, 0.75, 1].map(function (f, k) { return [f, k === 0 ? "open" : k === 4 ? "close" : "+" + Math.round(hrs * f) + "h", k === 0 ? "start" : k === 4 ? "end" : "middle"]; });
     return { x: [0, 1], y: [0, top], yt: ticks(top, axis$), xt: xt, left: 64, sim: SIM, label: "Price if this sale closed now, since it opened", vlines: [[ck.frac, "now"]],
       series: [{ pts: pts, color: "#F0C25A", width: 1.8, fill: "rgba(240,194,90,.10)" }], marks: [[ck.frac, pts[pts.length - 1][1], px(pts[pts.length - 1][1])]] };
@@ -725,7 +728,7 @@ footer p{max-width:120ch;margin-top:8px}
     var ck = clock(Date.now()); if (!ck.closed) return { empty: CLOSED };
     var bars = [], top = 0, k, n = Math.max(ck.closed, 12);
     for (k = 0; k < ck.closed; k++) { var p = simTotal(k) / winBcu(k); top = Math.max(top, p); bars.push([k, k + 1, p, "#F0C25A", 0.8]); }
-    top *= 1.15;
+    top = Math.max(top * 1.15, 1e-4);
     return { x: [0, n], y: [0, top], bars: bars, left: 64, sim: SIM, label: "Closing price of each sale so far", yt: ticks(top, axis$), xt: [[0.5, "sale 1", "start"], [n - 0.5, "sale " + n, "end"]] };
   });
   plot("pYear", function (W) {
@@ -733,22 +736,22 @@ footer p{max-width:120ch;margin-top:8px}
     var bars = [], lo = [], hi = [], mid = [], k, p, top = 0;
     for (k = 0; k < ck.i; k++) { p = simTotal(k) / winBcu(k); bars.push([k, k + 1, p, "#F0C25A", 0.85]); top = Math.max(top, p); }
     p = sim.sent / winBcu(ck.i); bars.push([ck.i, ck.i + 1, p, "#F2F2F2", 1]);
-    for (k = ck.i + 1; k < WINDOWS; k += 2) { p = trend(k) / winBcu(k); mid.push([k + 0.5, p]); lo.push([k + 0.5, p * 0.6]); hi.push([k + 0.5, p * 1.4]); top = Math.max(top, p * 1.4); }
-    top *= 1.12;
-    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: "Price in each sale of the year: closed sales as bars, the rest of the year as a simulated path with a range",
+    for (k = ck.i + 1; !LIVE && k < WINDOWS; k += 2) { p = trend(k) / winBcu(k); mid.push([k + 0.5, p]); lo.push([k + 0.5, p * 0.6]); hi.push([k + 0.5, p * 1.4]); top = Math.max(top, p * 1.4); }
+    top = Math.max(top * 1.12, 1e-4);
+    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Closing price of each sale so far, and the price of the open sale if it closed now" : "Price in each sale of the year: closed sales as bars, the rest of the year as a simulated path with a range",
       yt: ticks(top, axis$), xt: [[0, "sale 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "sale 351", "end"]], vlines: [[ck.i + 1, "today"]], bars: bars,
-      bands: hi.length ? [{ hi: hi, lo: lo, fill: "rgba(240,194,90,.09)" }] : [], series: [{ pts: mid, color: "#F0C25A", dash: "5 4", name: W > 520 ? "simulated path for the rest of the year" : "simulated path", dy: -16 }] };
+      bands: hi.length ? [{ hi: hi, lo: lo, fill: "rgba(240,194,90,.09)" }] : [], series: LIVE ? [] : [{ pts: mid, color: "#F0C25A", dash: "5 4", name: W > 520 ? "simulated path for the rest of the year" : "simulated path", dy: -16 }] };
   });
   plot("pRaised", function (W) {
     var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
     var done = [[0, 0]], todo = [], cum = 0, k;
     for (k = 0; k < ck.i; k++) { cum += simTotal(k); done.push([k + 1, cum]); }
     cum += sim.sent; done.push([ck.i + 1, cum]); var now = cum; todo.push([ck.i + 1, cum]);
-    for (k = ck.i + 1; k < WINDOWS; k++) { cum += trend(k); if (k % 3 === 0 || k === WINDOWS - 1) todo.push([k + 1, cum]); }
-    var top = cum * 1.12;
-    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: "Money raised so far and a simulated path for the rest of the year", yt: ticks(top, short$),
+    for (k = ck.i + 1; !LIVE && k < WINDOWS; k++) { cum += trend(k); if (k % 3 === 0 || k === WINDOWS - 1) todo.push([k + 1, cum]); }
+    var top = Math.max(cum * 1.12, 100);
+    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Money sent to the sale so far, Lathe's credit buys included" : "Money raised so far and a simulated path for the rest of the year", yt: ticks(top, short$),
       xt: [[0, "sale 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "sale 351", "end"]], vlines: [[ck.i + 1, "today"]],
-      series: [{ pts: todo, color: "#F0C25A", dash: "5 4", name: short$(cum) + (W > 520 ? " if the simulated path held" : ""), dy: -10 }, { pts: done, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)" }], marks: [[ck.i + 1, now, short$(now)]] };
+      series: [LIVE ? { pts: [] } : { pts: todo, color: "#F0C25A", dash: "5 4", name: short$(cum) + (W > 520 ? " if the simulated path held" : ""), dy: -10 }, { pts: done, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)" }], marks: [[ck.i + 1, now, short$(now)]] };
   });
   plot("pSupply", function (W) {
     var YEARS = 10, N = 240, pub = [], lathe = [], cap = [], i, t;
@@ -759,6 +762,7 @@ footer p{max-width:120ch;margin-top:8px}
       series: [{ pts: cap, color: "#F2F2F2", dash: "5 4", name: W > 520 ? "up to 1.63B if provider rewards reach their limit" : "up to 1.63B", dy: -8 }, { pts: lathe, color: "#F2F2F2", name: W > 520 ? "1.00B with the customer fund, 10M a year at most" : "1.00B", dy: -9 }, { pts: pub, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)", name: W > 520 ? "900M sold to the public and early members" : "900M public", dy: 22 }] };
   });
   plot("pGpus", function () {
+    if (LIVE) return { empty: "Shown once the network starts paying providers." };
     var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
     var pts = [], d, days = YEAR_MS / DAY, today = ck.t / DAY;
     for (d = 0; d <= days; d += 4) pts.push([d, simGpus(d)]);
@@ -876,8 +880,18 @@ footer p{max-width:120ch;margin-top:8px}
   each(".tabs button", function (b) { b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(b.classList.contains("on"))); b.addEventListener("click", function () { openTab(b); }); });
   each(".go", function (b) { b.addEventListener("click", function () {
     var t = document.querySelector('#terminal .tabs button[data-t="' + b.dataset.go + '"]'); openTab(t);
-    $("terminal").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); setTimeout(function () { $("rEmail").focus({ preventScroll: true }); }, reduce ? 0 : 450);
+    $("terminal").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); if (b.dataset.go === "reg") setTimeout(function () { $("rEmail").focus({ preventScroll: true }); }, reduce ? 0 : 450);
   }); });
+
+  /* ------------------------------------------------------------------ the real sale (fed by /b/sale.js once the contract is deployed) */
+  window.bitcompPortal = { feed: function (d) {
+    var first = LIVE === null;
+    REAL_START = d.start; LIVE = d.open === false && !d.totals ? { totals: {}, supply: {} } : d; SIM = false;
+    if (first) { $("simbar").hidden = true; lastMode = null; var tg = $("topGo"); tg.textContent = "Buy BCU"; tg.dataset.go = "ticket"; }
+    var ck = clock(Date.now());
+    if (ck.state === "open") { simStart(ck); lastI = ck.i; }
+    tick(); redraw("pLive", "pHist", "pYear", "pRaised");
+  } };
 
   /* ------------------------------------------------------------------ the loop */
   var lastMode = null, lastI = -1, nextOrder = 0, lastSlow = 0;

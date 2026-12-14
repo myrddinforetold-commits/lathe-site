@@ -1,7 +1,7 @@
 // Live buying in the sale portal: wallet connection (any installed wallet), buyer sign-off, USDC and ETH
 // purchases on Base, and claims. Bundled into /b/sale.js by build-sale.mjs. Stays hidden until the sale's
 // address is configured on the server (GET /api/approve says so).
-import { BrowserProvider, Contract, parseUnits, formatUnits, parseEther, formatEther, getAddress } from 'ethers';
+import { BrowserProvider, JsonRpcProvider, Contract, parseUnits, formatUnits, parseEther, formatEther, getAddress } from 'ethers';
 import SALE_ABI from './abi/sale-abi.json';
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -159,6 +159,65 @@ async function draw() {
   $('lvClaim').hidden = !claimable.length;
 }
 
+// ---- live figures for the whole portal (header, price, orders, charts). Read-only, no wallet needed.
+// Closed sales never change, so their totals are kept in this browser between visits.
+const RPC = T.rpc || 'https://mainnet.base.org';
+const n6 = (v) => Number(v) / 1e6, n18 = (v) => Number(v / 10n ** 12n) / 1e6;
+async function feedLoop() {
+  const portal = window.bitcompPortal; if (!portal) return;
+  const ro = new JsonRpcProvider(RPC, BASE, { staticNetwork: true, batchMaxCount: 8 });
+  const sale = new Contract(S.cfg.sale, SALE_ABI, ro);
+  const start = Number(await sale.startTime()) * 1000;
+  const key = 'bcu-closed:' + S.cfg.sale;
+  let closed = {}; try { closed = JSON.parse(localStorage.getItem(key) || '{}'); } catch { /* fine */ }
+  const save = () => { try { localStorage.setItem(key, JSON.stringify(closed)); } catch { /* fine */ } };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let filling = false;
+  async function fillClosed(upTo, finalized) { // totals of closed sales, a few at a time to stay inside the public endpoint's limits
+    if (filling) return; filling = true;
+    try {
+      for (let k = 0; k < upTo; k++) {
+        const c = closed[k];
+        if (c && (c.s || k >= finalized)) continue;
+        const [t, sup] = await Promise.all([sale.totalIn(k), k < finalized ? sale.supplyOf(k) : Promise.resolve(0n)]);
+        closed[k] = { t: n6(t), s: sup > 0n ? n18(sup) : 0 };
+        if (k % 8 === 7) { save(); await wait(400); }
+      }
+      save();
+    } finally { filling = false; }
+  }
+  async function once() {
+    const now = Date.now();
+    if (now < start) { portal.feed({ start, open: false }); return; }
+    const [[open, wb], finalized, carry, owed, paid] = await Promise.all([sale.currentWindow(), sale.nextToFinalize(), sale.carry(), sale.creditOwed(), sale.creditPaid()]);
+    const i = Number(wb), fin = Number(finalized);
+    const [sentB, count, recent, base] = await Promise.all([sale.totalIn(wb), sale.ordersIn(wb), sale.recentOrders(64), sale.baseSupply(wb)]);
+    fillClosed(i, fin).then(() => portal.feed(build()), () => {});
+    const sent = n6(sentB), supplyNow = n18(base) + (fin === i ? n18(carry) : 0);
+    const ws = start + (i === 0 ? 0 : (120 + (i - 1) * 23) * 3600e3), wl = (i === 0 ? 120 : 23) * 3600e3;
+    // orders in this sale, newest first, with the price for everyone just after each one
+    let run = sent; const tape = [], pts = [[Math.min(1, (now - ws) / wl), sent]];
+    for (const o of recent) {
+      if (Number(o.window) !== i) break;
+      const amt = n6(o.amount), t = Number(o.time) * 1000;
+      tape.push({ t, who: o.buyer.slice(0, 6) + '…' + o.buyer.slice(-4), amt, price: run / supplyNow, you: S.addr && getAddress(o.buyer) === S.addr });
+      pts.unshift([Math.max(0, (t - ws) / wl), run]); run -= amt; pts.unshift([Math.max(0, (t - ws) / wl), run]);
+    }
+    if (Number(count) <= tape.length) pts.unshift([0, 0]);
+    function build() {
+      const totals = {}, supply = {};
+      for (const k in closed) { totals[k] = closed[k].t; if (closed[k].s) supply[k] = closed[k].s; }
+      supply[i] = supplyNow;
+      return { start, open, i, sent, count: Number(count), hist: pts, tape: tape.slice(0, 40), totals, supply, credit: { owed: n6(owed), paid: n6(paid) } };
+    }
+    portal.feed(build());
+  }
+  for (;;) {
+    try { await once(); } catch (e) { console.warn('live figures:', e.shortMessage || e.message); }
+    await wait(document.hidden ? 30000 : 8000);
+  }
+}
+
 async function init() {
   const root = $('live'); if (!root) return;
   let cfg = T.cfg;
@@ -178,5 +237,6 @@ async function init() {
   $('lvSwitch').addEventListener('click', () => switchToBase().catch(fail));
   for (const b of root.querySelectorAll('[data-asset]')) b.addEventListener('click', () => { S.asset = b.dataset.asset; for (const x of root.querySelectorAll('[data-asset]')) x.classList.toggle('on', x === b); $('lvUnit').textContent = S.asset; $('lvAmt').value = S.asset === 'USDC' ? '250' : '0.1'; });
   discover();
+  feedLoop();
 }
 init();
