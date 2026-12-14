@@ -71,7 +71,7 @@ function start() {
     }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.5, 0.5); t.offset.set(0.5, 0.5); t.anisotropy = 8; return t;
   })();
-  const gold = new THREE.MeshStandardMaterial({ color: 0xeeb24a, metalness: 1, roughness: 0.74, roughnessMap: brushed, envMapIntensity: 0.8 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xeeb24a, metalness: 1, roughness: 0.9, roughnessMap: brushed, envMapIntensity: 0.85 });
   const core = new THREE.Mesh(coreGeo, gold); rig.add(core);
   const fireTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -141,7 +141,7 @@ function start() {
   let seenRipples = 0, kick = 0, kickAt = -1e9;
 
   /* ---- light ---- */
-  const key = new THREE.DirectionalLight(0xfff0dc, 1.5); key.position.set(-5, 6, 8); scene.add(key);
+  const key = new THREE.DirectionalLight(0xfff0dc, 2.2); key.position.set(-7, 8, 2.2);   // raking, so flat faces never mirror it into the lens scene.add(key);
   const rim = new THREE.DirectionalLight(0xa9d4ff, 1.7); rim.position.set(6, -3, -5); scene.add(rim);
 
   /* ---- finishing: bloom on what is hot, then lens fringe, vignette and grain so black is not flat ---- */
