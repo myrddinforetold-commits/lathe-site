@@ -22,7 +22,7 @@ const json = (body, status = 200) => new Response(typeof body === 'string' ? bod
 // servers share addresses with a lot of other traffic, so it is not the first choice here.
 const RPCS = ['https://base-rpc.publicnode.com', 'https://base.drpc.org', 'https://1rpc.io/base', 'https://mainnet.base.org'];
 function rpc(url, chainId) {
-  const req = new FetchRequest(url); req.timeout = 8000;
+  const req = new FetchRequest(url); req.timeout = 12000;
   return new JsonRpcProvider(req, chainId, { staticNetwork: true, batchMaxCount: 1 });
 }
 async function pickProvider(env, chainId) {
@@ -35,9 +35,11 @@ async function pickProvider(env, chainId) {
 }
 const within = (ms, p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('took longer than ' + ms / 1000 + ' s')), ms))]);
 
-export async function run(env, now = Math.floor(Date.now() / 1000)) {
+// ctx.sent is set once a transaction has left, so a failed run is only retried on another endpoint if nothing was sent
+export async function run(env, now = Math.floor(Date.now() / 1000), at = null, ctx = {}) {
   if (!env.BUYER_KEY || !env.SALE_ADDRESS) return { action: 'idle', reason: 'not configured' };
-  const { provider, url } = await pickProvider(env, Number(env.CHAIN_ID || 8453));
+  const { provider, url } = at ? { provider: rpc(at, Number(env.CHAIN_ID || 8453)), url: at } : await pickProvider(env, Number(env.CHAIN_ID || 8453));
+  ctx.url = url;
   const wallet = new Wallet(env.BUYER_KEY, provider);
   const sale = new Contract(env.SALE_ADDRESS, ABI, new NonceManager(wallet)); // counts its own transactions, so two in one run never share a number
   const out = { wallet: wallet.address, via: url.replace('https://', '') };
@@ -47,7 +49,7 @@ export async function run(env, now = Math.floor(Date.now() / 1000)) {
   const next = await sale.nextToFinalize(), count = await sale.WINDOW_COUNT();
   if (next < count && now > Number(await sale.windowEnd(next))) {
     if (dry) out.closed = 'would close from window ' + next;
-    else { const tx = await sale.finalize(5); await within(60000, tx.wait()); out.closed = 'closed from window ' + next + ' (' + tx.hash + ')'; }
+    else { const tx = await sale.finalize(5); ctx.sent = tx.hash; await within(60000, tx.wait()); out.closed = 'closed from window ' + next + ' (' + tx.hash + ')'; }
   }
   const [open, w] = await sale.currentWindow();
   if (!open) return { ...out, action: 'idle', reason: 'no window open' };
@@ -57,7 +59,7 @@ export async function run(env, now = Math.floor(Date.now() / 1000)) {
   let amount = randomAmount(Number(env.MIN_BUY_USDC || 100), Number(env.MAX_BUY_USDC || 500));
   if (owed + amount > ceiling) amount = ceiling - owed;
   if (dry) return { ...out, action: 'would buy', window: w, amount };
-  const tx = await sale.buyOnCredit(amount); const rc = await within(60000, tx.wait());
+  const tx = await sale.buyOnCredit(amount); ctx.sent = tx.hash; const rc = await within(60000, tx.wait());
   if (!rc || rc.status !== 1) return { ...out, action: 'error', reason: 'buy failed on Base', tx: tx.hash };
   return { ...out, action: 'bought', window: w, amount, tx: tx.hash };
 }
@@ -73,7 +75,14 @@ export async function onRequestPost({ env }) {
   await env.REGISTRATIONS.put('tick:last', str({ at: now, configured }));
   if (!configured) return json({ action: 'idle', reason: 'not configured' }, 503);
   let result;
-  try { result = await within(90000, run(env, now)); } catch (e) { result = { action: 'error', reason: String(e.shortMessage || e.message).slice(0, 300) }; }
+  // try each public endpoint in turn; move on only while nothing has been sent
+  const list = env.BASE_RPC ? [env.BASE_RPC] : RPCS, began = Date.now(), errors = [];
+  for (const url of list) {
+    const ctx = {};
+    try { result = await within(Math.max(5000, 95000 - (Date.now() - began)), run(env, now, url, ctx)); }
+    catch (e) { errors.push(url.replace('https://', '') + ': ' + String(e.shortMessage || e.message).slice(0, 120)); result = { action: 'error', reason: errors.join('; '), tx: ctx.sent }; }
+    if (result.action !== 'error' || ctx.sent || Date.now() - began > 80000) break;
+  }
   if (result.action === 'error') { try { await env.REGISTRATIONS.put('tick:error', str({ at: now, result })); } catch { /* storage full for today */ } }
   console.log(str(result));
   return json(result, result.action === 'error' ? 500 : 200);
