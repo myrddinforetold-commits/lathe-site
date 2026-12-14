@@ -15,7 +15,7 @@ const clockAngle = (frac) => Math.PI / 2 - frac * TAU;          // clockwise fro
 const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
-if (door) { try { start(); } catch (e) { console.warn('[door] 3D scene not available:', e && e.message); } }
+if (door) { try { start(); } catch (e) { console.warn('[door] 3D scene not available:', e && e.message); document.body.classList.add('nogl'); } }
 
 function start() {
   const canvas = document.getElementById('gl');
