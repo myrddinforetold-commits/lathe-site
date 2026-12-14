@@ -271,11 +271,11 @@ footer p{max-width:120ch;margin-top:8px}
   </nav>
   <div class="right">
     <span class="pill" id="chain" title="Read live from Base's public endpoint by this browser"><i></i><span id="chainText">Base: connecting</span></span>
-    <button type="button" class="sw go" data-go="reg" id="topGo">Register for the sale</button>
+    <button type="button" class="sw go" data-go="ticket" id="topGo">Buy BCU</button>
   </div>
 </header>
 
-<p class="simbar" id="simbar"><i></i><span id="simText">Simulation. The sale has not opened yet, so the prices, orders and totals marked in gold are simulated to show how it will run.</span><button type="button" id="simSw" aria-pressed="true">Hide the simulation</button></p>
+<p class="simbar" id="simbar" hidden><i></i><span id="simText">Simulation. The sale has not opened yet, so the prices, orders and totals marked in gold are simulated to show how it will run.</span><button type="button" id="simSw" aria-pressed="true">Hide the simulation</button></p>
 
 <main id="top">
 <section class="asset" aria-labelledby="h">
@@ -292,7 +292,7 @@ footer p{max-width:120ch;margin-top:8px}
 <div class="cols">
   <!-- 1 -->
   <section class="p" id="terminal">
-    <div class="tabs" role="tablist"><button type="button" class="on" data-t="ticket">Order ticket</button><button type="button" data-t="reg">Register</button><button type="button" data-t="exec">Speed and safety</button></div>
+    <div class="tabs" role="tablist"><button type="button" class="on" data-t="ticket">Order ticket</button><button type="button" data-t="reg">Get updates</button><button type="button" data-t="exec">Speed and safety</button></div>
     <div class="pane pad" data-t="ticket">
       <span class="tagc" id="tickTag" style="align-self:flex-start">Opens with the first sale</span>
       <div id="live" hidden>
@@ -342,8 +342,7 @@ footer p{max-width:120ch;margin-top:8px}
       <p class="src" id="tickExec">An order settles in one Base block, and blocks are 200 ms apart.</p>
     </div>
     <div class="pane pad" data-t="reg" hidden>
-      <span class="tagc live" style="align-self:flex-start">Open now</span>
-      <p class="lede">Register and you will be emailed before the first sale opens. It takes a minute and costs nothing.</p>
+      <p class="lede">Leave your email for news about the sale and the network. It costs nothing. You don't need it to buy.</p>
       <form id="regForm" novalidate>
         <div class="field"><label class="k" for="rEmail">Email</label><div class="in txt"><input id="rEmail" name="email" type="email" autocomplete="email" maxlength="200" placeholder="name@example.com"></div></div>
         <div class="field"><label class="k" for="rCountry">Country of residence</label><div class="in txt"><input id="rCountry" name="country" type="text" autocomplete="country-name" maxlength="80"></div></div>
@@ -353,7 +352,7 @@ footer p{max-width:120ch;margin-top:8px}
           <label><input type="radio" name="interest" value="both"><span>Both</span></label>
         </fieldset>
         <label class="hp" aria-hidden="true">Company<input type="text" name="company" tabindex="-1" autocomplete="off"></label>
-        <button type="submit" class="send" id="regBtn">Register for the sale</button>
+        <button type="submit" class="send" id="regBtn">Get updates</button>
         <p class="src" id="regMsg" role="status"></p>
       </form>
       <div class="also">
@@ -534,7 +533,7 @@ footer p{max-width:120ch;margin-top:8px}
 <footer>
   <div class="word" aria-hidden="true">Bitcomp</div>
   <p>&copy; 2026 Decentralised Investment Group. Bitcomp is a project of Decentralised Investment Group. 303 Shirley St, Nassau, Bahamas.</p>
-  <p>Bitcomp is in early access. BCU has not been issued and is not available to buy. Figures marked as simulated on this page are illustrations, not results or forecasts. The sale described on this page is planned; its final terms are published before registration opens and may differ. It will not be open to residents of every country. Nothing on this page is an offer to sell, a solicitation of an offer to buy, or an invitation to invest. BCU's price floats and can fall as well as rise.</p>
+  <p>BCU is sold in a public sale run by smart contracts on Base, under the buyer terms. Its price floats and can fall as well as rise, and you can lose all you put in. The sale is not open to residents of Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk and Luhansk regions of Ukraine, or to anyone on a sanctions list. Nothing on this page is investment advice. Figures marked as simulated are illustrations, not results or forecasts.</p>
 </footer>
 
 <script>
@@ -556,9 +555,9 @@ footer p{max-width:120ch;margin-top:8px}
      The contract calls each sale a window. The first lasts five days and offers 191M BCU; 350 more last 23 hours
      each and offer 2M. */
   var HOUR = 3600e3, DAY = 864e5, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
-  var REAL_START = null;                      // set by the live feed (/b/sale.js?v=9af04329da) once the sale contract is deployed
-  var LIVE = null;                            // the real sale's figures, from the live feed
-  var SIM = REAL_START === null && !new URLSearchParams(location.search).has("nosim");
+  var REAL_START = 1797289200000;            // 23:00 UTC 14 Dec 2026, fixed by the sale contract; also set by the live feed (/b/sale.js?v=9af04329da) once the sale contract is deployed
+  var LIVE = { totals: {}, supply: {} }, FED = false;   // the real sale's figures, from the live feed
+  var SIM = false;
   var SIM_START = Date.now() - (FIRST_MS + 36 * EACH_MS + 15.31 * HOUR);   // the simulation sits in its 38th sale
   var saleStart = function () { return REAL_START !== null ? REAL_START : SIM ? SIM_START : null; };
   var winStart = function (i) { return i === 0 ? 0 : FIRST_MS + (i - 1) * EACH_MS; };
@@ -872,14 +871,14 @@ footer p{max-width:120ch;margin-top:8px}
       var email = form.email.value.trim(), country = form.country.value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say("Enter an email address in the form name@example.com.", "down"); form.email.focus(); return; }
       if (!country) { say("Enter the country you live in.", "down"); form.country.focus(); return; }
-      btn.disabled = true; say("Registering…");
+      btn.disabled = true; say("Sending…");
       fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, country: country, interest: form.interest.value, wallet: "", gpu: "", company: form.company.value }) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
-          if (res.ok) { form.reset(); say("Registered. We'll email you before the first sale opens.", "up"); view.ripples.push(Date.now()); }
-          else say((res.j && res.j.error) || "Registration didn't go through. Try again in a minute.", "down");
+          if (res.ok) { form.reset(); say("Done. We'll email you with news about the sale and the network.", "up"); view.ripples.push(Date.now()); }
+          else say((res.j && res.j.error) || "That didn't go through. Try again in a minute.", "down");
         })
-        .catch(function () { say("Registration didn't go through. Check your connection and try again.", "down"); })
+        .catch(function () { say("That didn't go through. Check your connection and try again.", "down"); })
         .then(function () { btn.disabled = false; });
     });
   })();
@@ -899,7 +898,7 @@ footer p{max-width:120ch;margin-top:8px}
 
   /* ------------------------------------------------------------------ the real sale (fed by /b/sale.js?v=9af04329da once the contract is deployed) */
   window.bitcompPortal = { feed: function (d) {
-    var first = LIVE === null;
+    var first = !FED; FED = true; $("simbar").hidden = true;
     REAL_START = d.start; LIVE = d.open === false && !d.totals ? { totals: {}, supply: {} } : d; SIM = false;
     if (first) { $("simbar").hidden = true; lastMode = null; var tg = $("topGo"); tg.textContent = "Buy BCU"; tg.dataset.go = "ticket"; }
     var ck = clock(Date.now());
@@ -933,7 +932,8 @@ footer p{max-width:120ch;margin-top:8px}
     $("simText").textContent = SIM ? "Simulation. The sale has not opened yet, so the prices, orders and totals marked in gold are simulated to show how it will run." : "The sale has not opened yet. Its date will be announced to everyone who registers.";
     sim.i = -1; lastI = -1; $("steps").textContent = ""; tick();
   });
-  if (!SIM) { SIM = true; $("simSw").click(); }
+  $("simbar").hidden = true;
+  setTimeout(function () { if (FED) return; $("simText").textContent = "Couldn't reach Base just now. The sale's figures will appear here as soon as it connects."; $("simSw").hidden = true; $("simbar").hidden = false; }, 15000);
   tick(); setInterval(tick, 250);
 })();
 </script>

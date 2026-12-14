@@ -205,7 +205,7 @@ footer nav a:hover{color:var(--ink)}
   <canvas id="gl" aria-hidden="true"></canvas>
   <div class="say">
     <h1>The compute behind an AI lab, open to everyone.</h1>
-    <p class="note"><b>The BCU public sale</b><a href="#register">Registration is open</a></p>
+    <p class="note"><b>The BCU public sale</b><a href="/portal" id="saleNote">The sale is open</a></p>
   </div>
 </div>
 
@@ -291,12 +291,12 @@ footer nav a:hover{color:var(--ink)}
       <div class="way">
         <h3>Buy in the sale</h3>
         <ol>
-          <li><div><b>Register</b><span>Leave your email below. You are emailed before the first sale opens.</span></div></li>
-          <li><div><b>Accept the purchase agreement, once</b><span>You accept the terms and confirm your country of residence ahead of time, so nothing slows you down when a sale is open.</span></div></li>
-          <li><div><b>Send USDC during any sale</b><span>From your own wallet, on Base, straight to the sale contract. An order settles in one block.</span></div></li>
-          <li><div><b>Collect your BCU after that sale closes</b><span>The sale's BCU is split in proportion to what each person sent, so everyone in it pays one price.</span></div></li>
+          <li><div><b>Connect your wallet in the portal</b><span>Any major wallet, on Base.</span></div></li>
+          <li><div><b>Confirm your country and accept the terms, once</b><span>It takes a few seconds, before your first purchase.</span></div></li>
+          <li><div><b>Send USDC or ETH during any sale</b><span>From your own wallet, straight to the sale contract. An order settles in one block.</span></div></li>
+          <li><div><b>Claim your BCU when that sale closes</b><span>The sale's BCU is split in proportion to what each person sent, so everyone in it pays one price.</span></div></li>
         </ol>
-        <a class="more" href="/portal">See how a sale runs in the portal</a>
+        <a class="more" href="/portal">Buy in the portal</a>
       </div>
       <div class="way">
         <h3>Earn with a GPU</h3>
@@ -310,7 +310,7 @@ footer nav a:hover{color:var(--ink)}
     </div>
 
     <div class="join" id="register">
-      <div><h3>Start here: register for the sale.</h3><p>It takes a minute and costs nothing. You are emailed before the first sale opens.</p></div>
+      <div><h3>Get sale updates.</h3><p>Leave your email for news about the sale and the network. It costs nothing.</p></div>
       <form id="regForm" novalidate>
         <label class="f">Email<input name="email" type="email" autocomplete="email" maxlength="200" placeholder="name@example.com"></label>
         <label class="f">Country of residence<input name="country" type="text" autocomplete="country-name" maxlength="80"></label>
@@ -320,7 +320,7 @@ footer nav a:hover{color:var(--ink)}
           <label><input type="radio" name="interest" value="both"><span>Both</span></label>
         </fieldset>
         <label class="hp" aria-hidden="true">Company<input type="text" name="company" tabindex="-1" autocomplete="off"></label>
-        <button type="submit" id="regBtn">Register for the sale</button>
+        <button type="submit" id="regBtn">Get updates</button>
         <p id="regMsg" role="status"></p>
       </form>
     </div>
@@ -329,12 +329,12 @@ footer nav a:hover{color:var(--ink)}
   <section class="portal" id="portal">
     <p class="tagline">The sale portal</p>
     <h2>Where the sale happens: prices, orders, supply and the compute market on one screen.</h2>
-    <p class="after">Until the first sale opens, the portal runs a clearly marked simulation, so you can see how buying works before any money moves.</p>
+    <p class="after">The portal shows the sale live: every order, the price if the sale closed now, and what each sale has raised.</p>
     <div class="frame" id="frame">
       <div class="win" id="win"><iframe id="pf" title="The sale portal, live" data-src="/portal" tabindex="-1" loading="lazy"></iframe></div>
       <a class="go" id="go" href="/portal">Enter the sale portal</a>
     </div>
-    <p class="cap">This is the portal itself, running its marked simulation. BCU has not been issued and no sale has opened.</p>
+    <p class="cap">This is the portal itself, live.</p>
   </section>
 </div>
 </main>
@@ -343,7 +343,7 @@ footer nav a:hover{color:var(--ink)}
   <nav aria-label="Footer"><a href="/portal">Sale portal</a><a href="/whitepaper">Whitepaper</a><a href="/check">Check your GPU</a><a href="https://t.me/bitcompnetwork" rel="noopener">Telegram</a><a href="https://x.com/bitcompnetwork" rel="noopener">X</a><a href="https://latheintelligence.com" rel="noopener">Lathe Intelligence</a></nav>
   <div class="word" aria-hidden="true">Bitcomp</div>
   <p>&copy; 2026 Decentralised Investment Group. Bitcomp is a project of Decentralised Investment Group. 303 Shirley St, Nassau, Bahamas.</p>
-  <p>Bitcomp is in early access. BCU has not been issued and is not available to buy. The sale described on this page is planned; its final terms are published before registration opens and may differ. It will not be open to residents of every country. Nothing on this page is an offer to sell, a solicitation of an offer to buy, or an invitation to invest. BCU's price floats and can fall as well as rise.</p>
+  <p>BCU is sold in a public sale run by smart contracts on Base, under the buyer terms. Its price floats and can fall as well as rise, and you can lose all you put in. The sale is not open to residents of Cuba, Iran, North Korea, Syria, or the Crimea, Donetsk and Luhansk regions of Ukraine, or to anyone on a sanctions list. Nothing on this page is investment advice. Figures marked as simulated are illustrations, not results or forecasts.</p>
 </footer>
 
 <script>
@@ -408,14 +408,14 @@ footer nav a:hover{color:var(--ink)}
     var email = form.email.value.trim(), country = form.country.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say("Enter an email address in the form name@example.com.", "down"); form.email.focus(); return; }
     if (!country) { say("Enter the country you live in.", "down"); form.country.focus(); return; }
-    btn.disabled = true; say("Registering…");
+    btn.disabled = true; say("Sending…");
     fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, country: country, interest: form.interest.value, wallet: "", gpu: "", company: form.company.value }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
-        if (res.ok) { form.reset(); say("Registered. We'll email you before the first sale opens.", "up"); view.ripples.push(Date.now()); }
-        else say((res.j && res.j.error) || "Registration didn't go through. Try again in a minute.", "down");
+        if (res.ok) { form.reset(); say("Done. We'll email you with news about the sale and the network.", "up"); view.ripples.push(Date.now()); }
+        else say((res.j && res.j.error) || "That didn't go through. Try again in a minute.", "down");
       })
-      .catch(function () { say("Registration didn't go through. Check your connection and try again.", "down"); })
+      .catch(function () { say("That didn't go through. Check your connection and try again.", "down"); })
       .then(function () { btn.disabled = false; });
   });
 })();
@@ -423,5 +423,14 @@ footer nav a:hover{color:var(--ink)}
 <script type="module" src="/b/door.js?v=6fc5ea31cf"></script>
 <script nomodule>document.body.classList.add("nogl")</script>
 <script>setTimeout(function(){ if (!document.body.classList.contains("gl")) document.body.classList.add("nogl"); }, 20000);</script>
+<script>
+(function () { /* the sale's schedule is fixed by the contract: opens 23:00 UTC 14 Dec 2026, a 5-day first sale, then 350 of 23 hours */
+  var a = document.getElementById("saleNote"); if (!a) return;
+  var t = Date.now() - 1797289200000, first = 120 * 3600e3, each = 23 * 3600e3;
+  if (t < 0) return;
+  if (t >= first + 350 * each) { a.textContent = "The sale has ended"; return; }
+  a.textContent = "Sale " + (t < first ? 1 : 2 + Math.floor((t - first) / each)) + " of 351 is open";
+})();
+</script>
 </body>
 </html>
