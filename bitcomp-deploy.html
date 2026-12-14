@@ -30,6 +30,8 @@
   ol#log { list-style: none; padding: 0; margin: 16px 0 0; font: 14px/1.5 ui-monospace, Menlo, monospace; color: var(--soft); }
   ol#log li { padding: 5px 0; border-bottom: 1px solid var(--line); word-break: break-all; }
   ol#log li.ok { color: var(--up); } ol#log li.bad { color: var(--down); }
+  .wbtn { display: inline-flex; align-items: center; gap: 8px; }
+  .wbtn img { border-radius: 4px; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 </style>
 </head>
@@ -46,7 +48,9 @@
   <div id="startNote" role="status"></div>
 
   <h2>Connect the Deployer wallet</h2>
-  <div class="row"><button class="quiet" id="connect" type="button">Connect wallet</button></div>
+  <p>Pick the wallet that holds the Deployer account. Every wallet installed in this browser is listed.</p>
+  <div class="row" id="wallets"></div>
+  <p id="nowallet" hidden>No wallet found in this browser. Install MetaMask or Rabby, import the Deployer account, then reload this page.</p>
   <div id="wallet" role="status"></div>
 
   <label class="tick"><input type="checkbox" id="sure"> <span>The opening time and every address above are right. I understand none of them can be changed after deployment.</span></label>

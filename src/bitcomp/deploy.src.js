@@ -23,20 +23,28 @@ const log = (t, cls) => { const li = document.createElement('li'); li.textConten
 const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
 let provider, signer, eth;
 
-function pickWallet() { // EIP-6963: every wallet announces itself; fall back to window.ethereum
-  return new Promise((res) => {
-    const found = [];
-    window.addEventListener('eip6963:announceProvider', (e) => found.push(e.detail));
-    window.dispatchEvent(new Event('eip6963:requestProvider'));
-    setTimeout(() => { const trust = found.find((f) => /trust/i.test(f.info.name)); const pick = trust || found[0]; res(pick ? { name: pick.info.name, provider: pick.provider } : window.ethereum ? { name: window.ethereum.isTrust ? 'Trust Wallet' : 'Browser wallet', provider: window.ethereum } : null); }, 300);
-  });
+// Every installed wallet announces itself (EIP-6963). The page lists them all and the person picks one.
+const WALLETS = [];
+function listen() {
+  window.addEventListener('eip6963:announceProvider', (e) => { if (!WALLETS.find((w) => w.info.uuid === e.detail.info.uuid)) { WALLETS.push(e.detail); drawWallets(); } });
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  setTimeout(() => { if (!WALLETS.length && window.ethereum) { WALLETS.push({ info: { uuid: 'legacy', name: 'Browser wallet', icon: '' }, provider: window.ethereum }); } drawWallets(); }, 500);
+}
+function drawWallets() {
+  const box = $('wallets'); box.textContent = '';
+  for (const w of WALLETS) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'quiet wbtn';
+    if (w.info.icon && /^data:image\//.test(w.info.icon)) { const img = document.createElement('img'); img.src = w.info.icon; img.alt = ''; img.width = 20; img.height = 20; b.appendChild(img); }
+    b.appendChild(document.createTextNode(w.info.name));
+    b.addEventListener('click', () => connect(w).catch((e) => { $('err').textContent = e.shortMessage || e.message; }));
+    box.appendChild(b);
+  }
+  $('nowallet').hidden = WALLETS.length > 0;
 }
 
-async function connect() {
+async function connect(w) {
   $('err').textContent = '';
-  const w = await pickWallet();
-  if (!w) { $('err').textContent = 'No wallet found. Open this page in the browser where the Trust Wallet extension is installed, or inside the Trust Wallet app\'s browser.'; return; }
-  eth = w.provider;
+  eth = w.provider; w.name = w.info.name;
   provider = new BrowserProvider(eth, 'any');
   await provider.send('eth_requestAccounts', []);
   let net = await provider.getNetwork();
@@ -53,7 +61,6 @@ async function connect() {
   if (getAddress(addr) !== getAddress(CFG.deployer)) problems.push(`Switch the wallet to the Deployer account, ${CFG.deployer}. The connected account is a different one.`);
   $('err').textContent = problems.join(' ');
   $('go').disabled = problems.length > 0;
-  $('connect').textContent = 'Reconnect';
 }
 
 function startTime() {
@@ -137,7 +144,7 @@ function init() {
   const d = new Date(Date.now() + 3600e3); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1);
   $('start').value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   $('start').addEventListener('input', showStart); showStart();
-  $('connect').addEventListener('click', () => connect().catch((e) => { $('err').textContent = e.shortMessage || e.message; }));
+  listen();
   $('go').addEventListener('click', deploy);
   $('copy').addEventListener('click', async () => { await navigator.clipboard.writeText($('out').value); $('copy').textContent = 'Copied'; });
 }
