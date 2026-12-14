@@ -245,6 +245,7 @@ footer p{max-width:120ch;margin-top:8px}
 .lv-w{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--ink);font:500 14px/1 inherit;cursor:pointer;text-decoration:none}
 .lv-w:hover,.lv-w.on{border-color:var(--ink)}
 .lv-w img{border-radius:4px}
+#live .lv-whobar{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .lv-who{font:400 13px/1.4 var(--mono);color:var(--soft);word-break:break-all}
 .lv-tick{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--soft)}
 .lv-tick a{color:var(--ink)}
@@ -301,7 +302,7 @@ footer p{max-width:120ch;margin-top:8px}
           <p class="src" id="lvNone" hidden></p>
           <div class="lv-ws" id="lvPhone" hidden></div>
         </div>
-        <p class="lv-who" id="lvWho" hidden></p>
+        <div class="lv-whobar" id="lvWho" hidden><span class="lv-who" id="lvWhoTxt"></span><button type="button" class="lv-w" id="lvOut">Disconnect</button></div>
         <div id="lvNet" hidden><p class="src" id="lvNetMsg"></p><button type="button" class="send" id="lvSwitch">Switch to Base</button></div>
         <div id="lvSignBox" hidden>
           <p class="k">Before your first purchase</p>

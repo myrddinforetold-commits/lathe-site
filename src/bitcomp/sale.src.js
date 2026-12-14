@@ -58,12 +58,13 @@ function drawWallets() {
   for (const [name, href] of [['MetaMask', 'https://metamask.app.link/dapp/' + bare], ['Trust Wallet', 'https://link.trustwallet.com/open_url?coin_id=60&url=' + here], ['Coinbase Wallet', 'https://go.cb-w.com/dapp?cb_url=' + here], ['Phantom', 'https://phantom.app/ul/browse/' + here + '?ref=' + encodeURIComponent(location.origin)]]) links.appendChild(el('a', { href, class: 'lv-w' }, name));
 }
 
+const LISTENING = new WeakSet(); // wallets this page already listens to (never write to a wallet's own object)
 async function connect(w) {
   say('');
   S.w = w; S.provider = new BrowserProvider(w.provider, 'any');
   const accts = await S.provider.send('eth_requestAccounts', []);
   if (!accts.length) throw new Error('The wallet did not share an account.');
-  if (w.provider.on) { w.provider.on('accountsChanged', () => refresh().catch(fail)); w.provider.on('chainChanged', () => refresh().catch(fail)); }
+  if (w.provider.on && !LISTENING.has(w.provider)) { LISTENING.add(w.provider); const onChange = () => { if (S.w && S.w.provider === w.provider) refresh().catch(fail); }; w.provider.on('accountsChanged', onChange); w.provider.on('chainChanged', onChange); }
   await refresh();
 }
 async function refresh() {
@@ -81,6 +82,15 @@ async function refresh() {
     else { try { const s = JSON.parse(localStorage.getItem('bcu-approval:' + S.cfg.sale + ':' + S.addr) || 'null'); if (s && s.expiry > Date.now() / 1000) S.approval = s; } catch { /* storage unavailable */ } }
   }
   await draw();
+}
+// Disconnect: ask the wallet to forget this site where it supports that (MetaMask and others do), then clear
+// the page so another wallet or account can be connected.
+async function disconnect() {
+  const w = S.w;
+  try { if (w) await w.provider.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] }); } catch { /* not every wallet supports it; the page still forgets the wallet */ }
+  Object.assign(S, { w: null, provider: null, signer: null, addr: null, chain: null, approval: null });
+  $('lvSteps').textContent = ''; say('');
+  drawWallets(); await draw();
 }
 async function switchToBase() {
   try { await S.provider.send('wallet_switchEthereumChain', [{ chainId: '0x' + BASE.toString(16) }]); }
@@ -163,7 +173,7 @@ async function draw() {
   $('lvNet').hidden = !connected || onBase; $('lvSignBox').hidden = !(connected && onBase && !S.approval);
   $('lvBuyBox').hidden = !(connected && onBase && S.approval && !S.approval.revoked); $('lvMine').hidden = !(connected && onBase);
   if (!connected) return;
-  $('lvWho').textContent = S.w.info.name + ' · ' + short(S.addr) + ' · ' + (onBase ? 'Base' : S.chain === 1 ? 'Ethereum' : 'network ' + S.chain);
+  $('lvWhoTxt').textContent = S.w.info.name + ' · ' + short(S.addr) + ' · ' + (onBase ? 'Base' : S.chain === 1 ? 'Ethereum' : 'network ' + S.chain);
   if (!onBase) { $('lvNetMsg').textContent = S.chain === 1 ? 'Your wallet is on Ethereum. The sale runs on Base. Switch to Base to buy with USDC or ETH there.' : 'The sale runs on Base. Switch your wallet to Base to buy.'; return; }
   if (S.approval && S.approval.revoked) return say('This wallet is not able to buy in the sale.');
   const sale = new Contract(S.cfg.sale, SALE_ABI, S.provider);
@@ -281,6 +291,7 @@ async function init() {
   $('lvBuy').addEventListener('click', () => buy());
   $('lvClaim').addEventListener('click', () => claim());
   $('lvSwitch').addEventListener('click', () => switchToBase().catch(fail));
+  $('lvOut').addEventListener('click', () => disconnect().catch(fail));
   for (const b of root.querySelectorAll('[data-asset]')) b.addEventListener('click', () => { S.asset = b.dataset.asset; for (const x of root.querySelectorAll('[data-asset]')) x.classList.toggle('on', x === b); $('lvUnit').textContent = S.asset; $('lvAmt').value = S.asset === 'USDC' ? '250' : '0.1'; });
   discover();
   feedLoop();
