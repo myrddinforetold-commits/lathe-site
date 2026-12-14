@@ -555,7 +555,7 @@ footer p{max-width:120ch;margin-top:8px}
      The contract calls each sale a window. The first lasts five days and offers 191M BCU; 350 more last 23 hours
      each and offer 2M. */
   var HOUR = 3600e3, DAY = 864e5, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
-  var REAL_START = 1797289200000;            // 23:00 UTC 14 Dec 2026, fixed by the sale contract; also set by the live feed (/b/sale.js?v=9af04329da) once the sale contract is deployed
+  var REAL_START = 1797289200000;            // 23:00 UTC 14 Dec 2026, fixed by the sale contract; also set by the live feed (/b/sale.js?v=4c92301bbd) once the sale contract is deployed
   var LIVE = { totals: {}, supply: {} }, FED = false;   // the real sale's figures, from the live feed
   var SIM = false;
   var SIM_START = Date.now() - (FIRST_MS + 36 * EACH_MS + 15.31 * HOUR);   // the simulation sits in its 38th sale
@@ -896,7 +896,7 @@ footer p{max-width:120ch;margin-top:8px}
     $("terminal").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); if (b.dataset.go === "reg") setTimeout(function () { $("rEmail").focus({ preventScroll: true }); }, reduce ? 0 : 450);
   }); });
 
-  /* ------------------------------------------------------------------ the real sale (fed by /b/sale.js?v=9af04329da once the contract is deployed) */
+  /* ------------------------------------------------------------------ the real sale (fed by /b/sale.js?v=4c92301bbd once the contract is deployed) */
   window.bitcompPortal = { feed: function (d) {
     var first = !FED; FED = true; $("simbar").hidden = true;
     REAL_START = d.start; LIVE = d.open === false && !d.totals ? { totals: {}, supply: {} } : d; SIM = false;
@@ -938,6 +938,6 @@ footer p{max-width:120ch;margin-top:8px}
 })();
 </script>
 <script type="module" src="/b/door.js?v=6fc5ea31cf"></script>
-<script type="module" src="/b/sale.js?v=9af04329da"></script>
+<script type="module" src="/b/sale.js?v=4c92301bbd"></script>
 </body>
 </html>

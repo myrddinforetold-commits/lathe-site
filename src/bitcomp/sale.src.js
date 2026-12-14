@@ -204,7 +204,11 @@ async function orderTxs(saleAddr, w, ws, need) {
   const head = await lp.getBlockNumber();
   const topicW = '0x' + BigInt(w).toString(16).padStart(64, '0');
   if (txs.w !== w) { txs.w = w; txs.logs = []; txs.scanned = 0; }
-  const startGuess = Math.max(0, head - Math.ceil((Date.now() - ws) / 2000) - 300); // Base: one block every 2 seconds
+  if (!txs.spb) { // seconds per block, measured (Base makes a block every 0.2 s, not 2 s as it once did)
+    const [hb, pb] = await Promise.all([lp.getBlock(head), lp.getBlock(head - 5000)]);
+    txs.spb = hb && pb && hb.timestamp > pb.timestamp ? (hb.timestamp - pb.timestamp) / 5000 : 0.2;
+  }
+  const startGuess = Math.max(0, head - Math.ceil((Date.now() - ws) / 1000 / txs.spb) - 3000);
   const grab = async (from, to) => (await lp.getLogs({ address: saleAddr, topics: [CONTRIBUTED, topicW], fromBlock: from, toBlock: to })).map((l) => ({ hash: l.transactionHash, block: l.blockNumber, index: l.index, amount: BigInt('0x' + l.data.slice(2, 66)), viaEth: BigInt('0x' + l.data.slice(66, 130)) === 1n }));
   if (!txs.scanned) { // first look: walk back from the newest block until enough orders are found or the sale's start is reached
     let to = head, found = [];
