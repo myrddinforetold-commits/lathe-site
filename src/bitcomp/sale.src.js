@@ -20,10 +20,31 @@ const bcu = (v) => Number(formatUnits(v, 18)).toLocaleString('en-US', { maximumF
 const S = { wallets: [], w: null, provider: null, signer: null, addr: null, chain: null, cfg: null, approval: null, asset: 'USDC', busy: false };
 
 // ---- wallets: every installed wallet announces itself (EIP-6963); older ones only set window.ethereum
+// Wallets reach the page in different ways and at different times. Desktop extensions announce themselves
+// (EIP-6963). In-app browsers inside phone wallets (Trust, MetaMask, Coinbase and others) set window.ethereum
+// or their own object, sometimes a second or two after the page loads. Look several times before deciding
+// there is no wallet, and never offer "open in a wallet app" while still looking.
+let looking = true;
+function nameOf(e) { return e.isRabby ? 'Rabby' : (e.isTrust || e.isTrustWallet) ? 'Trust Wallet' : (e.isCoinbaseWallet || e.isCoinbaseBrowser) ? 'Coinbase Wallet' : e.isPhantom ? 'Phantom' : e.isOkxWallet ? 'OKX Wallet' : e.isBraveWallet ? 'Brave Wallet' : e.isMetaMask ? 'MetaMask' : 'This browser\'s wallet'; }
+function addInjected() {
+  if (S.wallets.some((w) => w.info.uuid !== 'injected' && w.info.uuid.indexOf('injected') !== 0) && S.wallets.length) { drawWallets(); return; } // announced wallets already listed
+  const seen = new Set(S.wallets.map((w) => w.provider));
+  const cands = [];
+  if (window.ethereum) { if (Array.isArray(window.ethereum.providers) && window.ethereum.providers.length) cands.push(...window.ethereum.providers); else cands.push(window.ethereum); }
+  for (const k of ['trustwallet', 'trustWallet']) if (window[k] && typeof window[k].request === 'function') cands.push(window[k]);
+  if (window.phantom && window.phantom.ethereum) cands.push(window.phantom.ethereum);
+  if (window.okxwallet && typeof window.okxwallet.request === 'function') cands.push(window.okxwallet);
+  let k = 0;
+  for (const e of cands) if (e && !seen.has(e) && typeof e.request === 'function') { seen.add(e); S.wallets.push({ info: { uuid: 'injected-' + k++, name: nameOf(e), icon: '' }, provider: e }); }
+  drawWallets();
+}
 function discover() {
-  window.addEventListener('eip6963:announceProvider', (e) => { if (!S.wallets.find((w) => w.info.uuid === e.detail.info.uuid)) { S.wallets.push(e.detail); drawWallets(); } });
+  window.addEventListener('eip6963:announceProvider', (e) => { if (!S.wallets.find((w) => w.info.uuid === e.detail.info.uuid || w.provider === e.detail.provider)) { S.wallets = S.wallets.filter((w) => w.provider !== e.detail.provider); S.wallets.push(e.detail); drawWallets(); } });
+  window.addEventListener('ethereum#initialized', addInjected, { once: true });
   window.dispatchEvent(new Event('eip6963:requestProvider'));
-  setTimeout(() => { if (!S.wallets.length && window.ethereum) { const e = window.ethereum; S.wallets.push({ info: { uuid: 'legacy', name: e.isRabby ? 'Rabby' : e.isTrust ? 'Trust Wallet' : e.isCoinbaseWallet ? 'Coinbase Wallet' : e.isPhantom ? 'Phantom' : e.isMetaMask ? 'MetaMask' : 'Browser wallet', icon: '' }, provider: e }); } drawWallets(); }, 400);
+  for (const ms of [0, 400, 1200, 2500]) setTimeout(addInjected, ms);
+  setTimeout(() => { looking = false; addInjected(); }, 4000);
+  drawWallets();
 }
 function drawWallets() {
   const box = $('lvWallets'); if (!box) return; box.textContent = '';
@@ -31,6 +52,7 @@ function drawWallets() {
   const here = encodeURIComponent(location.href), bare = location.host + location.pathname;
   const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
   $('lvNone').hidden = S.wallets.length > 0;
+  if (!S.wallets.length && looking) { $('lvNone').textContent = 'Looking for your wallet…'; $('lvPhone').hidden = true; return; }
   $('lvNone').textContent = mobile ? 'No wallet found in this browser. Open this page inside your wallet app:' : 'No wallet found in this browser. Install a wallet extension such as MetaMask, Rabby, Trust Wallet or Coinbase Wallet, then reload. On a phone, open this page inside your wallet app.';
   const links = $('lvPhone'); links.textContent = ''; links.hidden = !(mobile && !S.wallets.length);
   for (const [name, href] of [['MetaMask', 'https://metamask.app.link/dapp/' + bare], ['Trust Wallet', 'https://link.trustwallet.com/open_url?coin_id=60&url=' + here], ['Coinbase Wallet', 'https://go.cb-w.com/dapp?cb_url=' + here], ['Phantom', 'https://phantom.app/ul/browse/' + here + '?ref=' + encodeURIComponent(location.origin)]]) links.appendChild(el('a', { href, class: 'lv-w' }, name));
