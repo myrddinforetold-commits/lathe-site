@@ -439,7 +439,8 @@ footer p{max-width:120ch;margin-top:8px}
         <dt>BCU at launch</dt><dd>1,000,000,000</dd>
         <dt>Sold to the public, in 351 sales</dt><dd>891,000,000</dd>
         <dt>Early members and GPU providers</dt><dd>9,000,000</dd>
-        <dt>Lathe Intelligence, released over ten years</dt><dd>100,000,000</dd>
+        <dt>Lathe Intelligence, bought at each round's price</dt><dd>100,000,000</dd>
+        <dt>Lathe's BCU released to it over</dt><dd>ten years</dd>
         <dt>Private round</dt><dd>none</dd>
         <dt>New BCU a year, for proven work only</dt><dd>5% at most</dd>
         <dt>Of money raised, to the ecosystem</dt><dd>at least 20%</dd>
@@ -605,7 +606,7 @@ footer p{max-width:120ch;margin-top:8px}
       var g = simGpus(ck.t / DAY), per = DAILY / g;
       $("g1").textContent = num(g); $("g2").textContent = per >= 10 ? num(per) : per.toFixed(1); $("g3").textContent = usd(per * sim.sent / winBcu(ck.i), 2) + " a day";
     } else {
-      out = stat("Sale", "0 of 351") + stat("First sale opens", "date not set") + stat("BCU at launch", "1,000,000,000") + stat("Sold to the public", "891,000,000") + stat("In the first sale", "191,000,000") + stat("In each later sale", "2,000,000") + stat("Lathe, over ten years", "100,000,000") + last;
+      out = stat("Sale", "0 of 351") + stat("First sale opens", "date not set") + stat("BCU at launch", "1,000,000,000") + stat("Sold to the public", "891,000,000") + stat("In the first sale", "191,000,000") + stat("In each later sale", "2,000,000") + stat("Bought by Lathe at the same price", "100,000,000") + last;
       $("bigPrice").textContent = "Not open"; $("bigSub").textContent = "Price is set by buyers in each sale"; $("bigSub").className = "chg";
       ["c1", "c2", "c4", "y1", "y2", "g1", "g2", "g3"].forEach(function (id) { $(id).textContent = "not open"; }); $("c3").textContent = "191,000,000"; $("y3").textContent = "351"; $("y4").textContent = "891,000,000";
     }
