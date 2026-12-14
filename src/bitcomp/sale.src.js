@@ -282,6 +282,9 @@ async function init() {
   const root = $('live'); if (!root) return;
   let cfg = T.cfg;
   if (!cfg) { try { cfg = await (await fetch('/api/approve')).json(); } catch { return; } }
+  // branch previews (<branch>.lathe-site.pages.dev) have no sale settings of their own: show the live sale read-only,
+  // so a layout can be checked against real figures. Signing off cannot work there, so nobody can buy from a preview.
+  if (cfg && !cfg.open && /\.lathe-site\.pages\.dev$/.test(location.hostname)) cfg = { ...cfg, open: true, sale: '0xDBbaE6E34ACBDE33A97e01eeD317b4c1abe86BA3', chainId: 8453 };
   if (!cfg || !cfg.open || !cfg.sale) return; // not deployed yet: the portal keeps its registration ticket
   S.cfg = cfg; root.hidden = false; document.documentElement.classList.add('sale-live');
   const sel = $('lvCountry'); sel.appendChild(el('option', { value: '' }, 'Choose…')); for (const [c, n] of [...COUNTRIES].sort((a, b) => a[1].localeCompare(b[1]))) sel.appendChild(el('option', { value: c }, n));
