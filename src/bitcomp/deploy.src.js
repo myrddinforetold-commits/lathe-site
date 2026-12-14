@@ -1,6 +1,6 @@
 // The mainnet deployment page for the BCU sale. The Deployer wallet signs each transaction in the wallet
 // app; no key is ever on this page. Bundled into /b/deploy.js by build-deploy.mjs.
-import { BrowserProvider, ContractFactory, Contract, getCreateAddress, parseUnits, formatEther, getAddress } from 'ethers';
+import { BrowserProvider, JsonRpcProvider, ContractFactory, Contract, getCreateAddress, parseUnits, formatEther, getAddress } from 'ethers';
 import C from './abi/contracts.json';
 
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -76,7 +76,8 @@ async function deploy() {
   $('go').disabled = true; $('start').disabled = true;
   try {
     const from = await signer.getAddress();
-    const n0 = await provider.getTransactionCount(from, 'pending');
+    const readOnly = new JsonRpcProvider(LOCAL && window.__DEPLOY_TEST && window.__DEPLOY_TEST.rpc ? window.__DEPLOY_TEST.rpc : 'https://mainnet.base.org', CFG.chainId, { staticNetwork: true });
+    const n0 = await readOnly.getTransactionCount(from, 'latest');
     const at = (i) => getCreateAddress({ from, nonce: n0 + i });
     const want = { adapter: at(0), token: at(1), sale: at(2), fund: at(3), pool: at(4), rewards: at(5) };
     const plan = [
@@ -91,9 +92,18 @@ async function deploy() {
     for (let i = 0; i < plan.length; i++) {
       const [key, label, art, args] = plan[i];
       const li = log(`${i + 1} of ${plan.length}  ${label}: approve in your wallet…`);
-      const c = await new ContractFactory(art.abi, art.bytecode, signer).deploy(...args, { nonce: n0 + i }); // fixed nonce: the addresses above depend on it
-      li.textContent = `${i + 1} of ${plan.length}  ${label}: sent, waiting for Base…`;
-      await c.waitForDeployment();
+      // The page works out the gas itself through Base's public endpoint, so the wallet only has to sign and send.
+      const factory = new ContractFactory(art.abi, art.bytecode, signer);
+      const txReq = await factory.getDeployTransaction(...args);
+      let gasLimit;
+      try { gasLimit = ((await readOnly.estimateGas({ ...txReq, from })) * 125n) / 100n; } catch { gasLimit = undefined; }
+      const fee = await readOnly.getFeeData();
+      const fees = fee.maxFeePerGas ? { maxFeePerGas: fee.maxFeePerGas * 2n, maxPriorityFeePerGas: fee.maxPriorityFeePerGas || 1000000n } : {};
+      const hash = await signer.sendUncheckedTransaction({ ...txReq, ...(gasLimit ? { gasLimit } : {}), ...fees });
+      li.textContent = `${i + 1} of ${plan.length}  ${label}: sent (${hash.slice(0, 10)}…), waiting for Base…`;
+      const rc = await readOnly.waitForTransaction(hash, 1, 300000);
+      if (!rc || rc.status !== 1) throw new Error(`${label} failed or was not seen on Base (transaction ${hash}). Stop here and tell Claude.`);
+      const c = new Contract(rc.contractAddress, art.abi, provider);
       got[key] = await c.getAddress();
       if (got[key] !== want[key]) throw new Error(`${label} landed at ${got[key]}, not the expected ${want[key]}. Stop here and tell Claude.`);
       li.textContent = `${i + 1} of ${plan.length}  ${label}: ${got[key]}`; li.className = 'ok';
@@ -115,7 +125,7 @@ async function deploy() {
     $('out').value = JSON.stringify(out, null, 2); $('done').hidden = false;
     log(checks.every((c) => c[1]) ? 'Deployed. Copy the box below and paste it to Claude.' : 'Deployed, but a check failed. Copy the box below and paste it to Claude before doing anything else.', checks.every((c) => c[1]) ? 'ok' : 'bad');
   } catch (e) {
-    const msg = e.code === 'ACTION_REJECTED' || e.code === 4001 ? 'You declined a transaction in the wallet. Nothing further was sent. Reload the page to start again; contracts already deployed in this attempt are abandoned.' : (() => { const raw = (e.info && e.info.error && e.info.error.message) || (e.error && e.error.message) || e.shortMessage || e.message || ''; return /enough funds|insufficient funds/i.test(raw + ' ' + (e.message || '')) ? 'The Deployer does not hold enough ETH for this step. Add ETH on Base to the Deployer, reload the page and start again.' : (raw || 'The wallet returned an error.') + ' Nothing further was sent.'; })();
+    const msg = e.code === 'ACTION_REJECTED' || e.code === 4001 ? 'You declined a transaction in the wallet. Nothing further was sent. Reload the page to start again; contracts already deployed in this attempt are abandoned.' : (() => { const raw = (e.info && e.info.error && e.info.error.message) || (e.error && e.error.message) || e.shortMessage || e.message || ''; return /network error|failed to fetch|timeout/i.test(raw) ? 'The wallet could not reach the Base network (' + raw + '). Check the wallet is on Base and connected, then reload this page and start again. Tell Claude how many steps above are ticked.' : /enough funds|insufficient funds/i.test(raw + ' ' + (e.message || '')) ? 'The Deployer does not hold enough ETH for this step. Add ETH on Base to the Deployer, reload the page and start again.' : (raw || 'The wallet returned an error.') + ' Nothing further was sent.'; })();
     log(msg, 'bad'); $('err').textContent = msg;
   }
 }
