@@ -119,6 +119,7 @@ async function deploy() {
     const token = new Contract(got.token, C.BCUToken.abi, provider), sale = new Contract(got.sale, C.BCUSale.abi, provider);
     const e18 = (n) => parseUnits(String(n), 18);
     const checks = [
+      ['Token is named Bitcomp, symbol BCU', (await token.name()) === 'Bitcomp' && (await token.symbol()) === 'BCU'],
       ['Total supply is 1,000,000,000 BCU', (await token.totalSupply()) === e18(1_000_000_000)],
       ['Sale holds 891,000,000 BCU', (await token.balanceOf(got.sale)) === e18(891_000_000)],
       ['Customer fund holds 100,000,000 BCU', (await token.balanceOf(got.fund)) === e18(100_000_000)],
