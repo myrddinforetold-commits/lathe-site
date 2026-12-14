@@ -621,6 +621,15 @@ footer p{max-width:120ch;margin-top:8px}
      before the sale opens, and every panel it feeds is labelled while it is on. */
   function noise(i) { var t = Math.imul(i + 1, 0x9E3779B1) >>> 0; t ^= t >>> 15; t = Math.imul(t, 0x85EBCA6B); t ^= t >>> 13; t = Math.imul(t, 0xC2B2AE35); t ^= t >>> 16; return (t >>> 0) / 4294967296; }
   function trend(i) { return i === 0 ? 3.06e6 : 1.08e5 * Math.pow(1.045, (i - 1) * 23 / 24 / 30.4); }               // money sent to sale i, before day-to-day variation
+  // once the sale is live, the path ahead keeps the same shape but is scaled to what has really been sent so far
+  function pace() {
+    if (!LIVE) return 1;
+    var ck = clock(Date.now()); if (ck.state !== "open") return 1;
+    var real = 0, model = 0, k;
+    for (k = 0; k < ck.i; k++) { real += simTotal(k); model += trend(k); }
+    real += sim.sent / Math.max(ck.frac, 0.05); model += trend(ck.i);
+    return real > 0 ? real / model : 1;
+  }
   function simTotal(i) { if (LIVE) return (LIVE.totals && LIVE.totals[i]) || 0; return i === 0 ? trend(0) : trend(i) * (0.6 + 0.8 * noise(i)) * (noise(i + 500) > 0.93 ? 1.8 : 1); }
   function simGpus(day) { return 400 + 24000 / (1 + Math.exp(-(day - 170) / 45)); }                                  // GPUs doing verified work on a given day
   var DAILY = 1e9 * 0.05 / 365;                                                                                       // the most new BCU a day, at the launch supply
@@ -655,7 +664,7 @@ footer p{max-width:120ch;margin-top:8px}
     if (ck.state === "open") {
       var raised = sim.sent, sold = 0, k, hi = 0, sum = 0;
       for (k = 0; k < ck.i; k++) { var t = simTotal(k), p = t / winBcu(k); raised += t; sold += winBcu(k); hi = Math.max(hi, p); if (k) sum += p; }
-      out = stat("Sale", (ck.i + 1) + " of 351", SIM) + stat("Closes in", hms(ck.left), SIM) + stat("Sent to this sale", usd(sim.sent), SIM) + stat("Raised so far", short$(raised), SIM) + stat("BCU sold so far", num(sold), SIM) + stat("Sold to the public", "891,000,000") + (LIVE && LIVE.credit ? stat("Lathe bought on credit", usd(LIVE.credit.owed)) + stat("Lathe has paid", usd(LIVE.credit.paid)) : stat("BCU at launch", "1,000,000,000")) + last;
+      out = stat("Sale", (ck.i + 1) + " of 351", SIM) + stat("Closes in", hms(ck.left), SIM) + stat("Sent to this sale", usd(sim.sent), SIM) + stat("Raised so far", short$(raised), SIM) + stat("BCU sold so far", num(sold), SIM) + stat("Sold to the public", "891,000,000") + stat("BCU at launch", "1,000,000,000") + last;
       $("bigPrice").textContent = px(sim.sent / winBcu(ck.i)); $("bigSub").textContent = SIM ? "Simulated: sale " + (ck.i + 1) + " of 351" : "Sale " + (ck.i + 1) + " of 351, price if it closed now"; $("bigSub").className = SIM ? "chg gold" : "chg";
       $("c1").textContent = usd(sim.sent); $("c2").textContent = num(sim.count); $("c3").textContent = num(winBcu(ck.i)); $("c4").textContent = hms(ck.left);
       $("y1").textContent = ck.i > 1 ? px(sum / (ck.i - 1)) : px(sim.sent / winBcu(ck.i)); $("y2").textContent = px(Math.max(hi, sim.sent / winBcu(ck.i))); $("y3").textContent = num(WINDOWS - ck.i - 1); $("y4").textContent = num(891e6 - sold - winBcu(ck.i));
@@ -736,22 +745,24 @@ footer p{max-width:120ch;margin-top:8px}
     var bars = [], lo = [], hi = [], mid = [], k, p, top = 0;
     for (k = 0; k < ck.i; k++) { p = simTotal(k) / winBcu(k); bars.push([k, k + 1, p, "#F0C25A", 0.85]); top = Math.max(top, p); }
     p = sim.sent / winBcu(ck.i); bars.push([ck.i, ck.i + 1, p, "#F2F2F2", 1]);
-    for (k = ck.i + 1; !LIVE && k < WINDOWS; k += 2) { p = trend(k) / winBcu(k); mid.push([k + 0.5, p]); lo.push([k + 0.5, p * 0.6]); hi.push([k + 0.5, p * 1.4]); top = Math.max(top, p * 1.4); }
+    var f = pace();
+    for (k = ck.i + 1; k < WINDOWS; k += 2) { p = f * trend(k) / winBcu(k); mid.push([k + 0.5, p]); lo.push([k + 0.5, p * 0.6]); hi.push([k + 0.5, p * 1.4]); top = Math.max(top, p * 1.4); }
     top = Math.max(top * 1.12, 1e-4);
-    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Closing price of each sale so far, and the price of the open sale if it closed now" : "Price in each sale of the year: closed sales as bars, the rest of the year as a simulated path with a range",
+    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Price in each sale of the year: closed sales and the open sale as bars, the rest of the year as a simulated path with a range, scaled to what has been sent so far" : "Price in each sale of the year: closed sales as bars, the rest of the year as a simulated path with a range",
       yt: ticks(top, axis$), xt: [[0, "sale 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "sale 351", "end"]], vlines: [[ck.i + 1, "today"]], bars: bars,
-      bands: hi.length ? [{ hi: hi, lo: lo, fill: "rgba(240,194,90,.09)" }] : [], series: LIVE ? [] : [{ pts: mid, color: "#F0C25A", dash: "5 4", name: W > 520 ? "simulated path for the rest of the year" : "simulated path", dy: -16 }] };
+      bands: hi.length ? [{ hi: hi, lo: lo, fill: "rgba(240,194,90,.09)" }] : [], series: [{ pts: mid, color: "#F0C25A", dash: "5 4", name: W > 520 ? "simulated path for the rest of the year" : "simulated path", dy: -16 }] };
   });
   plot("pRaised", function (W) {
     var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
     var done = [[0, 0]], todo = [], cum = 0, k;
     for (k = 0; k < ck.i; k++) { cum += simTotal(k); done.push([k + 1, cum]); }
     cum += sim.sent; done.push([ck.i + 1, cum]); var now = cum; todo.push([ck.i + 1, cum]);
-    for (k = ck.i + 1; !LIVE && k < WINDOWS; k++) { cum += trend(k); if (k % 3 === 0 || k === WINDOWS - 1) todo.push([k + 1, cum]); }
+    var f = pace();
+    for (k = ck.i + 1; k < WINDOWS; k++) { cum += f * trend(k); if (k % 3 === 0 || k === WINDOWS - 1) todo.push([k + 1, cum]); }
     var top = Math.max(cum * 1.12, 100);
-    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Money sent to the sale so far, Lathe's credit buys included" : "Money raised so far and a simulated path for the rest of the year", yt: ticks(top, short$),
+    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: LIVE ? "Money sent to the sale so far, and a simulated path for the rest of the year scaled to it" : "Money raised so far and a simulated path for the rest of the year", yt: ticks(top, short$),
       xt: [[0, "sale 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "sale 351", "end"]], vlines: [[ck.i + 1, "today"]],
-      series: [LIVE ? { pts: [] } : { pts: todo, color: "#F0C25A", dash: "5 4", name: short$(cum) + (W > 520 ? " if the simulated path held" : ""), dy: -10 }, { pts: done, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)" }], marks: [[ck.i + 1, now, short$(now)]] };
+      series: [{ pts: todo, color: "#F0C25A", dash: "5 4", name: short$(cum) + (W > 520 ? " if the simulated path held" : ""), dy: -10 }, { pts: done, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)" }], marks: [[ck.i + 1, now, short$(now)]] };
   });
   plot("pSupply", function (W) {
     var YEARS = 10, N = 240, pub = [], lathe = [], cap = [], i, t;
@@ -906,7 +917,8 @@ footer p{max-width:120ch;margin-top:8px}
       lastMode = mode;
       var t = mode === "sim" ? "Simulated" : mode === "real" ? "Live" : "Not open", c = mode === "sim" ? "sim" : mode === "real" ? "live" : "";
       ["liveTag", "tapeTag", "histTag", "raisedTag"].forEach(function (id) { tag(id, t, c); });
-      tag("yearTag", mode === "sim" ? "Simulated: one possible path" : t, c); tag("fleetTag", mode === "sim" ? "Simulated: one possible path" : t, c);
+      if (mode === "real") tag("raisedTag", "Live, with a simulated path ahead", c);
+      tag("yearTag", mode === "sim" ? "Simulated: one possible path" : mode === "real" ? "Live, with a simulated path ahead" : t, c); tag("fleetTag", mode === "sim" ? "Simulated: one possible path" : t, c);
       tag("tickTag", mode === "sim" ? "Simulated prices: the sale has not opened" : mode === "real" ? "Open" : "Opens with the first sale", c);
       $("liveTitle").textContent = open ? "What one BCU costs if sale " + (ck.i + 1) + " closed now" : "What one BCU costs if this sale closed now";
       redraw("pLive", "pHist", "pYear", "pRaised", "pGpus");
