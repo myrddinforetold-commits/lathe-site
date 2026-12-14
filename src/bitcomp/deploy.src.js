@@ -44,7 +44,7 @@ function drawWallets() {
 
 async function connect(w) {
   $('err').textContent = '';
-  eth = w.provider; w.name = w.info.name;
+  eth = w.provider; const walletName = w.info.name; // the wallet's announcement is frozen: never write to it
   provider = new BrowserProvider(eth, 'any');
   await provider.send('eth_requestAccounts', []);
   let net = await provider.getNetwork();
@@ -55,7 +55,7 @@ async function connect(w) {
   signer = await provider.getSigner();
   const addr = await signer.getAddress();
   const bal = await provider.getBalance(addr);
-  $('wallet').textContent = `${w.name}: ${addr}, ${Number(formatEther(bal)).toFixed(5)} ETH, network ${Number(net.chainId) === 8453 ? 'Base' : 'chain ' + net.chainId}`;
+  $('wallet').textContent = `${walletName}: ${addr}, ${Number(formatEther(bal)).toFixed(5)} ETH, network ${Number(net.chainId) === 8453 ? 'Base' : 'chain ' + net.chainId}`;
   const problems = [];
   if (Number(net.chainId) !== CFG.chainId) problems.push('Switch the wallet to the Base network.');
   if (getAddress(addr) !== getAddress(CFG.deployer)) problems.push(`Switch the wallet to the Deployer account, ${CFG.deployer}. The connected account is a different one.`);
