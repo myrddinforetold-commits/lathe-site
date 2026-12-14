@@ -9,7 +9,7 @@
 // Secrets and settings: BUYER_KEY (secret: the Lathe buying wallet's private key), SALE_ADDRESS, BASE_RPC
 // (default https://mainnet.base.org), MIN_BUY_USDC (100), MAX_BUY_USDC (500), MAX_OWED_USDC (25000000), BUYER_DRY_RUN ("1" sends nothing),
 // REGISTRATIONS (KV, already bound: holds the time and result of the last run).
-import { JsonRpcProvider, Wallet, Contract, NonceManager } from 'ethers';
+import { JsonRpcProvider, FetchRequest, Wallet, Contract, NonceManager } from 'ethers';
 
 const ABI = ['function currentWindow() view returns (bool open, uint256 w)', 'function nextToFinalize() view returns (uint256)', 'function WINDOW_COUNT() view returns (uint256)', 'function buysPaused() view returns (bool)', 'function creditOwed() view returns (uint256)', 'function buyOnCredit(uint256 amount)', 'function finalize(uint256 maxCount) returns (uint256)', 'function windowEnd(uint256) view returns (uint256)', 'function creditBuyer() view returns (address)', 'function startTime() view returns (uint64)'];
 const MIN_GAP = 5 * 60 - 30;
@@ -18,19 +18,36 @@ function randomAmount(lo, hi) { const r = new Uint32Array(1); crypto.getRandomVa
 const str = (r) => JSON.stringify(r, (_, v) => (typeof v === 'bigint' ? v.toString() : v));
 const json = (body, status = 200) => new Response(typeof body === 'string' ? body : str(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
+// Public Base endpoints, tried in order. Base's own endpoint limits requests per address, and Cloudflare's
+// servers share addresses with a lot of other traffic, so it is not the first choice here.
+const RPCS = ['https://base-rpc.publicnode.com', 'https://base.drpc.org', 'https://1rpc.io/base', 'https://mainnet.base.org'];
+function rpc(url, chainId) {
+  const req = new FetchRequest(url); req.timeout = 8000;
+  return new JsonRpcProvider(req, chainId, { staticNetwork: true, batchMaxCount: 1 });
+}
+async function pickProvider(env, chainId) {
+  const list = env.BASE_RPC ? [env.BASE_RPC] : RPCS, tried = [];
+  for (const url of list) {
+    const p = rpc(url, chainId);
+    try { await p.getBlockNumber(); return { provider: p, url }; } catch (e) { tried.push(url.replace('https://', '') + ': ' + String(e.shortMessage || e.message).slice(0, 60)); }
+  }
+  throw new Error('no Base endpoint answered (' + tried.join('; ') + ')');
+}
+const within = (ms, p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('took longer than ' + ms / 1000 + ' s')), ms))]);
+
 export async function run(env, now = Math.floor(Date.now() / 1000)) {
   if (!env.BUYER_KEY || !env.SALE_ADDRESS) return { action: 'idle', reason: 'not configured' };
-  const provider = new JsonRpcProvider(env.BASE_RPC || 'https://mainnet.base.org', Number(env.CHAIN_ID || 8453), { staticNetwork: true });
+  const { provider, url } = await pickProvider(env, Number(env.CHAIN_ID || 8453));
   const wallet = new Wallet(env.BUYER_KEY, provider);
   const sale = new Contract(env.SALE_ADDRESS, ABI, new NonceManager(wallet)); // counts its own transactions, so two in one run never share a number
-  const out = { wallet: wallet.address };
+  const out = { wallet: wallet.address, via: url.replace('https://', '') };
   if ((await sale.creditBuyer()).toLowerCase() !== wallet.address.toLowerCase()) return { ...out, action: 'idle', reason: "this key is not the sale's buying wallet" };
   if (now < Number(await sale.startTime())) return { ...out, action: 'idle', reason: 'the sale has not opened' };
   const dry = env.BUYER_DRY_RUN === '1';
   const next = await sale.nextToFinalize(), count = await sale.WINDOW_COUNT();
   if (next < count && now > Number(await sale.windowEnd(next))) {
     if (dry) out.closed = 'would close from window ' + next;
-    else { const tx = await sale.finalize(5); await tx.wait(); out.closed = 'closed from window ' + next + ' (' + tx.hash + ')'; }
+    else { const tx = await sale.finalize(5); await within(60000, tx.wait()); out.closed = 'closed from window ' + next + ' (' + tx.hash + ')'; }
   }
   const [open, w] = await sale.currentWindow();
   if (!open) return { ...out, action: 'idle', reason: 'no window open' };
@@ -40,7 +57,8 @@ export async function run(env, now = Math.floor(Date.now() / 1000)) {
   let amount = randomAmount(Number(env.MIN_BUY_USDC || 100), Number(env.MAX_BUY_USDC || 500));
   if (owed + amount > ceiling) amount = ceiling - owed;
   if (dry) return { ...out, action: 'would buy', window: w, amount };
-  const tx = await sale.buyOnCredit(amount); await tx.wait();
+  const tx = await sale.buyOnCredit(amount); const rc = await within(60000, tx.wait());
+  if (!rc || rc.status !== 1) return { ...out, action: 'error', reason: 'buy failed on Base', tx: tx.hash };
   return { ...out, action: 'bought', window: w, amount, tx: tx.hash };
 }
 
@@ -55,11 +73,13 @@ export async function onRequestPost({ env }) {
   await env.REGISTRATIONS.put('tick:last', str({ at: now, configured }));
   if (!configured) return json({ action: 'idle', reason: 'not configured' }, 503);
   let result;
-  try { result = await run(env, now); } catch (e) { result = { action: 'error', reason: String(e.shortMessage || e.message).slice(0, 300) }; }
+  try { result = await within(90000, run(env, now)); } catch (e) { result = { action: 'error', reason: String(e.shortMessage || e.message).slice(0, 300) }; }
+  if (result.action === 'error') { try { await env.REGISTRATIONS.put('tick:error', str({ at: now, result })); } catch { /* storage full for today */ } }
   console.log(str(result));
   return json(result, result.action === 'error' ? 500 : 200);
 }
 export async function onRequestGet({ env }) { // status: when it last ran and what it did (all of it is public on the chain anyway)
   const last = env.REGISTRATIONS ? await env.REGISTRATIONS.get('tick:last', 'json') : null;
-  return json({ configured: !!(env.BUYER_KEY && env.SALE_ADDRESS), last });
+  const lastError = env.REGISTRATIONS ? await env.REGISTRATIONS.get('tick:error', 'json') : null;
+  return json({ configured: !!(env.BUYER_KEY && env.SALE_ADDRESS), last, lastError });
 }
