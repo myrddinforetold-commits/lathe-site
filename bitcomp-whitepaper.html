@@ -165,11 +165,11 @@ footer a{color:var(--soft)} footer a:hover{color:var(--ink)}
 <p><strong>One price for everyone in a sale.</strong> Anyone can send any amount of ETH or USDC on Base while a sale is open. When it closes, its BCU is split between buyers in proportion to what each sent. Nobody in a sale pays less than anyone else, and a large buyer raises the price for themselves as much as for everyone.</p>
 <p><strong>No fixed price and no private round.</strong> Each sale's price is set by what buyers send to it. Backers buy in the same sales, at the same price, as everyone else.</p>
 <ul>
-  <li>Buyers pass an identity check before their first purchase.</li>
+  <li>Buyers accept the purchase agreement and confirm their country of residence before their first purchase. Residents of sanctioned countries cannot buy.</li>
   <li>BCU can be claimed as soon as a sale closes, and is tradable straight away.</li>
   <li>A sale that receives nothing rolls its BCU into the next one. Anything unsold at the end is burned.</li>
   <li>Every contribution is visible on Base as it happens.</li>
-  <li>The sale contract is audited before the opening sale, and a council can pause buying in an emergency.</li>
+  <li>The contracts' code is published on Base before the opening sale, and a council can pause buying in an emergency.</li>
 </ul>
 <h3>Where the money goes</h3>
 <p>Contributions go straight to Bitcomp's proceeds wallet, at an address published before the sale opens. Bitcomp decides how the money is spent: building the network, marketing, the ecosystem and exchange liquidity. At least 20% of everything raised goes to the ecosystem.</p>
@@ -204,7 +204,7 @@ footer a{color:var(--soft)} footer a:hover{color:var(--ink)}
   <tr><td>Provider engine</td><td>Reads the hardware, holds the machine's key, runs and reports jobs</td><td>Built</td></tr>
   <tr><td>Coordinator</td><td>Registers machines, hands out jobs, queues checks, settles each day</td><td>Built, not yet switched on</td></tr>
   <tr><td>Proof of compute</td><td>Re-runs a sample of results and compares them</td><td>Built; tolerances being set on real NVIDIA, AMD and Apple hardware</td></tr>
-  <tr><td>Contracts</td><td>BCU token, the sale, Lathe's ten-year release, provider rewards, the early-member pool</td><td>Written and tested locally; test network next, then an independent audit</td></tr>
+  <tr><td>Contracts</td><td>BCU token, the sale, Lathe's buys on credit, the customer fund, provider rewards, the early-member pool</td><td>Written and tested locally; test network next</td></tr>
 </table></div>
 <p>The launch runs in four stages.</p>
 <ol>
@@ -221,7 +221,7 @@ footer a{color:var(--soft)} footer a:hover{color:var(--ink)}
 <div class="tbl"><table>
   <tr><th>If you</th><th>Now</th><th>When the network launches</th></tr>
   <tr><td>Own a capable GPU</td><td>Run the GPU check and commit your card to the first provider cohort</td><td>Install the provider app and earn BCU for verified work</td></tr>
-  <tr><td>Want to back it</td><td>Sign the declaration; earn points in the Telegram programme, which share 9,000,000 BCU at launch</td><td>Buy in any sale after an identity check, at the same price as everyone in that sale</td></tr>
+  <tr><td>Want to back it</td><td>Sign the declaration; earn points in the Telegram programme, which share 9,000,000 BCU at launch</td><td>Buy in any sale after accepting the purchase agreement, at the same price as everyone in that sale</td></tr>
   <tr><td>Run an organisation</td><td>Talk to Lathe Intelligence about a model trained on your data, which you own</td><td>Bring jobs to the network directly</td></tr>
   <tr><td>Make videos</td><td>Join the creator programme through the Telegram bot, paid in USDC by views</td><td>The same</td></tr>
 </table></div>
@@ -234,10 +234,10 @@ footer a{color:var(--soft)} footer a:hover{color:var(--ink)}
   <li><strong>It is early.</strong> The network has not launched. The software is built but has not yet run with outside providers at scale.</li>
   <li><strong>Demand starts with one customer.</strong> The work on the network grows as Lathe signs clients and as more of its jobs can run on public and synthetic data.</li>
   <li><strong>Checks are sampled.</strong> Proof of compute re-runs a share of results, not all of them. The sampling rate, the penalties and the deposit are what make cheating unprofitable.</li>
-  <li><strong>The contracts are not yet audited.</strong> The audit happens before the opening sale.</li>
+  <li><strong>The contracts have not had an independent audit.</strong> They are tested and checked with automated analysis, and their code is public.</li>
   <li><strong>The price floats.</strong> Nobody sets or supports BCU's price, and it can fall as well as rise.</li>
   <li><strong>Sale money is spent at Bitcomp's discretion,</strong> apart from the 20% pledged to the ecosystem.</li>
-  <li><strong>Rules differ by country.</strong> Buying requires an identity check, and the sale may not be open to residents of every country.</li>
+  <li><strong>Rules differ by country.</strong> Buyers confirm their country of residence, and the sale is not open to residents of every country.</li>
 </ul>
 <p>BCU is not a share in Lathe Intelligence, a claim on its revenue, a deposit, or a promise of any return.</p>
 </section>

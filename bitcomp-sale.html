@@ -214,7 +214,7 @@ footer nav a:hover{color:var(--ink)}
         <article class="scene" id="a3">
           <p class="lab">What is built</p>
           <h3>The software is written. The sale comes before the launch.</h3>
-          <p>The provider app, the job coordinator, the checking system and the sale contracts are built. The contracts are audited before the first sale.</p>
+          <p>The provider app, the job coordinator, the checking system and the sale contracts are built. The contracts' code is published on Base for anyone to read before the first sale.</p>
         </article>
         <article class="scene" id="a4">
           <p class="lab">Why it is different</p>
@@ -272,8 +272,8 @@ footer nav a:hover{color:var(--ink)}
       <div class="way">
         <h3>Buy in the sale</h3>
         <ol>
-          <li><div><b>Register</b><span>Leave your email below. You are emailed before identity checks open, ahead of the first sale.</span></div></li>
-          <li><div><b>Pass the identity check, once</b><span>It is done ahead of time, so nothing slows you down when a sale is open.</span></div></li>
+          <li><div><b>Register</b><span>Leave your email below. You are emailed before the first sale opens.</span></div></li>
+          <li><div><b>Accept the purchase agreement, once</b><span>You accept the terms and confirm your country of residence ahead of time, so nothing slows you down when a sale is open.</span></div></li>
           <li><div><b>Send USDC during any sale</b><span>From your own wallet, on Base, straight to the sale contract. An order settles in one block.</span></div></li>
           <li><div><b>Collect your BCU after that sale closes</b><span>The sale's BCU is split in proportion to what each person sent, so everyone in it pays one price.</span></div></li>
         </ol>
@@ -291,7 +291,7 @@ footer nav a:hover{color:var(--ink)}
     </div>
 
     <div class="join" id="register">
-      <div><h3>Start here: register for the sale.</h3><p>It takes a minute and costs nothing. You are emailed before identity checks open, ahead of the first sale.</p></div>
+      <div><h3>Start here: register for the sale.</h3><p>It takes a minute and costs nothing. You are emailed before the first sale opens.</p></div>
       <form id="regForm" novalidate>
         <label class="f">Email<input name="email" type="email" autocomplete="email" maxlength="200" placeholder="name@example.com"></label>
         <label class="f">Country of residence<input name="country" type="text" autocomplete="country-name" maxlength="80"></label>
@@ -323,7 +323,7 @@ footer nav a:hover{color:var(--ink)}
 <footer>
   <nav aria-label="Footer"><a href="/portal">Sale portal</a><a href="/whitepaper">Whitepaper</a><a href="/check">Check your GPU</a><a href="https://t.me/bitcompnetwork" rel="noopener">Telegram</a><a href="https://x.com/bitcompnetwork" rel="noopener">X</a><a href="https://latheintelligence.com" rel="noopener">Lathe Intelligence</a></nav>
   <div class="word" aria-hidden="true">Bitcomp</div>
-  <p>&copy; 2026 Snape Industries LLC. Bitcomp is a project of Snape Industries LLC. 111 NE 1st St, 8th Floor Suite #89396, Miami, FL 33132, United States.</p>
+  <p>&copy; 2026 Decentralised Investment Group. Bitcomp is a project of Decentralised Investment Group. 303 Shirley St, Nassau, Bahamas.</p>
   <p>Bitcomp is in early access. BCU has not been issued and is not available to buy. The sale described on this page is planned; its final terms are published before registration opens and may differ. It will not be open to residents of every country. Nothing on this page is an offer to sell, a solicitation of an offer to buy, or an invitation to invest. BCU's price floats and can fall as well as rise.</p>
 </footer>
 
@@ -393,7 +393,7 @@ footer nav a:hover{color:var(--ink)}
     fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, country: country, interest: form.interest.value, wallet: "", gpu: "", company: form.company.value }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
-        if (res.ok) { form.reset(); say("Registered. We'll email you before identity checks open.", "up"); view.ripples.push(Date.now()); }
+        if (res.ok) { form.reset(); say("Registered. We'll email you before the first sale opens.", "up"); view.ripples.push(Date.now()); }
         else say((res.j && res.j.error) || "Registration didn't go through. Try again in a minute.", "down");
       })
       .catch(function () { say("Registration didn't go through. Check your connection and try again.", "down"); })
