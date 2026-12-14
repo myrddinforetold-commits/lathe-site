@@ -1,16 +1,20 @@
-// Lathe's hourly buyer and the window closer. Runs inside this Cloudflare Pages project (Lathe's server) when
-// POST /api/tick is called; a timer calls it every hour. Bundled into functions/api/tick.js by build-tick.mjs.
-// Each run: (1) closes any sale window that has ended, (2) places Lathe's buy on credit in the open window.
+// Lathe's buyer and the window closer. Runs inside this Cloudflare Pages project (Lathe's server) when
+// POST /api/tick is called; a timer calls it every 6 minutes, so 10 times an hour. Bundled into
+// functions/api/tick.js by build-tick.mjs.
+// Each run: (1) closes any sale window that has ended, (2) places one buy on credit for Lathe in the open window,
+// of a random amount between MIN_BUY_USDC and MAX_BUY_USDC ($100 and $500 unless set), whatever other buyers do.
+// It stops at the ceiling on what Lathe may owe (MAX_OWED_USDC, $25,000,000).
 // The call needs no password because it cannot be abused: it only ever does what the timer would do, and it
-// refuses to run again within 50 minutes of the last run.
+// refuses to run again within 5 minutes of the last run.
 // Secrets and settings: BUYER_KEY (secret: the Lathe buying wallet's private key), SALE_ADDRESS, BASE_RPC
-// (default https://mainnet.base.org), MAX_OWED_USDC (default 25000000), BUYER_DRY_RUN ("1" sends nothing),
+// (default https://mainnet.base.org), MIN_BUY_USDC (100), MAX_BUY_USDC (500), MAX_OWED_USDC (25000000), BUYER_DRY_RUN ("1" sends nothing),
 // REGISTRATIONS (KV, already bound: holds the time and result of the last run).
 import { JsonRpcProvider, Wallet, Contract, NonceManager } from 'ethers';
-import { tick, ABI } from './vendor/lathe-tick.cjs';
 
-const EXTRA = ['function finalize(uint256 maxCount) returns (uint256)', 'function windowEnd(uint256) view returns (uint256)', 'function creditBuyer() view returns (address)', 'function startTime() view returns (uint64)'];
-const MIN_GAP = 50 * 60;
+const ABI = ['function currentWindow() view returns (bool open, uint256 w)', 'function nextToFinalize() view returns (uint256)', 'function WINDOW_COUNT() view returns (uint256)', 'function buysPaused() view returns (bool)', 'function creditOwed() view returns (uint256)', 'function buyOnCredit(uint256 amount)', 'function finalize(uint256 maxCount) returns (uint256)', 'function windowEnd(uint256) view returns (uint256)', 'function creditBuyer() view returns (address)', 'function startTime() view returns (uint64)'];
+const MIN_GAP = 5 * 60 - 30;
+// a random whole number of cents between lo and hi dollars, as USDC (6 decimals)
+function randomAmount(lo, hi) { const r = new Uint32Array(1); crypto.getRandomValues(r); const cents = lo * 100 + Math.floor((r[0] / 2 ** 32) * ((hi - lo) * 100 + 1)); return BigInt(cents) * 10_000n; }
 const str = (r) => JSON.stringify(r, (_, v) => (typeof v === 'bigint' ? v.toString() : v));
 const json = (body, status = 200) => new Response(typeof body === 'string' ? body : str(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
@@ -18,7 +22,7 @@ export async function run(env, now = Math.floor(Date.now() / 1000)) {
   if (!env.BUYER_KEY || !env.SALE_ADDRESS) return { action: 'idle', reason: 'not configured' };
   const provider = new JsonRpcProvider(env.BASE_RPC || 'https://mainnet.base.org', Number(env.CHAIN_ID || 8453), { staticNetwork: true });
   const wallet = new Wallet(env.BUYER_KEY, provider);
-  const sale = new Contract(env.SALE_ADDRESS, [...ABI, ...EXTRA], new NonceManager(wallet)); // counts its own transactions, so two in one run never share a number
+  const sale = new Contract(env.SALE_ADDRESS, ABI, new NonceManager(wallet)); // counts its own transactions, so two in one run never share a number
   const out = { wallet: wallet.address };
   if ((await sale.creditBuyer()).toLowerCase() !== wallet.address.toLowerCase()) return { ...out, action: 'idle', reason: "this key is not the sale's buying wallet" };
   if (now < Number(await sale.startTime())) return { ...out, action: 'idle', reason: 'the sale has not opened' };
@@ -28,9 +32,16 @@ export async function run(env, now = Math.floor(Date.now() / 1000)) {
     if (dry) out.closed = 'would close from window ' + next;
     else { const tx = await sale.finalize(5); await tx.wait(); out.closed = 'closed from window ' + next + ' (' + tx.hash + ')'; }
   }
-  const state = { received: 0n, counted: 0n }; // rebuilt from the chain every run
-  const r = await tick(sale, wallet.address, state, { dryRun: dry, maxOwed: env.MAX_OWED_USDC ? BigInt(env.MAX_OWED_USDC) * 1_000_000n : undefined });
-  return { ...out, ...r };
+  const [open, w] = await sale.currentWindow();
+  if (!open) return { ...out, action: 'idle', reason: 'no window open' };
+  if (await sale.buysPaused()) return { ...out, action: 'idle', reason: 'buying is paused' };
+  const ceiling = BigInt(env.MAX_OWED_USDC || 25_000_000) * 1_000_000n, owed = await sale.creditOwed();
+  if (owed >= ceiling) return { ...out, action: 'idle', reason: 'the ceiling on what Lathe can owe has been reached', window: w };
+  let amount = randomAmount(Number(env.MIN_BUY_USDC || 100), Number(env.MAX_BUY_USDC || 500));
+  if (owed + amount > ceiling) amount = ceiling - owed;
+  if (dry) return { ...out, action: 'would buy', window: w, amount };
+  const tx = await sale.buyOnCredit(amount); await tx.wait();
+  return { ...out, action: 'bought', window: w, amount, tx: tx.hash };
 }
 
 export async function onRequestPost({ env }) {

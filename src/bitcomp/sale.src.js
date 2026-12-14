@@ -162,6 +162,27 @@ async function draw() {
 // ---- live figures for the whole portal (header, price, orders, charts). Read-only, no wallet needed.
 // Closed sales never change, so their totals are kept in this browser between visits.
 const RPC = T.rpc || 'https://mainnet.base.org';
+// Base's own endpoint will not search event logs, so the transaction behind each order is found through a second
+// public endpoint that does. If it fails, orders still show, without their transaction link.
+const LOGS_RPC = T.logsRpc || 'https://base-rpc.publicnode.com';
+const CONTRIBUTED = '0x611ce9c70988dfa20af518b2da9c61b3e1a6c8f9d7cda710ad4995e580084bb3';
+const txs = { scanned: 0, logs: [], eth: {} }; // logs of the open sale, oldest first: { hash, block, index, amount, viaEth }
+async function orderTxs(saleAddr, w, ws, need) {
+  const lp = new JsonRpcProvider(LOGS_RPC, BASE, { staticNetwork: true, batchMaxCount: 4 });
+  const head = await lp.getBlockNumber();
+  const topicW = '0x' + BigInt(w).toString(16).padStart(64, '0');
+  if (txs.w !== w) { txs.w = w; txs.logs = []; txs.scanned = 0; }
+  const startGuess = Math.max(0, head - Math.ceil((Date.now() - ws) / 2000) - 300); // Base: one block every 2 seconds
+  const grab = async (from, to) => (await lp.getLogs({ address: saleAddr, topics: [CONTRIBUTED, topicW], fromBlock: from, toBlock: to })).map((l) => ({ hash: l.transactionHash, block: l.blockNumber, index: l.index, amount: BigInt('0x' + l.data.slice(2, 66)), viaEth: BigInt('0x' + l.data.slice(66, 130)) === 1n }));
+  if (!txs.scanned) { // first look: walk back from the newest block until enough orders are found or the sale's start is reached
+    let to = head, found = [];
+    while (to > startGuess && found.length < need) { const from = Math.max(startGuess, to - 45000); found = (await grab(from, to)).concat(found); to = from - 1; }
+    txs.logs = found; txs.scanned = head;
+  } else if (head > txs.scanned) { txs.logs = txs.logs.concat(await grab(txs.scanned + 1, head)); txs.scanned = head; }
+  txs.logs.sort((a, b) => a.block - b.block || a.index - b.index);
+  for (const l of txs.logs.slice(-40)) if (l.viaEth && txs.eth[l.hash] === undefined) { const t = await lp.getTransaction(l.hash); txs.eth[l.hash] = t ? Number(formatEther(t.value)).toFixed(4) : null; }
+  return txs.logs;
+}
 const n6 = (v) => Number(v) / 1e6, n18 = (v) => Number(v / 10n ** 12n) / 1e6;
 async function feedLoop() {
   const portal = window.bitcompPortal; if (!portal) return;
@@ -197,10 +218,13 @@ async function feedLoop() {
     const ws = start + (i === 0 ? 0 : (120 + (i - 1) * 23) * 3600e3), wl = (i === 0 ? 120 : 23) * 3600e3;
     // orders in this sale, newest first, with the price for everyone just after each one
     let run = sent; const tape = [], pts = [[Math.min(1, (now - ws) / wl), sent]];
+    let logs = []; try { logs = await orderTxs(S.cfg.sale, i, ws, Math.min(40, Number(count))); } catch (e) { console.warn('order transactions:', e.shortMessage || e.message); }
+    let li = logs.length - 1;
     for (const o of recent) {
       if (Number(o.window) !== i) break;
       const amt = n6(o.amount), t = Number(o.time) * 1000;
-      tape.push({ t, who: o.buyer.slice(0, 6) + '…' + o.buyer.slice(-4), amt, price: run / supplyNow, you: S.addr && getAddress(o.buyer) === S.addr });
+      const l = li >= 0 && logs[li].amount === o.amount ? logs[li--] : null; // newest order matches the newest log of this sale
+      tape.push({ t, tx: l ? l.hash : null, eth: l && l.viaEth ? txs.eth[l.hash] : null, amt, price: run / supplyNow, you: !!(S.addr && getAddress(o.buyer) === S.addr) });
       pts.unshift([Math.max(0, (t - ws) / wl), run]); run -= amt; pts.unshift([Math.max(0, (t - ws) / wl), run]);
     }
     if (Number(count) <= tape.length) pts.unshift([0, 0]);

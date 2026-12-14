@@ -256,6 +256,7 @@ footer p{max-width:120ch;margin-top:8px}
 .lv-terms:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .lv-terms h3{font-size:14px;color:var(--ink);margin:0 0 4px;font-weight:600}.lv-terms h4{font-size:13px;color:var(--ink);margin:14px 0 4px;font-weight:600}
 .lv-terms p{margin:0 0 8px}.lv-terms ul{margin:0 0 8px;padding-left:18px}.lv-terms li{margin-bottom:4px}
+.txl{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line2)} .txl:hover{border-bottom-color:var(--ink)}
 .lv-hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .sale-live #terminal .send.go{display:none}
 </style>
@@ -396,7 +397,7 @@ footer p{max-width:120ch;margin-top:8px}
     <div class="tabs" role="tablist"><button type="button" class="on" data-t="tape">Orders in this sale</button><button type="button" data-t="ladder">Price ladder</button></div>
     <div class="pane wmk" data-t="tape">
       <div class="bar2"><span class="tagc" id="tapeTag">Not open</span></div>
-      <div class="scroll"><table><thead><tr><th class="hide-s">Time</th><th>Wallet</th><th class="r">Sent</th><th class="r">Price after</th></tr></thead><tbody id="tape"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th class="hide-s">Time</th><th>Transaction</th><th class="r">Sent</th><th class="r">Price after</th></tr></thead><tbody id="tape"></tbody></table></div>
     </div>
     <div class="pane wmk" data-t="ladder" hidden>
       <div class="bar2"><span class="tagc fix">From the sale's rule</span></div>
@@ -542,7 +543,7 @@ footer p{max-width:120ch;margin-top:8px}
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var usd = function (n, d) { return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
   var num = function (n) { return Math.round(n).toLocaleString("en-US"); };
-  var px = function (p) { return p >= 1 ? usd(p, 2) : usd(p, 4); };
+  var px = function (p) { return p >= 1 ? usd(p, 2) : p >= 0.01 || p <= 0 ? usd(p, 4) : "$" + Number(p.toPrecision(3)).toFixed(Math.min(12, 2 - Math.floor(Math.log10(p)))); };
   var axis$ = function (v) { return "$" + parseFloat(v.toPrecision(3)); };
   var short$ = function (n) { return n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + "M" : n >= 1e3 ? "$" + Math.round(n / 1e3) + "K" : "$" + Math.round(n); };
   function pad(n, w) { n = String(n); while (n.length < w) n = "0" + n; return n; }
@@ -646,9 +647,9 @@ footer p{max-width:120ch;margin-top:8px}
   }
   function simOrder(when, quiet) {
     var amount = Math.round(Math.exp(5.4 + 2.6 * Math.pow(Math.random(), 1.4)) / 10) * 10, a = "";
-    for (var j = 0; j < 4; j++) a += pad(Math.floor(Math.random() * 256).toString(16), 2);
+    for (var j = 0; j < 7; j++) a += pad(Math.floor(Math.random() * 256).toString(16), 2);
     sim.sent += amount; sim.count++;
-    sim.tape.unshift({ t: when || Date.now(), who: "0x" + a.slice(0, 4) + "…" + a.slice(4), amt: amount, price: sim.sent / winBcu(sim.i) });
+    sim.tape.unshift({ t: when || Date.now(), who: "0x" + a.slice(0, 6) + "…" + a.slice(6), amt: amount, price: sim.sent / winBcu(sim.i) });
     if (sim.tape.length > 40) sim.tape.pop();
     if (!quiet) { var ck = clock(Date.now()); if (ck.state === "open") sim.hist.push([ck.frac, sim.sent]); }
   }
@@ -707,7 +708,7 @@ footer p{max-width:120ch;margin-top:8px}
   function tape(ck) {
     var rows = "";
     if (ck.state !== "open") rows = '<tr style="background:none"><td colspan="4" class="dim" style="white-space:normal;padding:26px 18px">The sale has not opened, so there are no orders yet. Show the simulation to see how this fills.</td></tr>';
-    else sim.tape.forEach(function (o) { var d = new Date(o.t), w = Math.min(100, Math.round(Math.sqrt(o.amt / 25000) * 100)); rows += '<tr class="' + (o.you ? "you" : "") + '" style="background:linear-gradient(to left,rgba(255,255,255,.13) ' + w + "%,transparent " + w + '%)"><td class="n dim hide-s">' + pad(d.getHours(), 2) + ":" + pad(d.getMinutes(), 2) + ":" + pad(d.getSeconds(), 2) + '</td><td class="n">' + esc(o.who) + '</td><td class="n">' + usd(o.amt) + '</td><td class="n">' + px(o.price) + "</td></tr>"; });
+    else sim.tape.forEach(function (o) { var d = new Date(o.t), w = Math.min(100, Math.round(Math.sqrt(o.amt / 25000) * 100)); rows += '<tr class="' + (o.you ? "you" : "") + '" style="background:linear-gradient(to left,rgba(255,255,255,.13) ' + w + "%,transparent " + w + '%)"><td class="n dim hide-s">' + pad(d.getHours(), 2) + ":" + pad(d.getMinutes(), 2) + ":" + pad(d.getSeconds(), 2) + '</td><td class="n">' + (o.tx ? '<a class="txl" href="https://basescan.org/tx/' + esc(o.tx) + '" target="_blank" rel="noopener">' + esc(o.tx.slice(0, 8) + "…" + o.tx.slice(-6)) + "</a>" : esc(o.who || "confirming")) + '</td><td class="n">' + (o.eth ? esc(o.eth) + ' ETH <span class="dim">' + usd(o.amt) + "</span>" : usd(o.amt)) + '</td><td class="n">' + px(o.price) + "</td></tr>"; });
     if (rows !== lastTape) { lastTape = rows; $("tape").innerHTML = rows; }
   }
   $("send").addEventListener("click", function () {
