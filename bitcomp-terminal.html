@@ -439,8 +439,8 @@ footer p{max-width:120ch;margin-top:8px}
         <dt>BCU at launch</dt><dd>1,000,000,000</dd>
         <dt>Sold to the public, in 351 sales</dt><dd>891,000,000</dd>
         <dt>Early members and GPU providers</dt><dd>9,000,000</dd>
-        <dt>Lathe Intelligence, bought at each round's price</dt><dd>100,000,000</dd>
-        <dt>Lathe's BCU released to it over</dt><dd>ten years</dd>
+        <dt>Of those, bought by Lathe Intelligence at the same price</dt><dd>100,000,000</dd>
+        <dt>Customer fund, granted as compute credit</dt><dd>100,000,000</dd>
         <dt>Private round</dt><dd>none</dd>
         <dt>New BCU a year, for proven work only</dt><dd>5% at most</dd>
         <dt>Of money raised, to the ecosystem</dt><dd>at least 20%</dd>
@@ -606,7 +606,7 @@ footer p{max-width:120ch;margin-top:8px}
       var g = simGpus(ck.t / DAY), per = DAILY / g;
       $("g1").textContent = num(g); $("g2").textContent = per >= 10 ? num(per) : per.toFixed(1); $("g3").textContent = usd(per * sim.sent / winBcu(ck.i), 2) + " a day";
     } else {
-      out = stat("Sale", "0 of 351") + stat("First sale opens", "date not set") + stat("BCU at launch", "1,000,000,000") + stat("Sold to the public", "891,000,000") + stat("In the first sale", "191,000,000") + stat("In each later sale", "2,000,000") + stat("Bought by Lathe at the same price", "100,000,000") + last;
+      out = stat("Sale", "0 of 351") + stat("First sale opens", "date not set") + stat("BCU at launch", "1,000,000,000") + stat("Sold to the public", "891,000,000") + stat("In the first sale", "191,000,000") + stat("In each later sale", "2,000,000") + stat("Customer fund", "100,000,000") + last;
       $("bigPrice").textContent = "Not open"; $("bigSub").textContent = "Price is set by buyers in each sale"; $("bigSub").className = "chg";
       ["c1", "c2", "c4", "y1", "y2", "g1", "g2", "g3"].forEach(function (id) { $(id).textContent = "not open"; }); $("c3").textContent = "191,000,000"; $("y3").textContent = "351"; $("y4").textContent = "891,000,000";
     }
@@ -700,9 +700,9 @@ footer p{max-width:120ch;margin-top:8px}
     var YEARS = 10, N = 240, pub = [], lathe = [], cap = [], i, t;
     var sold = function (d) { return d < 5 ? 0 : Math.min(891e6, 191e6 + Math.floor((d - 5) * 24 / 23) * 2e6); };
     for (i = 0; i <= N; i++) { t = i / N * YEARS; var p = 9e6 + sold(t * 365), l = p + 1e7 * t; pub.push([t, p]); lathe.push([t, l]); cap.push([t, l + 1e9 * (Math.pow(1.05, t) - 1)]); }
-    return { x: [0, YEARS], y: [0, 1.8e9], left: 52, label: "BCU in circulation over ten years: 900 million sold to the public and early members in the first year, 1 billion with Lathe's release by year ten, up to 1.63 billion if provider rewards reach their limit every year.",
+    return { x: [0, YEARS], y: [0, 1.8e9], left: 52, label: "BCU in circulation over ten years: 900 million sold to the public and early members in the first year, 1 billion as the customer fund is granted, at most 10 million a year, up to 1.63 billion if provider rewards reach their limit every year.",
       yt: [[0, "0"], [5e8, "0.5B"], [1e9, "1.0B"], [1.5e9, "1.5B"]], xt: [[0, "start", "start"], [2, "year 2"], [4, "year 4"], [6, "year 6"], [8, "year 8"], [10, "year 10", "end"]], vlines: [[YEAR_MS / DAY / 365, "sale ends"]],
-      series: [{ pts: cap, color: "#6FE3B0", dash: "5 4", name: W > 520 ? "up to 1.63B if provider rewards reach their limit" : "up to 1.63B", dy: -8 }, { pts: lathe, color: "#EEF2EC", name: W > 520 ? "1.00B with Lathe's release" : "1.00B", dy: -9 }, { pts: pub, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)", name: W > 520 ? "900M sold to the public and early members" : "900M public", dy: 22 }] };
+      series: [{ pts: cap, color: "#6FE3B0", dash: "5 4", name: W > 520 ? "up to 1.63B if provider rewards reach their limit" : "up to 1.63B", dy: -8 }, { pts: lathe, color: "#EEF2EC", name: W > 520 ? "1.00B with the customer fund, 10M a year at most" : "1.00B", dy: -9 }, { pts: pub, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)", name: W > 520 ? "900M sold to the public and early members" : "900M public", dy: 22 }] };
   });
   plot("pGpus", function () {
     var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
