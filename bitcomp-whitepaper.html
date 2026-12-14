@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bitcomp whitepaper</title>
+<meta name="description" content="What Bitcomp is, how the network proves and pays for AI work, what BCU is for, and how the public sale runs.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0C12">
+<link rel="icon" href="/bitcomp-favicon.ico" sizes="48x48">
+<link rel="icon" href="/bitcomp-favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0C12;--panel:#0F121A;--tab:#141824;--line:#1E2332;--line2:#2C3347;--stripe:rgba(255,255,255,.022);--ink:#ECEEF3;--soft:#B7BDCB;--dim:#7A8296;--gold:#F0C25A;--blue:#6F8CFF;
+  --sans:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--pad:clamp(14px,1.6vw,22px)}
+*{box-sizing:border-box}
+html{background:var(--bg);color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:78px}
+body{margin:0;background:var(--bg);color:var(--soft);font:400 16.5px/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,p,ul,table{margin:0;padding:0;font:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:1px solid var(--blue);outline-offset:2px}
+::selection{background:var(--gold);color:#000}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;height:58px;padding:0 var(--pad);background:rgba(10,12,18,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font:600 19px/1 var(--sans);letter-spacing:-.035em;color:var(--ink)}
+.brand svg{width:19px;height:19px;fill:var(--gold)}
+.back{font:500 14px/1 var(--sans);padding:11px 16px;border-radius:9px;border:1px solid var(--line2);color:var(--ink)}
+.back:hover{border-color:var(--dim)}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;padding:14px var(--pad) 0;align-items:start}
+.toc{position:sticky;top:72px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.toc a{padding:13px 16px;font-size:14.5px;color:var(--soft)}
+.toc a:nth-child(odd){background:var(--stripe)}
+.toc a:hover{color:var(--gold)}
+main{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(22px,4vw,56px);min-width:0}
+main>*,main section>*{max-width:74ch}
+.lab{font:400 13px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
+h1{font:600 clamp(40px,6vw,68px)/1 var(--sans);letter-spacing:-.045em;color:var(--ink);margin:14px 0 18px}
+.lead{font-size:clamp(18px,1.6vw,21px);line-height:1.55;color:var(--ink)}
+section{padding-top:44px}
+h2{font:500 26px/1.2 var(--sans);letter-spacing:-.02em;color:var(--ink);margin-bottom:14px;padding-top:26px;border-top:1px solid var(--line)}
+p+p,p+ul,ul+p,.tbl+p,p+.tbl,.flow+p,p+.flow,ul+.tbl{margin-top:14px}
+ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+li{position:relative;padding-left:20px}
+li::before{content:"";position:absolute;left:0;top:.72em;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+strong{font-weight:500;color:var(--ink)}
+.tbl{border:1px solid var(--line);border-radius:12px;overflow:auto;max-width:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font:400 12.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--tab)}
+td{padding:13px 16px;vertical-align:top}
+tbody tr:nth-child(odd),table tr:nth-child(even){background:var(--stripe)}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:none}
+.flow div{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;background:var(--tab)}
+.flow div.on{border-color:var(--gold)}
+.flow b{font-weight:500;color:var(--ink)}
+.flow span{font-size:14px}
+.flow em{font:400 12.5px/1.3 var(--mono);font-style:normal;color:var(--gold);margin-top:auto;padding-top:10px}
+footer{display:flex;flex-wrap:wrap;gap:8px 22px;padding:26px var(--pad) 34px;font-size:13px;color:var(--dim)}
+footer span{flex:1 1 420px}
+footer a{color:var(--soft)} footer a:hover{color:var(--ink)}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.toc{position:static;flex-direction:row;flex-wrap:wrap}.toc a{background:none!important;padding:10px 14px}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/sale" aria-label="Bitcomp"><svg viewBox="18 18 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></svg>Bitcomp</a>
+  <a class="back" href="/sale">Back to the sale</a>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <a href="#summary">Summary</a>
+  <a href="#problem">The problem</a>
+  <a href="#lathe">Lathe Intelligence</a>
+  <a href="#network">How the network works</a>
+  <a href="#bcu">BCU</a>
+  <a href="#sale">The public sale</a>
+  <a href="#commitment">Lathe's commitment</a>
+  <a href="#built">What is built</a>
+  <a href="#part">How to take part</a>
+  <a href="#risks">Risks</a>
+</nav>
+
+<main>
+<p class="lab">Whitepaper, draft of 14 December 2026</p>
+<h1>Bitcomp</h1>
+<p class="lead">Bitcomp is the compute behind an AI lab, open to everyone. Lathe Intelligence trains AI models for organisations. Bitcomp puts that compute on graphics cards owned by ordinary people, checks every job, and pays for it in a token called BCU.</p>
+
+<section id="summary">
+<h2>Summary</h2>
+<ul>
+  <li><strong>It starts with a customer.</strong> Lathe's evaluation, inference and training jobs are the first paid work on the network. Providers do not wait for demand to arrive.</li>
+  <li><strong>It pays only on proof.</strong> Every job returns a fingerprint of the computation. The network re-runs a sample, and work that fails is not paid.</li>
+  <li><strong>New BCU comes only from proven work.</strong> 1,000,000,000 BCU exist at launch. After that, BCU is created only to pay providers, never more than 5% of supply in a year.</li>
+  <li><strong>The public buys on equal terms.</strong> 891,000,000 BCU are sold in the open over about a year, in 351 separate sales, at one price for everyone in each. There is no private round.</li>
+  <li><strong>Where it stands.</strong> The provider app, the job coordinator and the contracts are built. The network has not launched and no sale date is set.</li>
+</ul>
+</section>
+
+<section id="problem">
+<h2>The problem</h2>
+<p>AI is made on graphics processors, and the people who own them decide who gets to build. The largest pools of GPUs belong to a small number of cloud companies and the labs they fund. Everyone else rents from them, at their price and on their terms.</p>
+<p>The public is shut out twice. Capable GPUs sit in homes and studios, idle for much of the day, with no way to take paid AI work. And the companies that own AI compute are financed in private, so ordinary people cannot hold a stake in it either.</p>
+<p>A compute network can fix the first half and still fail on a simple problem: it gathers GPUs before anyone is paying for work. Bitcomp starts from the other end, with a business that already needs the compute.</p>
+</section>
+
+<section id="lathe">
+<h2>Lathe Intelligence, the business behind the network</h2>
+<p>Lathe Intelligence builds and runs Bitcomp, and is its first customer. Lathe trains specialised AI models for organisations, and each client owns the model it pays for. Its promise to clients is plain: we train your model, you own it, we never sell your data.</p>
+<p>Training a model for a client is mostly not the training run itself. It is thousands of smaller jobs around it: evaluating candidate models, running them over large batches of inputs, generating synthetic data, and repeating all of it for every change. Each of those jobs fits on one machine, and none of them needs the client's private data.</p>
+<p>That is the work Bitcomp carries. Client data stays on machines Lathe controls. The network runs evaluation, batch inference, simulation and synthetic-data jobs on public and synthetic data, and later fine-tunes on open data.</p>
+<p>The result is a network whose demand grows with a business. Each organisation Lathe signs brings more jobs, and every job that runs on Bitcomp is work a provider is paid for.</p>
+</section>
+
+<section id="network">
+<h2>How the network works</h2>
+<p>A GPU owner installs the Bitcomp app, and from then on the machine takes jobs when it is free and is paid for the ones that check out. The owner needs no email or password: the machine has its own key, and earnings go to a wallet the owner links by signing a message.</p>
+<ol>
+  <li><strong>Lease.</strong> The machine asks for work. The coordinator hands it a job that fits its hardware: the model, the inputs, the settings and a deadline. Every job is signed, and the app refuses anything that is not.</li>
+  <li><strong>Run.</strong> The app runs the job in its own folder and reports every 30 seconds. The owner's limits apply throughout: pause, schedule, run only when idle, power and temperature caps.</li>
+  <li><strong>Result.</strong> The machine uploads the output with a signed record of what it computed.</li>
+  <li><strong>Check.</strong> A share of results is re-run on trusted machines and compared. A provider never knows which job will be checked.</li>
+  <li><strong>Settle.</strong> Once a day the network totals each machine's verified work and publishes what it earned. Owners claim to their wallet.</li>
+</ol>
+<h3>Proof of compute</h3>
+<ul>
+  <li><strong>Checking is cheaper than doing.</strong> Producing an answer takes one pass through the model per word. Checking it takes one pass for the whole answer, so the network can afford to check often.</li>
+  <li><strong>Hidden test jobs.</strong> Jobs with known answers are mixed into ordinary work.</li>
+  <li><strong>New machines are checked most.</strong> One result in five at first, falling towards one in fifty as a machine builds a clean record, and rising again after any failure.</li>
+  <li><strong>Cheating costs more than it earns.</strong> A failed check forfeits the machine's work for that day and resets its record. Repeated failures ban the machine and its wallet. After launch a provider also locks a BCU deposit, which a failed check forfeits.</li>
+</ul>
+<h3>Which machines can take part</h3>
+<div class="tbl"><table>
+  <tr><th>Tier</th><th>NVIDIA and AMD card memory</th><th>Apple memory</th><th>Jobs</th></tr>
+  <tr><td>Full</td><td>24 GB or more</td><td>64 GB or more</td><td>Everything, including fine-tunes of models up to 8 billion parameters</td></tr>
+  <tr><td>Standard</td><td>16 to 23 GB</td><td>32 to 63 GB</td><td>Inference and evaluation of models up to about 14 billion parameters, small fine-tunes</td></tr>
+  <tr><td>Light</td><td>10 to 15 GB</td><td>16 to 31 GB</td><td>Inference and evaluation of models up to about 8 billion parameters</td></tr>
+</table></div>
+<p>NVIDIA cards from the RTX 20 series on, AMD Radeon RX 7000 and 9000 series and their workstation cards, and Apple M-series Macs are supported. A machine with several GPUs is counted per GPU.</p>
+</section>
+
+<section id="bcu">
+<h2>BCU</h2>
+<p>BCU is the network's own money: customers pay for jobs in it, providers are paid in it, and providers lock it as a deposit against bad work. Its price floats, so it shows what compute on the network is worth.</p>
+<div class="tbl"><table>
+  <tr><th>Share of the first 1,000,000,000 BCU</th><th>Amount</th><th>How it is released</th></tr>
+  <tr><td>Opening sale</td><td class="n">191,000,000</td><td>Sold to the public over the first five days</td></tr>
+  <tr><td>350 further sales</td><td class="n">700,000,000</td><td>2,000,000 sold to the public every 23 hours</td></tr>
+  <tr><td>Early members and providers</td><td class="n">9,000,000</td><td>Shared by points earned before launch, claimable for at least 90 days</td></tr>
+  <tr><td>Lathe Intelligence</td><td class="n">100,000,000</td><td>Released in equal parts over ten years, none sold in the sale</td></tr>
+</table></div>
+<p><strong>New BCU is created only to pay providers for proven work.</strong> The token caps this at 5% of supply a year, which is at most about 137,000 BCU a day at the launch supply. Each day's amount is shared between machines in proportion to the verified work each one did.</p>
+<p>Nothing else creates BCU. There is no allocation to investors, advisers or a foundation, and no BCU is created for the team beyond Lathe's share above.</p>
+</section>
+
+<section id="sale">
+<h2>The public sale</h2>
+<p>891,000,000 BCU, 89.1% of the launch supply, are sold to the public in 351 separate sales over about 340 days. The contract calls each sale a window.</p>
+<ul>
+  <li><strong>The opening sale</strong> lasts five days and offers 191,000,000 BCU.</li>
+  <li><strong>350 further sales</strong> follow, one every 23 hours, each offering 2,000,000 BCU. A sale lasts 23 hours and not 24, so its closing time moves an hour earlier each day and no time zone is always asleep at the close.</li>
+</ul>
+<p><strong>One price for everyone in a sale.</strong> Anyone can send any amount of ETH or USDC on Base while a sale is open. When it closes, its BCU is split between buyers in proportion to what each sent. Nobody in a sale pays less than anyone else, and a large buyer raises the price for themselves as much as for everyone.</p>
+<p><strong>No fixed price and no private round.</strong> Each sale's price is set by what buyers send to it. Backers buy in the same sales, at the same price, as everyone else.</p>
+<ul>
+  <li>Buyers pass an identity check before their first purchase.</li>
+  <li>BCU can be claimed as soon as a sale closes, and is tradable straight away.</li>
+  <li>A sale that receives nothing rolls its BCU into the next one. Anything unsold at the end is burned.</li>
+  <li>Every contribution is visible on Base as it happens.</li>
+  <li>The sale contract is audited before the opening sale, and a council can pause buying in an emergency.</li>
+</ul>
+<h3>Where the money goes</h3>
+<p>Contributions go straight to Bitcomp's proceeds wallet, at an address published before the sale opens. Bitcomp decides how the money is spent: building the network, marketing, the ecosystem and exchange liquidity. At least 20% of everything raised goes to the ecosystem.</p>
+</section>
+
+<section id="commitment">
+<h2>Lathe's commitment and the compute bill</h2>
+<p>BCU is backed by use: a business with paying clients runs its compute on the network and pays for that compute in BCU.</p>
+<div class="flow" role="img" aria-label="Organisations pay Lathe Intelligence for a model. Lathe sends jobs to the Bitcomp network and pays in BCU. GPU owners are paid for proven work.">
+  <div><b>Organisations</b><span>own the model they pay for</span><em>pay for a model</em></div>
+  <div><b>Lathe Intelligence</b><span>trains the models</span><em>sends jobs, pays in BCU</em></div>
+  <div class="on"><b>Bitcomp network</b><span>checks every job</span><em>pays for proven work</em></div>
+  <div><b>GPU owners</b><span>run jobs when idle</span><em>earn BCU</em></div>
+</div>
+<p>Organisations pay Lathe for a model. Lathe sends the jobs that work needs to Bitcomp and pays for them in BCU. GPU owners are paid for the jobs that pass the checks.</p>
+<ul>
+  <li><strong>The commitment.</strong> Every Lathe job that can run on Bitcomp runs there, and is paid for in BCU.</li>
+  <li><strong>The compute bill.</strong> Lathe publishes what it ran and what it paid, day by day: jobs, verified work and BCU. Anyone can check the backing instead of taking it on trust.</li>
+  <li><strong>A ten-year stake.</strong> Lathe's own 100,000,000 BCU is released in equal parts over ten years and none of it is sold in the sale. Its stake depends on the network working for a decade, not on the sale.</li>
+  <li><strong>What the backing is not.</strong> BCU is not a share in Lathe Intelligence and gives no claim on its revenue or profit. Its link to Lathe is that Lathe spends BCU to get compute.</li>
+</ul>
+</section>
+
+<section id="built">
+<h2>What is built and what comes next</h2>
+<p>Every part of the network exists as working software. What remains is switching it on in order: checks first, then outside machines, then the sale.</p>
+<div class="tbl"><table>
+  <tr><th>Part</th><th>What it does</th><th>State on 14 Dec 2026</th></tr>
+  <tr><td>The GPU check</td><td>Tells an owner in ten seconds what their card can do</td><td>Live</td></tr>
+  <tr><td>Telegram programme</td><td>Signs people up and awards points for checked tasks</td><td>Live</td></tr>
+  <tr><td>Provider app</td><td>Desktop app for Windows, macOS and Linux: machine check, wallet link, earnings, owner controls</td><td>Built, not yet released</td></tr>
+  <tr><td>Provider engine</td><td>Reads the hardware, holds the machine's key, runs and reports jobs</td><td>Built</td></tr>
+  <tr><td>Coordinator</td><td>Registers machines, hands out jobs, queues checks, settles each day</td><td>Built, not yet switched on</td></tr>
+  <tr><td>Proof of compute</td><td>Re-runs a sample of results and compares them</td><td>Built; tolerances being set on real NVIDIA, AMD and Apple hardware</td></tr>
+  <tr><td>Contracts</td><td>BCU token, the sale, Lathe's ten-year release, provider rewards, the early-member pool</td><td>Written and tested locally; test network next, then an independent audit</td></tr>
+</table></div>
+<p>The launch runs in four stages.</p>
+<ol>
+  <li><strong>Lathe's own machines.</strong> Lathe runs jobs on machines it controls while the checks are tested against real hardware.</li>
+  <li><strong>The peer network.</strong> Outside providers join and earn points for verified work. Points become BCU at launch.</li>
+  <li><strong>The open sale.</strong> The opening sale, then 350 more. Deposits and payouts move on-chain.</li>
+  <li><strong>Open to any customer.</strong> Anyone can bring a job to the network, not only Lathe.</li>
+</ol>
+</section>
+
+<section id="part">
+<h2>How to take part</h2>
+<p>There is a way in for people with a GPU, people without one, and organisations that want a model.</p>
+<div class="tbl"><table>
+  <tr><th>If you</th><th>Now</th><th>When the network launches</th></tr>
+  <tr><td>Own a capable GPU</td><td>Run the GPU check and commit your card to the first provider cohort</td><td>Install the provider app and earn BCU for verified work</td></tr>
+  <tr><td>Want to back it</td><td>Sign the declaration; earn points in the Telegram programme, which share 9,000,000 BCU at launch</td><td>Buy in any sale after an identity check, at the same price as everyone in that sale</td></tr>
+  <tr><td>Run an organisation</td><td>Talk to Lathe Intelligence about a model trained on your data, which you own</td><td>Bring jobs to the network directly</td></tr>
+  <tr><td>Make videos</td><td>Join the creator programme through the Telegram bot, paid in USDC by views</td><td>The same</td></tr>
+</table></div>
+</section>
+
+<section id="risks">
+<h2>Risks, and what BCU is not</h2>
+<p>BCU is a token for buying and selling compute on one network, and its value depends on that network being used.</p>
+<ul>
+  <li><strong>It is early.</strong> The network has not launched. The software is built but has not yet run with outside providers at scale.</li>
+  <li><strong>Demand starts with one customer.</strong> The work on the network grows as Lathe signs clients and as more of its jobs can run on public and synthetic data.</li>
+  <li><strong>Checks are sampled.</strong> Proof of compute re-runs a share of results, not all of them. The sampling rate, the penalties and the deposit are what make cheating unprofitable.</li>
+  <li><strong>The contracts are not yet audited.</strong> The audit happens before the opening sale.</li>
+  <li><strong>The price floats.</strong> Nobody sets or supports BCU's price, and it can fall as well as rise.</li>
+  <li><strong>Sale money is spent at Bitcomp's discretion,</strong> apart from the 20% pledged to the ecosystem.</li>
+  <li><strong>Rules differ by country.</strong> Buying requires an identity check, and the sale may not be open to residents of every country.</li>
+</ul>
+<p>BCU is not a share in Lathe Intelligence, a claim on its revenue, a deposit, or a promise of any return.</p>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>Built and run by Lathe Intelligence. This is a draft: the sale has not started and its contract is not live yet.</span>
+  <a href="/sale">The sale</a>
+  <a href="/check">Check your GPU</a>
+  <a href="https://t.me/bitcompnetwork" rel="noopener">Telegram</a>
+  <a href="https://x.com/bitcompnetwork" rel="noopener">X</a>
+</footer>
+</body>
+</html>

@@ -141,8 +141,9 @@ function start() {
   let seenRipples = 0, kick = 0, kickAt = -1e9;
 
   /* ---- light ---- */
-  const key = new THREE.DirectionalLight(0xfff0dc, 2.2); key.position.set(-7, 8, 2.2);   // raking, so flat faces never mirror it into the lens scene.add(key);
-  const rim = new THREE.DirectionalLight(0xa9d4ff, 1.7); rim.position.set(6, -3, -5); scene.add(rim);
+  const cool = !!door.cool;
+  const key = new THREE.DirectionalLight(cool ? 0xdfe9ff : 0xfff0dc, 2.2); key.position.set(-7, 8, 2.2);   // raking, so flat faces never mirror it into the lens scene.add(key);
+  const rim = new THREE.DirectionalLight(cool ? 0x7fc4ff : 0xa9d4ff, cool ? 2.6 : 1.7); rim.position.set(6, -3, -5); scene.add(rim);
 
   /* ---- finishing: bloom on what is hot, then lens fringe, vignette and grain so black is not flat ---- */
   const composer = new EffectComposer(renderer);
@@ -150,14 +151,15 @@ function start() {
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.55, 0.86); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const lens = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 1 } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uDim: { value: 1 }, uCool: { value: door.cool ? 1 : 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uDim; uniform vec2 uRes; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uDim, uCool; uniform vec2 uRes; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){ vec2 c = vUv - 0.5; float r2 = dot(c, c); vec2 off = c * r2 * 0.02;
         vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
         col *= mix(1.0, 0.3, smoothstep(0.12, 0.8, r2 * 1.7));
         col += (h(floor(vUv * uRes) + fract(uTime) * 91.7) - 0.5) * (0.028 + 0.05 * dot(col, vec3(0.33)));
+        float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, col * vec3(0.86, 1.0, 1.16) + vec3(0.0, 0.004, 0.009), uCool * (1.0 - smoothstep(0.0, 0.45, lum)));
         gl_FragColor = vec4(col * uDim, 1.0); }`,
   });
   composer.addPass(lens);
@@ -169,12 +171,12 @@ function start() {
   // One composition for every step: the object beside the column on wide screens, above it on narrow ones.
   // x and y are fractions of the screen; the lens is shifted, so the object is never seen from an angle.
   function frameFor(step) {
-    const stacked = W < 860, span = 6.2;
-    const across = stacked ? Math.min(0.84 * W, 0.36 * H) : Math.min(0.72 * H, 0.54 * W);
+    const stacked = W < 860, span = 6.2, L = door.layout || {};
+    const across = stacked ? Math.min(0.84 * W, (L.stackH || 0.36) * H) : Math.min((L.acrossH || 0.72) * H, (L.acrossW || 0.54) * W);
     fitDist = (span / (across / H)) / (2 * tanHalf);
     aim.dist = fitDist * (step === 'work' ? (stacked ? 0.9 : 0.86) : 1);
     aim.dim = 1; aim.tilt = step === 'work' ? -0.12 : -0.3;
-    aim.x = stacked ? 0 : 0.18; aim.y = stacked ? 0.255 : 0;
+    aim.x = stacked ? 0 : (L.x === undefined ? 0.18 : L.x); aim.y = stacked ? (L.stackY === undefined ? 0.255 : L.stackY) : (L.y || 0);
   }
   function resize() {
     const r = canvas.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
@@ -254,6 +256,8 @@ function start() {
       dust.rotation.y = t * 0.012 * drift; dust.position.y = Math.sin(t * 0.05) * 0.3 * drift;
       camera.position.set(0, 0, pose.dist); camera.lookAt(0, 0, 0);
       lens.uniforms.uDim.value = pose.dim * (0.25 + 0.75 * boot);
+      // where the object is on screen, for a page that draws labels over it
+      view.frame = { x: W / 2 + pose.x * W, y: H / 2 - pose.y * H, s: H / (2 * pose.dist * tanHalf), tilt: rig.rotation.x };
     }
     lens.uniforms.uTime.value = reduce ? 0.3 : t;
   }
