@@ -5,7 +5,7 @@
   Everything that touches your machine or your wallet is in this file, unminified.
   The work your machine does at the door is in doWork().
   The declaration you are asked to sign is in declaration(), word for word.
-  The picture is drawn by /b/door.js (three.js); its source is src/bitcomp/door.js. It only draws.
+  The picture is drawn by /b/door.js?v=6fc5ea31cf (three.js); its source is src/bitcomp/door.js. It only draws.
 
   This is a preview. The sale contract is not deployed and the roll is not recording yet.
 -->
@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="modulepreload" href="/b/door.js">
+<link rel="modulepreload" href="/b/door.js?v=6fc5ea31cf">
 <style>
 /* One typeface, three sizes, one column. Gold is only for the action and for values that are yours. */
 :root{
@@ -241,7 +241,7 @@ footer a:hover{color:var(--ink)}
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) {} }
 
   /* ------------------------------------------------------------------ what the picture is told
-     /b/door.js reads this every frame and draws it in 3D. If it can't load, the flat drawing below is used. */
+     /b/door.js?v=6fc5ea31cf reads this every frame and draws it in 3D. If it can't load, the flat drawing below is used. */
   var view = { bits: mine ? unhex(mine.mark) : null, reveal: mine ? 1 : 0, work: -1, ripples: [], gl: false, snapshot: null };
   window.bitcompDoor = { view: view, clock: clock, winStart: winStart, winLen: winLen, WINDOWS: WINDOWS, YEAR_MS: YEAR_MS, reduce: reduce, step: function () { return document.body.dataset.step; } };
 
@@ -601,6 +601,6 @@ footer a:hover{color:var(--ink)}
   doorState(); roll();
 })();
 </script>
-<script type="module" src="/b/door.js"></script>
+<script type="module" src="/b/door.js?v=6fc5ea31cf"></script>
 </body>
 </html>
