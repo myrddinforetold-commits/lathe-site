@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<!-- Bitcomp sale page (preview): hero, about, how to take part, then the door to the sale portal. Nothing on this page is simulated. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The BCU public sale | Bitcomp</title>
+<meta name="description" content="Bitcomp is the compute behind an AI lab, open to everyone. BCU is sold to the public in 351 sales over about a year, at one price for everyone in each.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/bitcomp-favicon.ico" sizes="48x48">
+<link rel="icon" href="/bitcomp-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/bitcomp-apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="modulepreload" href="/b/door.js">
+<style>
+:root{
+  --bg:#050609; --line:#1B1F2B; --line2:#2C3347; --ink:#F1F2F5; --soft:#B5BAC7; --dim:#767D90; --gold:#F0C25A; --up:#43D39A; --down:#F2708A;
+  --sans:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --pad:clamp(20px,4.4vw,72px); --w:1500px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:#000;color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:#000;color:var(--soft);font:400 18px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,dl,dd,dt,ol,ul,figure{margin:0;padding:0;font:inherit}
+ol,ul{list-style:none}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
+::selection{background:var(--gold);color:#000}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+/* bar */
+.top{position:fixed;inset:0 0 auto 0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:20px;height:64px;padding:0 var(--pad);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+.top.solid{background:rgba(5,6,9,.86);backdrop-filter:blur(14px);border-bottom-color:var(--line)}
+.lockup{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--sans);letter-spacing:-.035em;color:var(--ink)}
+.lockup svg{width:20px;height:20px;fill:var(--gold)}
+.top nav{display:flex;align-items:center;gap:clamp(14px,2.4vw,34px);font-size:15px;color:var(--soft)}
+.top nav a:hover{color:var(--ink)}
+.enter{font:500 15px/1 var(--sans);padding:12px 18px;border-radius:999px;background:var(--gold);color:#0A0A0A!important;white-space:nowrap}
+.enter:hover{background:#fff}
+
+/* hero: the object sits in the dark; the page rises over it */
+.hero{position:sticky;top:0;height:100svh;min-height:560px;z-index:0;background:#000;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:none}
+body.gl #gl{display:block}
+.hero .still{position:absolute;left:50%;top:44%;width:min(46vh,60vw);aspect-ratio:1;translate:-50% -50%;fill:var(--gold);opacity:.9;filter:drop-shadow(0 0 80px rgba(240,194,90,.35))}
+body.gl .hero .still{display:none}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 58% at 50% 44%,transparent 38%,rgba(0,0,0,.72) 72%,#000 100%),linear-gradient(to bottom,transparent 58%,#000 96%)}
+.hero .say{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:clamp(34px,7vh,78px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:28px}
+h1{font:500 clamp(38px,5.6vw,84px)/1.02 var(--sans);letter-spacing:-.045em;color:var(--ink);max-width:15ch;text-wrap:balance}
+.hero .note{font:400 13px/1.5 var(--mono);color:var(--dim);text-align:right;max-width:30ch}
+.hero .note b{display:block;font-weight:400;color:var(--soft)}
+
+/* the page that rises */
+.page{position:relative;z-index:1;background:linear-gradient(to bottom,transparent 0,var(--bg) 26vh)}
+.page>section{max-width:calc(var(--w) + 2*var(--pad));margin:0 auto;padding:clamp(80px,13vh,150px) var(--pad) 0}
+.page>section:first-child{padding-top:34vh}
+.tagline{font:400 14px/1 var(--mono);color:var(--gold);margin-bottom:26px}
+h2{font:500 clamp(28px,3.5vw,50px)/1.12 var(--sans);letter-spacing:-.035em;color:var(--ink);max-width:26ch;text-wrap:balance}
+h2 + .after{margin-top:22px;max-width:62ch}
+
+/* about: a ledger of plain answers */
+.answers{margin-top:clamp(40px,7vh,76px);border-top:1px solid var(--line)}
+.answers div{display:grid;grid-template-columns:minmax(150px,280px) minmax(0,1fr);gap:16px 40px;padding:30px 0;border-bottom:1px solid var(--line)}
+.answers dt{font:400 14px/1.6 var(--mono);color:var(--dim);padding-top:5px}
+.answers dd{font-size:clamp(18px,1.5vw,21px);line-height:1.55;color:var(--soft);max-width:60ch}
+.answers dd b{font-weight:500;color:var(--ink)}
+.answers dd a{border-bottom:1px solid var(--line2);color:var(--ink)}
+.answers dd small{display:block;margin-top:10px;font:400 13px/1.5 var(--mono);color:var(--dim)}
+.answers dd small a{color:var(--soft)}
+
+/* take part */
+.ways{margin-top:clamp(40px,7vh,76px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,80px)}
+.way h3{font:500 22px/1.2 var(--sans);letter-spacing:-.02em;color:var(--ink);padding-bottom:18px;border-bottom:1px solid var(--line)}
+.way ol{counter-reset:s}
+.way li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);padding:20px 0;border-bottom:1px solid var(--line)}
+.way li::before{content:counter(s);font:400 14px/1.7 var(--mono);color:var(--gold)}
+.way li b{display:block;font-weight:500;color:var(--ink)}
+.way li span{display:block;font-size:16px;line-height:1.55;margin-top:4px}
+.way .more{display:inline-block;margin-top:22px;font-size:16px;color:var(--ink);border-bottom:1px solid var(--gold);padding-bottom:3px}
+.way .more:hover{color:var(--gold)}
+
+.join{margin-top:clamp(44px,8vh,90px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:start;padding:clamp(26px,4vw,48px);border:1px solid var(--line);border-radius:18px;background:#090B10}
+.join h3{font:500 clamp(24px,2.4vw,32px)/1.15 var(--sans);letter-spacing:-.03em;color:var(--ink)}
+.join p{margin-top:12px;font-size:16px;max-width:40ch}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f{display:flex;flex-direction:column;gap:7px;font:400 13px/1.3 var(--mono);color:var(--dim)}
+.f input{font:400 17px/1.2 var(--sans);color:var(--ink);background:#0E1118;border:1px solid var(--line2);border-radius:10px;padding:14px 15px;outline:0;min-width:0}
+.f input:focus{border-color:var(--gold)}
+.pick{grid-column:1/-1;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pick legend{padding:0;margin-bottom:8px;font:400 13px/1.3 var(--mono);color:var(--dim)}
+.pick label{cursor:pointer;position:relative}
+.pick input{position:absolute;opacity:0;inset:0}
+.pick span{display:block;font-size:15px;line-height:1;padding:12px 16px;border-radius:999px;border:1px solid var(--line2);color:var(--soft)}
+.pick input:checked+span{border-color:var(--gold);color:var(--gold)}
+.pick input:focus-visible+span{outline:1px solid var(--gold);outline-offset:3px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+form button{grid-column:1/-1;font:500 16px/1 var(--sans);padding:17px;border-radius:10px;background:var(--gold);color:#0A0A0A;text-align:center}
+form button:hover{background:#fff} form button:disabled{opacity:.6;cursor:default}
+#regMsg{grid-column:1/-1;font-size:15px;min-height:1.6em;margin:0;max-width:none}
+#regMsg.up{color:var(--up)} #regMsg.down{color:var(--down)}
+
+/* the door to the portal */
+.portal .frame{position:relative;display:block;margin-top:clamp(36px,6vh,64px);border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:#0A0C12}
+.portal img{display:block;width:100%;height:auto;opacity:.78;transition:opacity .35s,scale .6s}
+.portal .frame::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 52%,rgba(5,6,9,.9) 96%)}
+.portal .frame:hover img{opacity:1;scale:1.012}
+.portal .go{position:absolute;z-index:2;left:50%;bottom:clamp(22px,5vw,54px);translate:-50% 0;font:500 clamp(16px,1.5vw,19px)/1 var(--sans);padding:20px 30px;border-radius:999px;background:var(--gold);color:#0A0A0A;white-space:nowrap}
+.portal .frame:hover .go{background:#fff}
+.portal .cap{margin-top:16px;font:400 13px/1.5 var(--mono);color:var(--dim)}
+
+footer{position:relative;z-index:1;background:var(--bg);padding:clamp(80px,12vh,140px) var(--pad) 32px;color:var(--dim);font-size:13px;line-height:1.55;overflow:hidden}
+footer p{max-width:120ch;margin-top:8px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:15px;color:var(--soft);margin-bottom:8px}
+footer nav a:hover{color:var(--ink)}
+.word{font:700 clamp(80px,21vw,330px)/.8 var(--sans);letter-spacing:-.07em;color:transparent;-webkit-text-stroke:1px rgba(44,51,71,.95);user-select:none;margin:26px 0 4px}
+
+@media (max-width:860px){
+  body{font-size:17px}
+  .top nav a:not(.enter){display:none}
+  .hero .say{grid-template-columns:1fr} .hero .note{text-align:left;max-width:none}
+  .answers div{grid-template-columns:1fr;gap:6px;padding:24px 0}
+  .ways,.join{grid-template-columns:1fr}
+  form{grid-template-columns:1fr}
+  .portal .frame::after{background:linear-gradient(to bottom,transparent 0,rgba(5,6,9,.9) 100%)}
+}
+</style>
+</head>
+<body>
+<header class="top" id="bar">
+  <a class="lockup" href="#top" aria-label="Bitcomp"><svg viewBox="18 18 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></svg>Bitcomp</a>
+  <nav aria-label="Sections"><a href="#about">About</a><a href="#take-part">How to take part</a><a href="/whitepaper">Whitepaper</a><a class="enter" href="/portal">Enter the sale portal</a></nav>
+</header>
+
+<main id="top">
+<div class="hero">
+  <svg class="still" viewBox="18 18 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></svg>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="say">
+    <h1>The compute behind an AI lab, open to everyone.</h1>
+    <p class="note"><b>The BCU public sale</b>351 sales over about a year. The ring has one fin for each, and each lights as its sale closes.</p>
+  </div>
+</div>
+
+<div class="page">
+  <section id="about">
+    <p class="tagline">About</p>
+    <h2>AI is built on graphics cards, and a few companies own most of them. Bitcomp opens that up.</h2>
+    <p class="after">Anyone with a capable graphics card can do paid AI work. Anyone can own part of the network that pays them. Neither needs permission from a cloud company or an invitation to a private round.</p>
+    <dl class="answers">
+      <div><dt>What it is</dt><dd>A network that sends AI jobs to graphics cards in homes and studios, <b>checks every result</b>, and pays for the work in a token called BCU.</dd></div>
+      <div><dt>What backs it</dt><dd><b>A paying customer from the first day.</b> Lathe Intelligence trains AI models for organisations, and its evaluation, inference and training jobs are the first work on the network. Compute on Bitcomp is bought with BCU, so Lathe's work is demand for the token, not a promise about it.</dd></div>
+      <div><dt>What is built</dt><dd>The provider app, the job coordinator, the checking system and the sale contracts. The network has not launched yet, and the contracts are audited before the first sale.</dd></div>
+      <div><dt>Why it is different</dt><dd><b>There is no private round.</b> 891 million of the 1 billion BCU are sold in public, in 351 sales, and everyone in a sale pays the same price. Lathe's own 100 million is released over ten years.</dd></div>
+      <div><dt>Why now</dt><dd>The compute used to train the largest AI models has grown about <b>five times a year</b> since 2020. Renting one H100, the standard AI chip, costs <b>44% more</b> than it did last December.<span id="netLine"></span><small>Sources: <a href="https://epoch.ai/trends" rel="noopener">Epoch AI</a>; <a href="https://fourweekmba.com/ai-nvidia-h100-rent-hits-2-88-an-hour-up-44-since-december/" rel="noopener">Silicon Data index, Dec 2025 to Oct 2026</a><span id="netSrc"></span>.</small></dd></div>
+    </dl>
+  </section>
+
+  <section id="take-part">
+    <p class="tagline">How to take part</p>
+    <h2>Two ways in. Buy BCU in the sale, or earn it with the graphics card you already own.</h2>
+    <div class="ways">
+      <div class="way">
+        <h3>Buy in the sale</h3>
+        <ol>
+          <li><div><b>Register</b><span>Leave your email below. You are emailed before identity checks open, ahead of the first sale.</span></div></li>
+          <li><div><b>Pass the identity check, once</b><span>It is done ahead of time, so nothing slows you down when a sale is open.</span></div></li>
+          <li><div><b>Send USDC during any sale</b><span>From your own wallet, on Base, straight to the sale contract. An order settles in one block.</span></div></li>
+          <li><div><b>Collect your BCU after that sale closes</b><span>The sale's BCU is split in proportion to what each person sent, so everyone in it pays one price.</span></div></li>
+        </ol>
+        <a class="more" href="/portal">See how a sale runs in the portal</a>
+      </div>
+      <div class="way">
+        <h3>Earn with a GPU</h3>
+        <ol>
+          <li><div><b>Check your card</b><span>The check runs in your browser and tells you which tier your GPU is in. Cards with 10 GB of memory or more qualify.</span></div></li>
+          <li><div><b>Commit it and earn points</b><span>Points are earned before launch, and become BCU when the network launches.</span></div></li>
+          <li><div><b>Get paid for proven work</b><span>After launch your card runs AI jobs when it is idle and is paid in BCU for the ones that pass the checks.</span></div></li>
+        </ol>
+        <a class="more" href="/check">Check your GPU</a>
+      </div>
+    </div>
+
+    <div class="join" id="register">
+      <div><h3>Start here: register for the sale.</h3><p>It takes a minute and costs nothing. You are emailed before identity checks open, ahead of the first sale.</p></div>
+      <form id="regForm" novalidate>
+        <label class="f">Email<input name="email" type="email" autocomplete="email" maxlength="200" placeholder="name@example.com"></label>
+        <label class="f">Country of residence<input name="country" type="text" autocomplete="country-name" maxlength="80"></label>
+        <fieldset class="pick"><legend>I want to</legend>
+          <label><input type="radio" name="interest" value="buy" checked><span>Buy in the sale</span></label>
+          <label><input type="radio" name="interest" value="provide"><span>Provide GPUs</span></label>
+          <label><input type="radio" name="interest" value="both"><span>Both</span></label>
+        </fieldset>
+        <label class="hp" aria-hidden="true">Company<input type="text" name="company" tabindex="-1" autocomplete="off"></label>
+        <button type="submit" id="regBtn">Register for the sale</button>
+        <p id="regMsg" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="portal" id="portal">
+    <p class="tagline">The sale portal</p>
+    <h2>Where the sale happens: prices, orders, supply and the compute market on one screen.</h2>
+    <p class="after">Until the first sale opens, the portal runs a clearly marked simulation, so you can see how buying works before any money moves.</p>
+    <a class="frame" href="/portal" aria-label="Enter the sale portal">
+      <img src="/b/portal-preview.jpg" width="1440" height="860" alt="The sale portal: an order ticket, the price of the open sale, the orders in it and the sale year, running on a simulation." loading="lazy">
+      <span class="go">Enter the sale portal</span>
+    </a>
+    <p class="cap">The picture shows the portal's simulation. BCU has not been issued and no sale has opened.</p>
+  </section>
+</div>
+</main>
+
+<footer>
+  <nav aria-label="Footer"><a href="/portal">Sale portal</a><a href="/whitepaper">Whitepaper</a><a href="/check">Check your GPU</a><a href="https://t.me/bitcompnetwork" rel="noopener">Telegram</a><a href="https://x.com/bitcompnetwork" rel="noopener">X</a><a href="https://latheintelligence.com" rel="noopener">Lathe Intelligence</a></nav>
+  <div class="word" aria-hidden="true">Bitcomp</div>
+  <p>&copy; 2026 Snape Industries LLC. Bitcomp is a project of Snape Industries LLC. 111 NE 1st St, 8th Floor Suite #89396, Miami, FL 33132, United States.</p>
+  <p>Bitcomp is in early access. BCU has not been issued and is not available to buy. The sale described on this page is planned; its final terms are published before registration opens and may differ. It will not be open to residents of every country. Nothing on this page is an offer to sell, a solicitation of an offer to buy, or an invitation to invest. BCU's price floats and can fall as well as rise.</p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* the 3D piece (see /b/door.js). No sale has opened, so no fin is lit. */
+  var HOUR = 3600e3, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
+  var view = { bits: null, reveal: 0, work: -1, ripples: [], gl: false };
+  window.bitcompDoor = { layout: { x: 0, y: -0.06, acrossH: 0.8, acrossW: 0.86, stackY: -0.07, stackH: 0.56 }, view: view,
+    clock: function () { return { state: "before", closed: 0 }; }, winStart: function (i) { return i === 0 ? 0 : FIRST_MS + (i - 1) * EACH_MS; }, winLen: function (i) { return i === 0 ? FIRST_MS : EACH_MS; },
+    WINDOWS: WINDOWS, YEAR_MS: YEAR_MS, reduce: reduce, step: function () { return "door"; } };
+
+  var bar = $("bar"), onScroll = function () { bar.classList.toggle("solid", scrollY > innerHeight * 0.55); };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  /* one live figure for "why now": what the market pays for compute networks today */
+  fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bittensor,render-token,akash-network,golem,aethir,io,nosana")
+    .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (list) {
+      var total = 0; list.forEach(function (c) { total += c.market_cap || 0; }); if (!(total > 0) || list.length < 5) return;
+      $("netLine").innerHTML = " The market values " + list.length + " networks that sell compute or AI work at <b>$" + (total / 1e9).toFixed(2) + " billion</b> today.";
+      $("netSrc").innerHTML = '; <a href="https://www.coingecko.com/" rel="noopener">CoinGecko, live</a>';
+    }).catch(function () {});
+
+  /* registering: the same list the main site uses */
+  var form = $("regForm"), msg = $("regMsg"), btn = $("regBtn");
+  var say = function (text, cls) { msg.textContent = text; msg.className = cls || ""; };
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = form.email.value.trim(), country = form.country.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say("Enter an email address in the form name@example.com.", "down"); form.email.focus(); return; }
+    if (!country) { say("Enter the country you live in.", "down"); form.country.focus(); return; }
+    btn.disabled = true; say("Registering…");
+    fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, country: country, interest: form.interest.value, wallet: "", gpu: "", company: form.company.value }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (res.ok) { form.reset(); say("Registered. We'll email you before identity checks open.", "up"); view.ripples.push(Date.now()); }
+        else say((res.j && res.j.error) || "Registration didn't go through. Try again in a minute.", "down");
+      })
+      .catch(function () { say("Registration didn't go through. Check your connection and try again.", "down"); })
+      .then(function () { btn.disabled = false; });
+  });
+})();
+</script>
+<script type="module" src="/b/door.js"></script>
+</body>
+</html>

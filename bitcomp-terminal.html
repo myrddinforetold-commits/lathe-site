@@ -8,7 +8,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BCU sale terminal | Bitcomp</title>
+<title>BCU sale portal | Bitcomp</title>
 <meta name="description" content="The BCU public sale as a terminal: the open sale, the order ticket, supply, simulations, GPU rental prices and the growth of AI compute.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0A0C12">
@@ -162,6 +162,43 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .btn{font:500 14px/1 var(--sans);padding:12px 16px;border-radius:9px;background:var(--blue);color:#fff;white-space:nowrap}
 .btn:hover{background:#8AA2FF}
 
+
+/* simulation strip and marks */
+.simbar{display:flex;align-items:center;gap:12px;margin:0;padding:10px var(--pad);border-bottom:1px solid rgba(240,194,90,.28);background:rgba(240,194,90,.06);color:var(--gold);font-size:13.5px;line-height:1.4}
+.simbar i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+.simbar span{flex:1}
+.simbar button{flex:none;font:500 13px/1 var(--sans);padding:9px 12px;border-radius:8px;border:1px solid rgba(240,194,90,.5);color:var(--gold);white-space:nowrap}
+.simbar button:hover{background:rgba(240,194,90,.12)}
+.simbar.off{background:none;border-bottom-color:var(--line);color:var(--soft)} .simbar.off i{background:var(--dim)} .simbar.off button{border-color:var(--line2);color:var(--ink)}
+.k.sim{color:var(--gold)}
+.k.sim::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:7px;vertical-align:1px}
+.plot .wms{font:500 12px var(--mono);letter-spacing:.42em;fill:rgba(240,194,90,.55)}
+.sw.go{background:var(--gold);border-color:var(--gold);color:#0A0A0A} .sw.go:hover{background:#fff;border-color:#fff}
+.try{font:500 14px/1 var(--sans);text-align:center;padding:14px;border-radius:10px;border:1px solid var(--line2);color:var(--ink)}
+.try:hover{border-color:var(--dim)} .try:disabled{color:var(--dim);cursor:default}
+.lede{color:var(--soft)}
+#regForm{display:flex;flex-direction:column;gap:14px}
+.in.txt input{font:400 17px/1.2 var(--sans);padding:14px 16px}
+.in.txt input::placeholder{color:var(--dim)}
+.pick{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pick legend{padding:0;margin-bottom:8px}
+.pick label{cursor:pointer;position:relative}
+.pick input{position:absolute;opacity:0;inset:0}
+.pick span{display:block;font:400 14px/1 var(--sans);padding:11px 15px;border-radius:999px;border:1px solid var(--line2);color:var(--soft)}
+.pick input:checked+span{border-color:var(--gold);color:var(--gold)}
+.pick input:focus-visible+span{outline:1px solid var(--blue);outline-offset:2px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.also{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.also a{display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid var(--line);border-radius:10px}
+.also a:hover{border-color:var(--line2)}
+.also b{font-weight:500} .also span{font-size:13px;line-height:1.4;color:var(--dim)}
+.heat td{text-align:right} .heat td:first-child,.heat th:first-child{text-align:left}
+.heat thead tr:first-child th{border-bottom:0;padding-bottom:6px} .heat tr.sub th{padding-top:0;position:static}
+.heat tbody tr{background:none}
+.heat tbody td{border-top:1px solid var(--bg)}
+.spark{display:inline-block;width:96px;height:28px;vertical-align:middle;margin-right:10px}
+@media (max-width:640px){.spark{width:52px;margin-right:6px} .also{grid-template-columns:1fr} .simbar{align-items:flex-start;flex-wrap:wrap} .tabs button{white-space:normal}}
+
 footer{padding:44px var(--pad) 30px;color:var(--dim);font-size:13px;line-height:1.55;overflow:hidden}
 footer p{max-width:120ch;margin-top:8px}
 .word{font:700 clamp(80px,21vw,330px)/.8 var(--sans);letter-spacing:-.07em;color:transparent;-webkit-text-stroke:1px rgba(44,51,71,.95);user-select:none;margin:18px 0 -4px}
@@ -191,15 +228,17 @@ footer p{max-width:120ch;margin-top:8px}
 </head>
 <body>
 <header class="top">
-  <a class="lockup" href="#top" aria-label="Bitcomp"><svg viewBox="18 18 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></svg>Bitcomp</a>
+  <a class="lockup" href="/sale" aria-label="Bitcomp, back to the sale page"><svg viewBox="18 18 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></svg>Bitcomp</a>
   <nav aria-label="Sections">
-    <a href="#terminal">Terminal</a><a href="#sale">Sale</a><a href="#sims">Simulations</a><a href="#market">Compute market</a><a href="#network">Network</a><a href="/whitepaper">Whitepaper</a>
+    <a href="#terminal">Terminal</a><a href="#sale">Sale</a><a href="#gpus">GPUs</a><a href="#market">Compute market</a><a href="#facts">Facts</a><a href="/whitepaper">Whitepaper</a>
   </nav>
   <div class="right">
     <span class="pill" id="chain" title="Read live from Base's public endpoint by this browser"><i></i><span id="chainText">Base: connecting</span></span>
-    <button type="button" class="sw" id="reh" aria-pressed="false">Run a rehearsal</button>
+    <button type="button" class="sw go" data-go="reg">Register for the sale</button>
   </div>
 </header>
+
+<p class="simbar" id="simbar"><i></i><span id="simText">Simulation. The sale has not opened yet, so the prices, orders and totals marked in gold are simulated to show how it will run.</span><button type="button" id="simSw" aria-pressed="true">Hide the simulation</button></p>
 
 <main id="top">
 <section class="asset" aria-labelledby="h">
@@ -209,28 +248,48 @@ footer p{max-width:120ch;margin-top:8px}
     <p class="price" id="bigPrice">Not open</p>
     <p class="chg" id="bigSub">Price is set by buyers in each sale</p>
   </div>
-  <p class="about"><b>The compute behind an AI lab, open to everyone.</b> Lathe Intelligence trains AI models for organisations. Bitcomp puts that compute on graphics cards owned by ordinary people, proves the work was done, and pays for it in BCU. BCU is sold to the public in 351 sales over about a year, at one price for everyone in each.</p>
+  <p class="about"><b>The compute behind an AI lab, open to everyone.</b> Lathe Intelligence trains AI models for organisations. Bitcomp puts that compute on graphics cards owned by ordinary people, proves the work was done, and pays for it in BCU. BCU is sold to the public in 351 sales over about a year, at one price for everyone in each. There is no private round.</p>
   <dl class="stats" id="stats"></dl>
 </section>
 
 <div class="cols">
   <!-- 1 -->
   <section class="p" id="terminal">
-    <div class="tabs" role="tablist"><button type="button" class="on" data-t="ticket">Order ticket</button><button type="button" data-t="exec">Execution and safety</button></div>
+    <div class="tabs" role="tablist"><button type="button" class="on" data-t="ticket">Order ticket</button><button type="button" data-t="reg">Register</button><button type="button" data-t="exec">Speed and safety</button></div>
     <div class="pane pad" data-t="ticket">
       <span class="tagc" id="tickTag" style="align-self:flex-start">Opens with the first sale</span>
-      <div class="field"><label class="k" for="amt">You send</label><div class="in"><input id="amt" inputmode="decimal" autocomplete="off" value="1,000" aria-describedby="tickNote"><span>USDC</span></div></div>
+      <div class="field"><label class="k" for="amt">You send</label><div class="in"><input id="amt" inputmode="decimal" autocomplete="off" value="1,000"><span>USDC</span></div></div>
       <div class="quick" aria-label="Quick amounts"><button type="button" data-a="100">100</button><button type="button" data-a="1000">1K</button><button type="button" data-a="10000">10K</button><button type="button" data-a="100000">100K</button></div>
       <dl class="kv">
-        <dt>You receive, if it closed now</dt><dd id="oBcu">no sale open</dd>
-        <dt>Your share of this sale</dt><dd id="oShare">no sale open</dd>
-        <dt>Price for everyone after your order</dt><dd id="oPrice">no sale open</dd>
-        <dt>Price move from your order</dt><dd id="oMove">no sale open</dd>
+        <dt>You receive, if it closed now</dt><dd id="oBcu">not open</dd>
+        <dt>Your share of this sale</dt><dd id="oShare">not open</dd>
+        <dt>Price for everyone after your order</dt><dd id="oPrice">not open</dd>
+        <dt>Price move from your order</dt><dd id="oMove">not open</dd>
       </dl>
-      <button type="button" class="send" id="send" disabled>Sale not open</button>
+      <button type="button" class="send go" data-go="reg">Register to buy in the first sale</button>
+      <button type="button" class="try" id="send">Try this order in the simulation</button>
       <ol class="steps" id="steps" aria-live="polite"></ol>
       <p class="src" id="tickExec">An order settles in one Base block, and blocks are 200 ms apart.</p>
-      <p class="src" id="tickNote">One order is one transaction from your wallet to the sale contract. Everyone in a sale pays the same price. Orders that arrive after yours lower the BCU you receive, and lower it for everyone else in the same proportion.</p>
+    </div>
+    <div class="pane pad" data-t="reg" hidden>
+      <span class="tagc live" style="align-self:flex-start">Open now</span>
+      <p class="lede">Register and you will be emailed before identity checks open, ahead of the first sale. It takes a minute and costs nothing.</p>
+      <form id="regForm" novalidate>
+        <div class="field"><label class="k" for="rEmail">Email</label><div class="in txt"><input id="rEmail" name="email" type="email" autocomplete="email" maxlength="200" placeholder="name@example.com"></div></div>
+        <div class="field"><label class="k" for="rCountry">Country of residence</label><div class="in txt"><input id="rCountry" name="country" type="text" autocomplete="country-name" maxlength="80"></div></div>
+        <fieldset class="pick"><legend class="k">I want to</legend>
+          <label><input type="radio" name="interest" value="buy" checked><span>Buy in the sale</span></label>
+          <label><input type="radio" name="interest" value="provide"><span>Provide GPUs</span></label>
+          <label><input type="radio" name="interest" value="both"><span>Both</span></label>
+        </fieldset>
+        <label class="hp" aria-hidden="true">Company<input type="text" name="company" tabindex="-1" autocomplete="off"></label>
+        <button type="submit" class="send" id="regBtn">Register for the sale</button>
+        <p class="src" id="regMsg" role="status"></p>
+      </form>
+      <div class="also">
+        <a href="/check"><b>Check your GPU</b><span>Commit a card now and earn points that become BCU at launch</span></a>
+        <a href="https://t.me/bitcompnetwork" rel="noopener"><b>Telegram</b><span>Sale dates and network news as they are set</span></a>
+      </div>
     </div>
     <div class="pane wmk" data-t="exec" hidden>
       <div class="bar2"><span class="tagc live" id="exTag">Base, live</span></div>
@@ -238,13 +297,13 @@ footer p{max-width:120ch;margin-top:8px}
         <dt>Base block right now</dt><dd id="exBlock">reading</dd>
         <dt>This browser to Base and back</dt><dd id="exPing">reading</dd>
         <dt>Time between Base blocks</dt><dd>200 ms</dd>
-        <dt>Sale contract</dt><dd>not deployed</dd>
+        <dt>Sale contract</dt><dd>audited before the first sale</dd>
       </dl>
       <ul class="list">
         <li>An order is final when its block is. Nothing queues on a Bitcomp server.</li>
         <li>Your wallet sends straight to the sale contract. Bitcomp never holds your keys or your money in between.</li>
         <li>You pass an identity check once, before your first order, not at the moment you buy.</li>
-        <li>The contract is audited before the first sale, and a council can pause buying in an emergency.</li>
+        <li>Everyone in a sale pays the same price, so being first or last in a sale changes nothing.</li>
       </ul>
       <p class="src foot">Block time from <a href="https://docs.base.org/base-chain/flashblocks/overview" rel="noopener">Base's documentation</a>. Block number and round trip are measured by this page as you watch.</p>
     </div>
@@ -254,12 +313,12 @@ footer p{max-width:120ch;margin-top:8px}
   <section class="p">
     <div class="tabs" role="tablist"><button type="button" class="on" data-t="live">Price now</button><button type="button" data-t="hist">Closing prices</button></div>
     <div class="pane" data-t="live">
-      <div class="bar2"><span class="tagc" id="liveTag">No sale open</span><span class="src" id="liveTitle">What one BCU would cost if this sale closed now</span></div>
+      <div class="bar2"><span class="tagc" id="liveTag">Not open</span><span class="src" id="liveTitle">What one BCU costs if this sale closed now</span></div>
       <div class="plot" id="pLive"></div>
       <dl class="cells"><div><dt class="k">Sent to this sale</dt><dd id="c1">not open</dd></div><div><dt class="k">Orders</dt><dd id="c2">not open</dd></div><div><dt class="k">BCU on offer</dt><dd id="c3">191,000,000</dd></div><div><dt class="k">Closes in</dt><dd id="c4">not open</dd></div></dl>
     </div>
     <div class="pane" data-t="hist" hidden>
-      <div class="bar2"><span class="tagc" id="histTag">No sale has closed</span><span class="src">Each bar is one sale's final price</span></div>
+      <div class="bar2"><span class="tagc" id="histTag">Not open</span><span class="src">Each bar is one sale's final price</span></div>
       <div class="plot" id="pHist"></div>
       <p class="src foot">A sale's price is the money sent to it divided by its BCU. The first sale offers 191,000,000 BCU over five days; each later one offers 2,000,000 over 23 hours.</p>
     </div>
@@ -269,73 +328,60 @@ footer p{max-width:120ch;margin-top:8px}
   <section class="p">
     <div class="tabs" role="tablist"><button type="button" class="on" data-t="tape">Orders in this sale</button><button type="button" data-t="ladder">Price ladder</button></div>
     <div class="pane wmk" data-t="tape">
-      <div class="bar2"><span class="tagc" id="tapeTag">No sale open</span></div>
+      <div class="bar2"><span class="tagc" id="tapeTag">Not open</span></div>
       <div class="scroll"><table><thead><tr><th class="hide-s">Time</th><th>Wallet</th><th class="r">Sent</th><th class="r">Price after</th></tr></thead><tbody id="tape"></tbody></table></div>
     </div>
     <div class="pane wmk" data-t="ladder" hidden>
       <div class="bar2"><span class="tagc fix">From the sale's rule</span></div>
-      <table><thead><tr><th class="r" id="ladH" style="text-align:left">If this much more is sent</th><th class="r">Price becomes</th><th class="r" id="ladC">Change</th></tr></thead><tbody id="ladder"></tbody></table>
+      <table><thead><tr><th id="ladH">If this much more is sent</th><th class="r">Price becomes</th><th class="r" id="ladC">Change</th></tr></thead><tbody id="ladder"></tbody></table>
       <p class="src foot">A sale has no order book. Its BCU is split in proportion to what was sent, so the price is the money sent divided by the BCU on offer.</p>
     </div>
   </section>
 
   <!-- 4 -->
   <section class="p" id="sale">
-    <div class="tabs" role="tablist"><button type="button" class="on" data-t="supply">BCU in circulation</button><button type="button" data-t="facts">Key facts</button></div>
-    <div class="pane" data-t="supply">
+    <div class="tabs" role="tablist"><button type="button" class="on" data-t="year">The sale year</button><button type="button" data-t="raised">Raised</button><button type="button" data-t="supply">BCU in circulation</button></div>
+    <div class="pane" data-t="year">
+      <div class="bar2"><span class="tagc" id="yearTag">Not open</span><span class="src">Price in each of the 351 sales</span></div>
+      <div class="plot" id="pYear"></div>
+      <dl class="cells"><div><dt class="k">Average so far</dt><dd id="y1">not open</dd></div><div><dt class="k">Highest close</dt><dd id="y2">not open</dd></div><div><dt class="k">Sales left</dt><dd id="y3">351</dd></div><div><dt class="k">BCU left to sell</dt><dd id="y4">891,000,000</dd></div></dl>
+    </div>
+    <div class="pane" data-t="raised" hidden>
+      <div class="bar2"><span class="tagc" id="raisedTag">Not open</span><span class="src">Money sent to the sale, added up</span></div>
+      <div class="plot" id="pRaised"></div>
+      <p class="src foot">At least 20% of what is raised goes to the ecosystem: grants, providers and the people building on the network.</p>
+    </div>
+    <div class="pane" data-t="supply" hidden>
       <div class="bar2"><span class="tagc fix">Fixed by the contracts</span><span class="src">Ten years from the first sale</span></div>
       <div class="plot" id="pSupply"></div>
       <p class="src foot">What the contracts release, not a forecast of price. The dashed line is a ceiling: new BCU is created only to pay providers for work that passes the checks, at most 5% of supply a year.</p>
     </div>
-    <div class="pane wmk" data-t="facts" hidden>
-      <div class="bar2"><span class="tagc fix">Fixed by the contracts</span></div>
-      <dl class="facts">
-        <dt>BCU at launch</dt><dd>1,000,000,000</dd>
-        <dt>Sold to the public, in 351 sales</dt><dd>891,000,000</dd>
-        <dt>Early members and GPU providers</dt><dd>9,000,000</dd>
-        <dt>Lathe Intelligence, released over ten years</dt><dd>100,000,000</dd>
-        <dt>Private round</dt><dd>none</dd>
-        <dt>New BCU a year, for proven work only</dt><dd>5% at most</dd>
-        <dt>Of money raised, to the ecosystem</dt><dd>at least 20%</dd>
-        <dt>Chain</dt><dd>Base</dd>
-      </dl>
-    </div>
   </section>
 
   <!-- 5 -->
-  <section class="p" id="sims">
-    <div class="tabs" role="tablist"><button type="button" class="on" data-t="sim">Sale simulator</button></div>
-    <div class="pane pad" data-t="sim">
-      <span class="tagc sim" style="align-self:flex-start">Your assumptions, not a forecast</span>
-      <div class="ctl">
-        <label>Sent to the opening sale<output id="aOpenO"></output><input type="range" id="aOpen" min="0" max="100" value="46"></label>
-        <label>Sent to each later sale, at first<output id="aDayO"></output><input type="range" id="aDay" min="0" max="100" value="44"></label>
-        <label>Change per month<output id="aGrowO"></output><input type="range" id="aGrow" min="-10" max="30" value="5"></label>
-      </div>
-      <div class="plot" id="pSim"></div>
-      <dl class="cells" style="margin:0 -18px -18px"><div><dt class="k">Raised over the year</dt><dd id="sRaised"></dd></div><div><dt class="k">Opening price</dt><dd id="sOpen"></dd></div><div><dt class="k">Price in sale 2</dt><dd id="sFirst"></dd></div><div><dt class="k">Price in sale 351</dt><dd id="sLast"></dd></div></dl>
+  <section class="p" id="gpus">
+    <div class="tabs" role="tablist"><button type="button" class="on" data-t="earn">What a GPU can earn</button><button type="button" data-t="fleet">GPUs on the network</button></div>
+    <div class="pane wmk" data-t="earn">
+      <div class="bar2"><span class="tagc fix">From the reward rule</span><span class="src">Dollars a day for one GPU</span></div>
+      <table class="heat"><thead><tr><th>GPUs sharing the work</th><th class="r">BCU a day</th><th class="r" colspan="4">If one BCU is worth</th></tr><tr class="sub"><th></th><th></th><th class="r">$0.01</th><th class="r">$0.05</th><th class="r">$0.25</th><th class="r">$1.00</th></tr></thead><tbody id="heat"></tbody></table>
+      <p class="src foot">Up to about 137,000 new BCU a day is shared between machines by verified work. Green beats what an RTX 4090 rents for at full use, $11.28 a day (<a href="https://getdeploying.com/gpus/nvidia-rtx-4090" rel="noopener">GetDeploying, 4 Dec 2026</a>). These are worked examples of the rule, not a forecast.</p>
+    </div>
+    <div class="pane" data-t="fleet" hidden>
+      <div class="bar2"><span class="tagc" id="fleetTag">Not open</span><span class="src">GPUs doing verified work, across the sale year</span></div>
+      <div class="plot" id="pGpus"></div>
+      <dl class="cells"><div><dt class="k">GPUs today</dt><dd id="g1">not open</dd></div><div><dt class="k">BCU per GPU a day</dt><dd id="g2">not open</dd></div><div><dt class="k">At today's price</dt><dd id="g3">not open</dd></div><div><dt class="k">A 4090 rents for</dt><dd>$11.28 a day</dd></div></dl>
     </div>
   </section>
 
   <!-- 6 -->
-  <section class="p">
-    <div class="tabs" role="tablist"><button type="button" class="on" data-t="earn">What a GPU can earn</button></div>
-    <div class="pane pad" data-t="earn">
-      <span class="tagc sim" style="align-self:flex-start">Your assumptions, not a forecast</span>
-      <div class="ctl">
-        <label>GPUs doing equal work<output id="gN_O"></output><input type="range" id="gN" min="0" max="100" value="38"></label>
-        <label>Share of the yearly limit issued<output id="gU_O"></output><input type="range" id="gU" min="10" max="100" value="100"></label>
-        <label>BCU price you assume<output id="gP_O"></output><input type="range" id="gP" min="0" max="100" value="48"></label>
-      </div>
-      <div class="plot" id="pEarn"></div>
-      <dl class="cells" style="margin:0 -18px -18px"><div><dt class="k">BCU per GPU a day</dt><dd id="eBcu"></dd></div><div><dt class="k">At your price, a day</dt><dd id="eDay"></dd></div><div><dt class="k">A month</dt><dd id="eMonth"></dd></div><div><dt class="k">A 4090 rents for</dt><dd>$11.28 a day</dd></div></dl>
-    </div>
-  </section>
-
-  <!-- 7 -->
   <section class="p" id="market">
-    <div class="tabs" role="tablist"><button type="button" class="on" data-t="rent">What GPUs rent for</button><button type="button" data-t="h100">H100 rental price</button></div>
-    <div class="pane wmk" data-t="rent">
+    <div class="tabs" role="tablist"><button type="button" class="on" data-t="nets">Compute networks</button><button type="button" data-t="rent">What GPUs rent for</button><button type="button" data-t="h100">H100 price</button></div>
+    <div class="pane wmk" data-t="nets">
+      <div class="bar2"><span class="tagc live" id="netTag">Live</span><span class="src" id="netSum">Tokens of networks that sell compute or AI work</span></div>
+      <table><thead><tr><th>Network</th><th class="r">Price</th><th class="r">Market value</th><th class="r hide-s">Fully diluted</th><th class="r">7 days</th></tr></thead><tbody id="nets"><tr><td colspan="5" class="dim">Loading market data</td></tr></tbody></table>
+      <p class="src foot">Live prices from <a href="https://www.coingecko.com/" rel="noopener">CoinGecko</a>. BCU is not trading and is not in this table; its price will be set by buyers in each sale.</p>
+    </div>
+    <div class="pane wmk" data-t="rent" hidden>
       <div class="bar2"><span class="tagc">Median on-demand, per GPU-hour</span></div>
       <table>
         <thead><tr><th>GPU</th><th class="r">Per hour</th><th class="hide-s">Movement</th><th class="r">As of</th></tr></thead>
@@ -356,7 +402,7 @@ footer p{max-width:120ch;margin-top:8px}
     </div>
   </section>
 
-  <!-- 8 -->
+  <!-- 7 -->
   <section class="p">
     <div class="tabs" role="tablist"><button type="button" class="on" data-t="epoch">AI compute growth</button><button type="button" data-t="iea">Data centre electricity</button></div>
     <div class="pane" data-t="epoch">
@@ -371,13 +417,22 @@ footer p{max-width:120ch;margin-top:8px}
     </div>
   </section>
 
-  <!-- 9 -->
-  <section class="p" id="network">
-    <div class="tabs" role="tablist"><button type="button" class="on" data-t="gpus">GPUs committed</button><button type="button" data-t="proof">How work is proven</button></div>
-    <div class="pane wmk" data-t="gpus">
-      <div class="bar2"><span class="tagc live" id="gpuTag">Live from the register</span></div>
-      <dl class="facts" id="gpus"><dt>Reading the register</dt><dd></dd></dl>
-      <div class="cta"><span class="src">Counted from owners who ran the check and committed a card.</span><a class="btn" href="/check">Check your GPU</a></div>
+  <!-- 8 -->
+  <section class="p" id="facts">
+    <div class="tabs" role="tablist"><button type="button" class="on" data-t="facts">Key facts</button><button type="button" data-t="proof">How work is proven</button><button type="button" data-t="wp">Whitepaper</button></div>
+    <div class="pane wmk" data-t="facts">
+      <div class="bar2"><span class="tagc fix">Fixed by the contracts</span></div>
+      <dl class="facts">
+        <dt>BCU at launch</dt><dd>1,000,000,000</dd>
+        <dt>Sold to the public, in 351 sales</dt><dd>891,000,000</dd>
+        <dt>Early members and GPU providers</dt><dd>9,000,000</dd>
+        <dt>Lathe Intelligence, released over ten years</dt><dd>100,000,000</dd>
+        <dt>Private round</dt><dd>none</dd>
+        <dt>New BCU a year, for proven work only</dt><dd>5% at most</dd>
+        <dt>Of money raised, to the ecosystem</dt><dd>at least 20%</dd>
+        <dt>Chain</dt><dd>Base</dd>
+      </dl>
+      <dl class="facts" id="gpuFacts" hidden></dl>
     </div>
     <div class="pane wmk" data-t="proof" hidden>
       <div class="bar2"><span class="tagc">From the network design</span></div>
@@ -387,13 +442,9 @@ footer p{max-width:120ch;margin-top:8px}
         <li>A new machine has 1 result in 5 checked, falling to 1 in 50 with a clean record.</li>
         <li>Work that fails a check is not paid. Client data never goes to the network.</li>
       </ul>
+      <div class="cta"><span class="src">See which tier your card is in. It runs in your browser.</span><a class="btn" href="/check">Check your GPU</a></div>
     </div>
-  </section>
-
-  <!-- 10 -->
-  <section class="p">
-    <div class="tabs" role="tablist"><button type="button" class="on" data-t="wp">Whitepaper</button></div>
-    <div class="pane wmk" data-t="wp">
+    <div class="pane wmk" data-t="wp" hidden>
       <ol class="toc">
         <li><a href="/whitepaper#problem">The problem<span>01</span></a></li>
         <li><a href="/whitepaper#lathe">Lathe Intelligence, the business behind the network<span>02</span></a></li>
@@ -412,33 +463,39 @@ footer p{max-width:120ch;margin-top:8px}
 <footer>
   <div class="word" aria-hidden="true">Bitcomp</div>
   <p>&copy; 2026 Snape Industries LLC. Bitcomp is a project of Snape Industries LLC. 111 NE 1st St, 8th Floor Suite #89396, Miami, FL 33132, United States.</p>
-  <p>Bitcomp is in early access. BCU has not been issued and is not available to buy. The sale described on this page is planned; its final terms are published before registration opens and may differ. It will not be open to residents of every country. Nothing on this page is an offer to sell, a solicitation of an offer to buy, or an invitation to invest. BCU's price floats and can fall as well as rise.</p>
+  <p>Bitcomp is in early access. BCU has not been issued and is not available to buy. Figures marked as simulated on this page are illustrations, not results or forecasts. The sale described on this page is planned; its final terms are published before registration opens and may differ. It will not be open to residents of every country. Nothing on this page is an offer to sell, a solicitation of an offer to buy, or an invitation to invest. BCU's price floats and can fall as well as rise.</p>
 </footer>
 
 <script>
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
+  var each = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var usd = function (n, d) { return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); };
   var num = function (n) { return Math.round(n).toLocaleString("en-US"); };
   var px = function (p) { return p >= 1 ? usd(p, 2) : usd(p, 4); };
+  var axis$ = function (v) { return "$" + parseFloat(v.toPrecision(3)); };
   var short$ = function (n) { return n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + "M" : n >= 1e3 ? "$" + Math.round(n / 1e3) + "K" : "$" + Math.round(n); };
   function pad(n, w) { n = String(n); while (n.length < w) n = "0" + n; return n; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function hms(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return pad(Math.floor(s / 3600), 2) + ":" + pad(Math.floor(s / 60) % 60, 2) + ":" + pad(s % 60, 2); }
 
   /* ------------------------------------------------------------------ the sale's year
      The contract calls each sale a window. The first lasts five days and offers 191M BCU; 350 more last 23 hours
      each and offer 2M. */
   var HOUR = 3600e3, DAY = 864e5, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
-  var SALE_START = null;                      // set when the sale contract is deployed; until then nothing is open
-  var REHEARSAL = false;
+  var REAL_START = null;                      // set when the sale contract is deployed; until then nothing real is open
+  var SIM = REAL_START === null && !new URLSearchParams(location.search).has("nosim");
+  var SIM_START = Date.now() - (FIRST_MS + 36 * EACH_MS + 15.31 * HOUR);   // the simulation sits in its 38th sale
+  var saleStart = function () { return REAL_START !== null ? REAL_START : SIM ? SIM_START : null; };
   var winStart = function (i) { return i === 0 ? 0 : FIRST_MS + (i - 1) * EACH_MS; };
   var winLen = function (i) { return i === 0 ? FIRST_MS : EACH_MS; };
   var winBcu = function (i) { return i === 0 ? 191e6 : 2e6; };
   function clock(now) {
-    if (SALE_START === null || now < SALE_START) return { state: "before", closed: 0 };
-    var t = now - SALE_START;
+    var s = saleStart();
+    if (s === null || now < s) return { state: "before", closed: 0 };
+    var t = now - s;
     if (t >= YEAR_MS) return { state: "after", closed: WINDOWS };
     var i = t < FIRST_MS ? 0 : 1 + Math.floor((t - FIRST_MS) / EACH_MS);
     return { state: "open", i: i, closed: i, t: t, frac: (t - winStart(i)) / winLen(i), left: winStart(i) + winLen(i) - t };
@@ -451,81 +508,93 @@ footer p{max-width:120ch;margin-top:8px}
   /* ------------------------------------------------------------------ charts: one small SVG plotter, sized to its box */
   var plots = [];
   function plot(id, make) {
-    var el = $(id), entry = { el: el, make: make, w: 0, h: 0 };
+    var el = $(id), entry = { el: el, make: make };
     plots.push(entry);
     if (window.ResizeObserver) new ResizeObserver(function () { draw(entry); }).observe(el);
     draw(entry); return entry;
   }
+  function mark(cx, cy, size, sim) {
+    return '<text class="wm" x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="middle" style="font-size:' + size + 'px">Bitcomp</text>' +
+      (sim ? '<text class="wms" x="' + cx + '" y="' + (cy + size * 0.62) + '" text-anchor="middle">SIMULATION</text>' : "");
+  }
   function draw(e) {
-    var W = e.el.clientWidth, H = e.el.clientHeight; if (!W || !H) return; e.w = W; e.h = H;
+    var W = e.el.clientWidth, H = e.el.clientHeight; if (!W || !H) return;
     var o = e.make(W, H); if (!o) return;
-    if (o.empty) { e.el.innerHTML = wmOnly(W, H) + '<div class="empty"><span>' + esc(o.empty) + "</span></div>"; return; }
+    if (o.empty) { e.el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" aria-hidden="true">' + mark(W / 2, H / 2, Math.max(44, Math.min(132, W / 4.8))) + '</svg><div class="empty"><span>' + esc(o.empty) + "</span></div>"; return; }
     var L = o.left || 52, R = o.right || 16, T = 14, B = 30, iw = W - L - R, ih = H - T - B;
     var lg = function (v) { return Math.log(v) / Math.LN10; };
     var X = function (v) { return L + (v - o.x[0]) / (o.x[1] - o.x[0]) * iw; };
     var Y = o.log ? function (v) { return T + ih - (lg(Math.max(v, o.y[0])) - lg(o.y[0])) / (lg(o.y[1]) - lg(o.y[0])) * ih; } : function (v) { return T + ih - (v - o.y[0]) / (o.y[1] - o.y[0]) * ih; };
-    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.label || "") + '">';
-    s += '<text class="wm" x="' + (L + iw / 2) + '" y="' + (T + ih / 2) + '" text-anchor="middle" dominant-baseline="middle" style="font-size:' + Math.max(44, Math.min(132, iw / 4.4)) + 'px">Bitcomp</text>';
-    (o.yt || []).forEach(function (t) { s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(t[0]) + '" y2="' + Y(t[0]) + '" stroke="#1C202B"/><text x="' + (L - 10) + '" y="' + (Y(t[0]) + 4) + '" text-anchor="end">' + esc(t[1]) + "</text>"; });
+    var path = function (pts) { return pts.map(function (p, k) { return (k ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join(""); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.label || "") + '">' + mark(L + iw / 2, T + ih / 2 - (o.sim ? 10 : 0), Math.max(44, Math.min(132, iw / 4.4)), o.sim);
+    (o.yt || []).forEach(function (t) { s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(t[0]) + '" y2="' + Y(t[0]) + '" stroke="#1E2332"/><text x="' + (L - 10) + '" y="' + (Y(t[0]) + 4) + '" text-anchor="end">' + esc(t[1]) + "</text>"; });
     var xts = o.xt || []; if (W < 520 && xts.length > 3) xts = xts.filter(function (t, k) { return k === 0 || k === xts.length - 1 || (xts.length % 2 === 1 && k === (xts.length - 1) / 2); });
     xts.forEach(function (t) { s += '<text x="' + X(t[0]) + '" y="' + (H - 9) + '" text-anchor="' + (t[2] || "middle") + '">' + esc(t[1]) + "</text>"; });
-    (o.vlines || []).forEach(function (v) { s += '<line x1="' + X(v[0]) + '" x2="' + X(v[0]) + '" y1="' + T + '" y2="' + (T + ih) + '" stroke="#2A3040" stroke-dasharray="3 4"/><text x="' + (X(v[0]) + 6) + '" y="' + (T + 12) + '">' + esc(v[1]) + "</text>"; });
-    (o.bars || []).forEach(function (b) { var x0 = X(b[0]), x1 = X(b[1]), y = Y(b[2]); s += '<rect x="' + (x0 + 0.5) + '" y="' + y + '" width="' + Math.max(0.6, x1 - x0 - 1) + '" height="' + Math.max(0, T + ih - y) + '" fill="' + (b[3] || "#6F8CFF") + '" opacity="' + (b[4] || 0.85) + '"/>'; });
+    (o.bands || []).forEach(function (b) { s += '<path d="' + path(b.hi) + path(b.lo.slice().reverse()).replace("M", "L") + 'Z" fill="' + b.fill + '"/>'; });
+    (o.vlines || []).forEach(function (v) { s += '<line x1="' + X(v[0]) + '" x2="' + X(v[0]) + '" y1="' + T + '" y2="' + (T + ih) + '" stroke="#3A4258" stroke-dasharray="3 4"/><text x="' + (X(v[0]) + 6) + '" y="' + (T + 12) + '">' + esc(v[1]) + "</text>"; });
+    (o.bars || []).forEach(function (b) { var x0 = X(b[0]), x1 = X(b[1]), y = Y(b[2]), gap = x1 - x0 > 4 ? 1 : 0.3; s += '<rect x="' + (x0 + gap / 2).toFixed(2) + '" y="' + y.toFixed(1) + '" width="' + Math.max(0.6, x1 - x0 - gap).toFixed(2) + '" height="' + Math.max(0, T + ih - y).toFixed(1) + '" fill="' + (b[3] || "#6F8CFF") + '" opacity="' + (b[4] || 0.85) + '"/>'; });
     (o.series || []).forEach(function (q) {
       if (!q.pts.length) return;
-      var d = q.pts.map(function (p, k) { return (k ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join("");
+      var d = path(q.pts);
       if (q.fill) s += '<path d="' + d + "L" + X(q.pts[q.pts.length - 1][0]).toFixed(1) + " " + (T + ih) + "L" + X(q.pts[0][0]).toFixed(1) + " " + (T + ih) + 'Z" fill="' + q.fill + '"/>';
       s += '<path d="' + d + '" fill="none" stroke="' + q.color + '" stroke-width="' + (q.width || 1.5) + '"' + (q.dash ? ' stroke-dasharray="' + q.dash + '"' : "") + ' stroke-linejoin="round"/>';
       if (q.dots) q.pts.forEach(function (p) { s += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="3" fill="' + q.color + '"/>'; });
-      if (q.name) { var e = q.pts[q.at === "start" ? 0 : q.pts.length - 1]; s += '<text class="lbl" x="' + (X(e[0]) + (q.at === "start" ? 6 : -6)) + '" y="' + (Y(e[1]) + (q.dy || -7)) + '" text-anchor="' + (q.at === "start" ? "start" : "end") + '" fill="' + q.color + '" style="fill:' + q.color + '">' + esc(q.name) + "</text>"; }
+      if (q.name) { var en = q.pts[q.at === "start" ? 0 : q.pts.length - 1]; s += '<text class="lbl" x="' + (X(en[0]) + (q.at === "start" ? 6 : -6)) + '" y="' + (Y(en[1]) + (q.dy || -7)) + '" text-anchor="' + (q.at === "start" ? "start" : "end") + '" style="fill:' + q.color + '">' + esc(q.name) + "</text>"; }
     });
-    (o.marks || []).forEach(function (m) { s += '<circle cx="' + X(m[0]) + '" cy="' + Y(m[1]) + '" r="4" fill="none" stroke="' + (m[3] || "#F0C25A") + '" stroke-width="1.5"/><text class="lbl" x="' + (X(m[0]) + 8) + '" y="' + (Y(m[1]) - 8) + '" style="fill:' + (m[3] || "#F0C25A") + '">' + esc(m[2]) + "</text>"; });
+    (o.marks || []).forEach(function (m) { var right = X(m[0]) > L + iw * 0.72; s += '<circle cx="' + X(m[0]) + '" cy="' + Y(m[1]) + '" r="4" fill="#0F121A" stroke="' + (m[3] || "#F0C25A") + '" stroke-width="1.5"/><text class="lbl" x="' + (X(m[0]) + (right ? -9 : 9)) + '" y="' + (Y(m[1]) - 9) + '" text-anchor="' + (right ? "end" : "start") + '" style="fill:' + (m[3] || "#F0C25A") + '">' + esc(m[2]) + "</text>"; });
     e.el.innerHTML = s + "</svg>";
   }
-  function wmOnly(W, H) { return '<svg viewBox="0 0 ' + W + " " + H + '" aria-hidden="true"><text class="wm" x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" dominant-baseline="middle" style="font-size:' + Math.max(44, Math.min(132, W / 4.8)) + 'px">Bitcomp</text></svg>'; }
-  function redraw(id) { plots.forEach(function (e) { if (e.el.id === id) draw(e); }); }
+  function redraw() { var ids = arguments; plots.forEach(function (e) { for (var k = 0; k < ids.length; k++) if (e.el.id === ids[k]) draw(e); }); }
+  function ticks(top, fmt) { var raw = top / 4, m = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), d = raw / m, st = (d < 1.5 ? 1 : d < 3 ? 2 : d < 7 ? 5 : 10) * m, a = [], v; for (v = st; v <= top * 1.001; v += st) a.push([v, fmt(v)]); return a; }
 
-  /* ------------------------------------------------------------------ rehearsal: a simulated sale, so the terminal can be seen running.
-     Nothing below this line is real data, and every panel it feeds is labelled while it is on. */
+  /* ------------------------------------------------------------------ the simulation.
+     Nothing in this block is real data. It is one invented pattern of buying, used to show the terminal running
+     before the sale opens, and every panel it feeds is labelled while it is on. */
   function noise(i) { var t = Math.imul(i + 1, 0x9E3779B1) >>> 0; t ^= t >>> 15; t = Math.imul(t, 0x85EBCA6B); t ^= t >>> 13; t = Math.imul(t, 0xC2B2AE35); t ^= t >>> 16; return (t >>> 0) / 4294967296; }
-  function simTotal(i) { return i === 0 ? 3.06e6 : 6e4 + noise(i) * noise(i + 999) * 3.4e5; }
-  var sim = { i: -1, sent: 0, hist: [], tape: [], you: 0 };
+  function trend(i) { return i === 0 ? 3.06e6 : 1.08e5 * Math.pow(1.045, (i - 1) * 23 / 24 / 30.4); }               // money sent to sale i, before day-to-day variation
+  function simTotal(i) { return i === 0 ? trend(0) : trend(i) * (0.6 + 0.8 * noise(i)) * (noise(i + 500) > 0.93 ? 1.8 : 1); }
+  function simGpus(day) { return 400 + 24000 / (1 + Math.exp(-(day - 170) / 45)); }                                  // GPUs doing verified work on a given day
+  var DAILY = 1e9 * 0.05 / 365;                                                                                       // the most new BCU a day, at the launch supply
+  var sim = { i: -1, sent: 0, hist: [], tape: [], count: 0 };
   function simStart(ck) {
     var total = simTotal(ck.i), n = 70, k;
-    sim.i = ck.i; sim.hist = []; sim.tape = []; sim.you = 0; sim.count = Math.round(40 + ck.frac * (ck.i === 0 ? 5200 : 620) * (0.6 + 0.8 * noise(ck.i + 77)));
+    sim.i = ck.i; sim.hist = []; sim.tape = [];
+    sim.count = Math.round(40 + ck.frac * (ck.i === 0 ? 5200 : 620) * (0.6 + 0.8 * noise(ck.i + 77)));
     for (k = 1; k <= n; k++) { var f = ck.frac * k / n; sim.hist.push([f, total * Math.pow(f, 1.5) * (0.97 + 0.06 * noise(ck.i * 131 + k))]); }
-    sim.sent = sim.hist[n - 1][1];
     for (k = 0; k < 14; k++) simOrder(Date.now() - (14 - k) * 4100, true);
     var run = sim.hist[n - 1][1]; sim.sent = run; sim.count -= 14;          // the seeded orders are the tail of the history, not extra money
     sim.tape.forEach(function (o) { o.price = run / winBcu(sim.i); run -= o.amt; });
   }
   function simOrder(when, quiet) {
-    var r = Math.random(), amount = Math.round(Math.exp(5.4 + 2.6 * Math.pow(Math.random(), 1.4)) / 10) * 10, a = "";
+    var amount = Math.round(Math.exp(5.4 + 2.6 * Math.pow(Math.random(), 1.4)) / 10) * 10, a = "";
     for (var j = 0; j < 4; j++) a += pad(Math.floor(Math.random() * 256).toString(16), 2);
     sim.sent += amount; sim.count++;
     sim.tape.unshift({ t: when || Date.now(), who: "0x" + a.slice(0, 4) + "…" + a.slice(4), amt: amount, price: sim.sent / winBcu(sim.i) });
     if (sim.tape.length > 40) sim.tape.pop();
     if (!quiet) { var ck = clock(Date.now()); if (ck.state === "open") sim.hist.push([ck.frac, sim.sent]); }
-    return r;
   }
+
+  (function () { var ck = clock(Date.now()); if (ck.state === "open") simStart(ck); })();   // have a sale to show before the first chart is drawn
 
   /* ------------------------------------------------------------------ the header figures */
   var gpuStat = null;
-  function stat(label, value) { return '<div><dt class="k">' + esc(label) + "</dt><dd>" + esc(value) + "</dd></div>"; }
-  function hms(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return pad(Math.floor(s / 3600), 2) + ":" + pad(Math.floor(s / 60) % 60, 2) + ":" + pad(s % 60, 2); }
+  function stat(label, value, simmed) { return '<div><dt class="k' + (simmed ? " sim" : "") + '">' + esc(label) + "</dt><dd>" + esc(value) + "</dd></div>"; }
   var lastStats = "";
   function header(ck) {
-    var out, gp = !gpuStat ? "reading" : isFinite(gpuStat.gpus) ? num(gpuStat.gpus) : "not available";
+    var out, last = gpuStat && gpuStat.gpus > 0 ? stat("GPUs committed", num(gpuStat.gpus)) : stat("Private round", "none");
     if (ck.state === "open") {
-      var raised = sim.sent, sold = 0, k, first = sim.hist.length ? sim.hist[Math.min(8, sim.hist.length - 1)][1] : sim.sent;
-      for (k = 0; k < ck.i; k++) { raised += simTotal(k); sold += winBcu(k); }
-      out = stat("Sale", (ck.i + 1) + " of 351") + stat("Closes in", hms(ck.left)) + stat("Sent to this sale", usd(sim.sent)) + stat("Raised so far", short$(raised)) + stat("BCU sold so far", num(sold)) + stat("BCU in this sale", num(winBcu(ck.i))) + stat("BCU at launch", "1,000,000,000") + stat("GPUs committed", gp);
-      $("bigPrice").textContent = px(sim.sent / winBcu(ck.i)); $("bigSub").textContent = "Rehearsal: simulated sale " + (ck.i + 1) + " of 351"; $("bigSub").className = "chg gold";
+      var raised = sim.sent, sold = 0, k, hi = 0, sum = 0;
+      for (k = 0; k < ck.i; k++) { var t = simTotal(k), p = t / winBcu(k); raised += t; sold += winBcu(k); hi = Math.max(hi, p); if (k) sum += p; }
+      out = stat("Sale", (ck.i + 1) + " of 351", SIM) + stat("Closes in", hms(ck.left), SIM) + stat("Sent to this sale", usd(sim.sent), SIM) + stat("Raised so far", short$(raised), SIM) + stat("BCU sold so far", num(sold), SIM) + stat("Sold to the public", "891,000,000") + stat("BCU at launch", "1,000,000,000") + last;
+      $("bigPrice").textContent = px(sim.sent / winBcu(ck.i)); $("bigSub").textContent = SIM ? "Simulated: sale " + (ck.i + 1) + " of 351" : "Sale " + (ck.i + 1) + " of 351, price if it closed now"; $("bigSub").className = SIM ? "chg gold" : "chg";
       $("c1").textContent = usd(sim.sent); $("c2").textContent = num(sim.count); $("c3").textContent = num(winBcu(ck.i)); $("c4").textContent = hms(ck.left);
+      $("y1").textContent = ck.i > 1 ? px(sum / (ck.i - 1)) : px(sim.sent / winBcu(ck.i)); $("y2").textContent = px(Math.max(hi, sim.sent / winBcu(ck.i))); $("y3").textContent = num(WINDOWS - ck.i - 1); $("y4").textContent = num(891e6 - sold - winBcu(ck.i));
+      var g = simGpus(ck.t / DAY), per = DAILY / g;
+      $("g1").textContent = num(g); $("g2").textContent = per >= 10 ? num(per) : per.toFixed(1); $("g3").textContent = usd(per * sim.sent / winBcu(ck.i), 2) + " a day";
     } else {
-      out = stat("Sale", "0 of 351") + stat("First sale opens", "date not set") + stat("BCU at launch", "1,000,000,000") + stat("Sold to the public", "891,000,000") + stat("In the first sale", "191,000,000") + stat("In each later sale", "2,000,000") + stat("Private round", "none") + stat("GPUs committed", gp);
+      out = stat("Sale", "0 of 351") + stat("First sale opens", "date not set") + stat("BCU at launch", "1,000,000,000") + stat("Sold to the public", "891,000,000") + stat("In the first sale", "191,000,000") + stat("In each later sale", "2,000,000") + stat("Lathe, over ten years", "100,000,000") + last;
       $("bigPrice").textContent = "Not open"; $("bigSub").textContent = "Price is set by buyers in each sale"; $("bigSub").className = "chg";
-      $("c1").textContent = "not open"; $("c2").textContent = "not open"; $("c3").textContent = "191,000,000"; $("c4").textContent = "not open";
+      ["c1", "c2", "c4", "y1", "y2", "g1", "g2", "g3"].forEach(function (id) { $(id).textContent = "not open"; }); $("c3").textContent = "191,000,000"; $("y3").textContent = "351"; $("y4").textContent = "891,000,000";
     }
     if (out !== lastStats) { lastStats = out; $("stats").innerHTML = out; }
   }
@@ -533,15 +602,17 @@ footer p{max-width:120ch;margin-top:8px}
   /* ------------------------------------------------------------------ terminal panels */
   function tag(id, text, cls) { var e = $(id); e.textContent = text; e.className = "tagc " + (cls || ""); }
   var amount = function () { var v = parseFloat(String($("amt").value).replace(/[^0-9.]/g, "")); return isFinite(v) && v > 0 ? v : 0; };
+  var sending = false;
   function ticket(ck) {
     var open = ck.state === "open", a = amount();
-    if (!open) { ["oBcu", "oShare", "oPrice", "oMove"].forEach(function (id) { $(id).textContent = "no sale open"; }); $("send").disabled = true; $("send").textContent = "Sale not open"; return; }
+    $("send").hidden = !open || !SIM;
+    if (!open) { ["oBcu", "oShare", "oPrice", "oMove"].forEach(function (id) { $(id).textContent = "not open"; }); return; }
     var bcu = winBcu(ck.i), after = sim.sent + a, now = sim.sent / bcu, then = after / bcu;
     $("oBcu").textContent = a ? num(a / after * bcu) + " BCU" : "enter an amount";
     $("oShare").textContent = a ? (a / after * 100).toFixed(a / after < 0.01 ? 3 : 2) + "%" : "";
     $("oPrice").textContent = px(then);
     $("oMove").textContent = a ? "+" + ((then / now - 1) * 100).toFixed(2) + "%" : "";
-    $("send").disabled = !a || sending; if (!sending) $("send").textContent = "Send rehearsal order";
+    $("send").disabled = !a || sending;
   }
   var lastLadder = "";
   function ladder(ck) {
@@ -555,43 +626,61 @@ footer p{max-width:120ch;margin-top:8px}
   var lastTape = "";
   function tape(ck) {
     var rows = "";
-    if (ck.state !== "open") rows = '<tr style="background:none"><td colspan="4" class="dim" style="white-space:normal;padding:26px 18px">No sale is open, so there are no orders yet. Run a rehearsal, top right, to see this fill with simulated orders.</td></tr>';
-    else sim.tape.forEach(function (o) { var d = new Date(o.t), w = Math.min(100, Math.round(Math.sqrt(o.amt / 25000) * 100)); rows += '<tr class="' + (o.you ? "you" : "") + '" style="background:linear-gradient(to left,rgba(67,211,154,.13) ' + w + "%,transparent " + w + '%)"><td class="n dim hide-s">' + pad(d.getHours(), 2) + ":" + pad(d.getMinutes(), 2) + ":" + pad(d.getSeconds(), 2) + "</td><td class=\"n\">" + esc(o.who) + '</td><td class="n">' + usd(o.amt) + '</td><td class="n">' + px(o.price) + "</td></tr>"; });
+    if (ck.state !== "open") rows = '<tr style="background:none"><td colspan="4" class="dim" style="white-space:normal;padding:26px 18px">The sale has not opened, so there are no orders yet. Show the simulation to see how this fills.</td></tr>';
+    else sim.tape.forEach(function (o) { var d = new Date(o.t), w = Math.min(100, Math.round(Math.sqrt(o.amt / 25000) * 100)); rows += '<tr class="' + (o.you ? "you" : "") + '" style="background:linear-gradient(to left,rgba(67,211,154,.13) ' + w + "%,transparent " + w + '%)"><td class="n dim hide-s">' + pad(d.getHours(), 2) + ":" + pad(d.getMinutes(), 2) + ":" + pad(d.getSeconds(), 2) + '</td><td class="n">' + esc(o.who) + '</td><td class="n">' + usd(o.amt) + '</td><td class="n">' + px(o.price) + "</td></tr>"; });
     if (rows !== lastTape) { lastTape = rows; $("tape").innerHTML = rows; }
   }
-  var sending = false;
   $("send").addEventListener("click", function () {
-    var ck = clock(Date.now()), a = amount(); if (ck.state !== "open" || !a || sending) return;
-    sending = true; this.disabled = true; this.textContent = "Sending";
+    var ck = clock(Date.now()), a = amount(); if (ck.state !== "open" || !a || sending || !SIM) return;
+    sending = true; this.disabled = true;
     var list = $("steps"), t0 = performance.now(), blk = lastBlock || 0;
     var step = function (text, ms) { return new Promise(function (r) { setTimeout(function () { var li = document.createElement("li"); li.innerHTML = "<span>" + esc(text) + "</span><b>+" + Math.round(performance.now() - t0) + " ms</b>"; list.appendChild(li); r(); }, ms); }); };
     list.textContent = "";
     step("Signed in wallet (simulated)", 60).then(function () { return step("Sent to Base (simulated)", 70 + Math.random() * 60); }).then(function () { return step((blk ? "In block " + num(blk + 2) : "In the next block") + " (simulated)", 140 + Math.random() * 120); }).then(function () {
-      sim.sent += a; sim.you += a; sim.count++; sim.tape.unshift({ t: Date.now(), who: "you", amt: a, price: sim.sent / winBcu(ck.i), you: true }); sim.hist.push([clock(Date.now()).frac, sim.sent]);
-      var li = document.createElement("li"); li.innerHTML = "<span>Rehearsal order counted. Nothing was sent.</span><b></b>"; list.appendChild(li);
-      sending = false; view.ripples.push(Date.now()); tick();
+      sim.sent += a; sim.count++; sim.tape.unshift({ t: Date.now(), who: "you", amt: a, price: sim.sent / winBcu(ck.i), you: true }); sim.hist.push([clock(Date.now()).frac, sim.sent]);
+      var li = document.createElement("li"); li.innerHTML = "<span>Counted in the simulation. Nothing was sent.</span><b></b>"; list.appendChild(li);
+      sending = false; view.ripples.push(Date.now()); tick(); redraw("pLive", "pYear");
     });
   });
   $("amt").addEventListener("input", function () { ticket(clock(Date.now())); });
-  Array.prototype.forEach.call(document.querySelectorAll(".quick button"), function (b) { b.addEventListener("click", function () { $("amt").value = num(+b.dataset.a); ticket(clock(Date.now())); }); });
+  each(".quick button", function (b) { b.addEventListener("click", function () { $("amt").value = num(+b.dataset.a); ticket(clock(Date.now())); }); });
 
-  plot("pLive", function (W, H) {
-    var ck = clock(Date.now());
-    if (ck.state !== "open") return { empty: "No sale is open. Run a rehearsal, top right, to see this running with simulated orders." };
+  var CLOSED = "The sale has not opened yet. Show the simulation to see how this will look.";
+  plot("pLive", function () {
+    var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
     var bcu = winBcu(ck.i), pts = sim.hist.map(function (p) { return [p[0], p[1] / bcu]; }), top = pts[pts.length - 1][1] * 1.35, hrs = winLen(ck.i) / HOUR;
-    var yt = [0.25, 0.5, 0.75, 1].map(function (f) { return [top * f, px(top * f)]; });
     var xt = [0, 0.25, 0.5, 0.75, 1].map(function (f, k) { return [f, k === 0 ? "open" : k === 4 ? "close" : "+" + Math.round(hrs * f) + "h", k === 0 ? "start" : k === 4 ? "end" : "middle"]; });
-    return { x: [0, 1], y: [0, top], yt: yt, xt: xt, left: 76, label: "Price if this sale closed now, since it opened", vlines: [[ck.frac, "now"]],
+    return { x: [0, 1], y: [0, top], yt: ticks(top, axis$), xt: xt, left: 64, sim: SIM, label: "Price if this sale closed now, since it opened", vlines: [[ck.frac, "now"]],
       series: [{ pts: pts, color: "#F0C25A", width: 1.8, fill: "rgba(240,194,90,.10)" }], marks: [[ck.frac, pts[pts.length - 1][1], px(pts[pts.length - 1][1])]] };
   });
   plot("pHist", function () {
-    var ck = clock(Date.now());
-    if (!ck.closed) return { empty: "No sale has closed yet. During a rehearsal this shows the simulated closing price of each sale so far." };
-    var bars = [], top = 0, k;
+    var ck = clock(Date.now()); if (!ck.closed) return { empty: CLOSED };
+    var bars = [], top = 0, k, n = Math.max(ck.closed, 12);
     for (k = 0; k < ck.closed; k++) { var p = simTotal(k) / winBcu(k); top = Math.max(top, p); bars.push([k, k + 1, p, "#F0C25A", 0.8]); }
     top *= 1.15;
-    return { x: [0, Math.max(ck.closed, 12)], y: [0, top], bars: bars, left: 76, label: "Closing price of each sale so far (simulated)",
-      yt: [0.25, 0.5, 0.75, 1].map(function (f) { return [top * f, px(top * f)]; }), xt: [[0.5, "sale 1", "start"], [Math.max(ck.closed, 12) - 0.5, "sale " + Math.max(ck.closed, 12), "end"]] };
+    return { x: [0, n], y: [0, top], bars: bars, left: 64, sim: SIM, label: "Closing price of each sale so far", yt: ticks(top, axis$), xt: [[0.5, "sale 1", "start"], [n - 0.5, "sale " + n, "end"]] };
+  });
+  plot("pYear", function (W) {
+    var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
+    var bars = [], lo = [], hi = [], mid = [], k, p, top = 0;
+    for (k = 0; k < ck.i; k++) { p = simTotal(k) / winBcu(k); bars.push([k, k + 1, p, "#F0C25A", 0.85]); top = Math.max(top, p); }
+    p = sim.sent / winBcu(ck.i); bars.push([ck.i, ck.i + 1, p, "#ECEEF3", 1]);
+    for (k = ck.i + 1; k < WINDOWS; k += 2) { p = trend(k) / winBcu(k); mid.push([k + 0.5, p]); lo.push([k + 0.5, p * 0.6]); hi.push([k + 0.5, p * 1.4]); top = Math.max(top, p * 1.4); }
+    top *= 1.12;
+    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: "Price in each sale of the year: closed sales as bars, the rest of the year as a simulated path with a range",
+      yt: ticks(top, axis$), xt: [[0, "sale 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "sale 351", "end"]], vlines: [[ck.i + 1, "today"]], bars: bars,
+      bands: hi.length ? [{ hi: hi, lo: lo, fill: "rgba(240,194,90,.09)" }] : [], series: [{ pts: mid, color: "#F0C25A", dash: "5 4", name: W > 520 ? "simulated path for the rest of the year" : "simulated path", dy: -16 }] };
+  });
+  plot("pRaised", function (W) {
+    var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
+    var done = [[0, 0]], todo = [], cum = 0, k;
+    for (k = 0; k < ck.i; k++) { cum += simTotal(k); done.push([k + 1, cum]); }
+    cum += sim.sent; done.push([ck.i + 1, cum]); var now = cum; todo.push([ck.i + 1, cum]);
+    for (k = ck.i + 1; k < WINDOWS; k++) { cum += trend(k); if (k % 3 === 0 || k === WINDOWS - 1) todo.push([k + 1, cum]); }
+    var top = cum * 1.12;
+    return { x: [0, WINDOWS], y: [0, top], left: 64, sim: SIM, label: "Money raised so far and a simulated path for the rest of the year", yt: ticks(top, short$),
+      xt: [[0, "sale 1", "start"], [88, "88"], [176, "176"], [264, "264"], [351, "sale 351", "end"]], vlines: [[ck.i + 1, "today"]],
+      series: [{ pts: todo, color: "#F0C25A", dash: "5 4", name: short$(cum) + (W > 520 ? " if the simulated path held" : ""), dy: -10 }, { pts: done, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)" }], marks: [[ck.i + 1, now, short$(now)]] };
   });
   plot("pSupply", function (W) {
     var YEARS = 10, N = 240, pub = [], lathe = [], cap = [], i, t;
@@ -601,33 +690,25 @@ footer p{max-width:120ch;margin-top:8px}
       yt: [[0, "0"], [5e8, "0.5B"], [1e9, "1.0B"], [1.5e9, "1.5B"]], xt: [[0, "start", "start"], [2, "year 2"], [4, "year 4"], [6, "year 6"], [8, "year 8"], [10, "year 10", "end"]], vlines: [[YEAR_MS / DAY / 365, "sale ends"]],
       series: [{ pts: cap, color: "#6F8CFF", dash: "5 4", name: W > 520 ? "up to 1.63B if provider rewards reach their limit" : "up to 1.63B", dy: -8 }, { pts: lathe, color: "#ECEEF3", name: W > 520 ? "1.00B with Lathe's release" : "1.00B", dy: -9 }, { pts: pub, color: "#F0C25A", width: 2, fill: "rgba(240,194,90,.10)", name: W > 520 ? "900M sold to the public and early members" : "900M public", dy: 22 }] };
   });
+  plot("pGpus", function () {
+    var ck = clock(Date.now()); if (ck.state !== "open") return { empty: CLOSED };
+    var pts = [], d, days = YEAR_MS / DAY, today = ck.t / DAY;
+    for (d = 0; d <= days; d += 4) pts.push([d, simGpus(d)]);
+    return { x: [0, days], y: [0, 28000], left: 64, sim: SIM, label: "GPUs doing verified work across the sale year, simulated", yt: [[5000, "5,000"], [10000, "10,000"], [15000, "15,000"], [20000, "20,000"], [25000, "25,000"]],
+      xt: [[0, "first sale", "start"], [days / 4, "3 months"], [days / 2, "6 months"], [days * 0.75, "9 months"], [days, "last sale", "end"]], vlines: [[today, "today"]],
+      series: [{ pts: pts, color: "#6F8CFF", width: 1.8, fill: "rgba(111,140,255,.09)" }], marks: [[today, simGpus(today), num(simGpus(today)) + " GPUs", "#6F8CFF"]] };
+  });
 
-  /* ------------------------------------------------------------------ simulations: the visitor's assumptions, never ours */
-  var logv = function (id, lo, hi) { return lo * Math.pow(hi / lo, +$(id).value / 100); };
-  function nice(v) { var m = Math.pow(10, Math.floor(Math.log(v) / Math.LN10)), d = v / m; return (d < 1.5 ? 1 : d < 3.5 ? 2.5 : d < 7.5 ? 5 : 10) * m; }
-  var simPrice = 0.05;
-  plot("pSim", function () {
-    var open = nice(logv("aOpen", 1e5, 5e7)), day = nice(logv("aDay", 5e3, 5e6)), g = +$("aGrow").value / 100, pts = [], raised = open, top = 0, last = 0, i;
-    $("aOpenO").textContent = short$(open); $("aDayO").textContent = short$(day); $("aGrowO").textContent = (g >= 0 ? "+" : "") + Math.round(g * 100) + "% a month";
-    pts.push([0, open / 191e6], [1, open / 191e6]);
-    for (i = 1; i < WINDOWS; i++) { var sent = day * Math.pow(1 + g, (i - 1) * 23 / 24 / 30.4); raised += sent; last = sent / 2e6; pts.push([i, last], [i + 1, last]); }
-    pts.forEach(function (p) { top = Math.max(top, p[1]); }); top *= 1.15; simPrice = raised / 891e6;
-    $("sRaised").textContent = short$(raised); $("sOpen").textContent = px(open / 191e6); $("sFirst").textContent = px(day / 2e6); $("sLast").textContent = px(last);
-    return { x: [0, WINDOWS], y: [0, top], left: 76, label: "Price in each of the 351 sales under your assumptions",
-      yt: [0.25, 0.5, 0.75, 1].map(function (f) { return [top * f, px(top * f)]; }), xt: [[0, "sale 1", "start"], [88, "sale 88"], [176, "sale 176"], [264, "sale 264"], [351, "sale 351", "end"]],
-      series: [{ pts: pts, color: "#F0C25A", width: 1.8, fill: "rgba(240,194,90,.10)" }] };
-  });
-  plot("pEarn", function () {
-    var n = Math.round(nice(logv("gN", 100, 2e5))), share = +$("gU").value / 100, price = logv("gP", 0.001, 5), budget = 1e9 * 0.05 / 365 * share, per = budget / n, pts = [], i;
-    $("gN_O").textContent = num(n); $("gU_O").textContent = Math.round(share * 100) + "%"; $("gP_O").textContent = px(price);
-    $("eBcu").textContent = per >= 10 ? num(per) : per.toFixed(2); $("eDay").textContent = px(per * price); $("eMonth").textContent = usd(per * price * 30.4, per * price * 30.4 < 100 ? 2 : 0);
-    for (i = 0; i <= 80; i++) { var m = 100 * Math.pow(2000, i / 80); pts.push([Math.log(m) / Math.LN10, budget / m]); }
-    return { x: [2, Math.log(2e5) / Math.LN10], y: [0.5, 2000], log: true, left: 92, label: "BCU a GPU earns per day against the number of GPUs sharing the work",
-      yt: [[1, "1"], [10, "10"], [100, "100"], [1000, "1,000 BCU"]], xt: [[2, "100 GPUs", "start"], [3, "1,000"], [4, "10,000"], [5, "100,000"]],
-      series: [{ pts: pts, color: "#6F8CFF", width: 1.8 }], marks: [[Math.log(n) / Math.LN10, per, (per >= 10 ? num(per) : per.toFixed(2)) + " BCU a day"]] };
-  });
-  ["aOpen", "aDay", "aGrow"].forEach(function (id) { $(id).addEventListener("input", function () { redraw("pSim"); }); });
-  ["gN", "gU", "gP"].forEach(function (id) { $(id).addEventListener("input", function () { redraw("pEarn"); }); });
+  /* what a GPU can earn: worked examples of the reward rule */
+  (function () {
+    var rows = "", RENT = 11.28;
+    [1000, 5000, 20000, 100000].forEach(function (n) {
+      var per = DAILY / n; rows += "<tr><td>" + num(n) + '</td><td class="n">' + (per >= 10 ? num(per) : per.toFixed(1)) + "</td>";
+      [0.01, 0.05, 0.25, 1].forEach(function (p) { var v = per * p, a = Math.min(0.34, 0.05 + Math.log(v / 0.01 + 1) / Math.log(13700) * 0.3); rows += '<td class="n' + (v >= RENT ? " up" : "") + '" style="background:rgba(' + (v >= RENT ? "67,211,154," : "111,140,255,") + a.toFixed(2) + ')">' + usd(v, v >= 100 ? 0 : 2) + "</td>"; });
+      rows += "</tr>";
+    });
+    $("heat").innerHTML = rows;
+  })();
 
   /* ------------------------------------------------------------------ the compute market: published figures, each with its source beside the chart */
   var D = function (s) { return Date.parse(s) / DAY; };
@@ -639,8 +720,7 @@ footer p{max-width:120ch;margin-top:8px}
                { pts: [[D("2026-05-25"), 2.94], [D("2026-10-01"), 2.92]], color: "#43D39A", dots: true, name: "Ornn", at: "start", dy: -9 }] };
   });
   plot("pEpoch", function (W) {
-    var wide = W > 520;
-    var line = function (r) { var a = [], i; for (i = 0; i <= 50; i++) a.push([i / 10, Math.pow(r, i / 10)]); return a; };
+    var wide = W > 520, line = function (r) { var a = [], i; for (i = 0; i <= 50; i++) a.push([i / 10, Math.pow(r, i / 10)]); return a; };
     return { x: [0, 5], y: [1, 20000], log: true, left: 68, label: "Growth over five years at Epoch AI's measured yearly rates: training compute 5 times a year, the stock of AI chips 3.4 times a year, chip performance per dollar 1.49 times a year",
       yt: [[1, "1×"], [10, "10×"], [100, "100×"], [1000, "1,000×"]], xt: [[0, "now", "start"], [1, "1 yr"], [2, "2 yrs"], [3, "3 yrs"], [4, "4 yrs"], [5, "5 yrs", "end"]],
       series: [{ pts: line(5), color: "#F0C25A", width: 1.8, name: wide ? "training compute, 5× a year" : "compute, 5×", dy: -12 }, { pts: line(3.4), color: "#6F8CFF", name: wide ? "AI chips in use, 3.4× a year" : "chips, 3.4×", dy: -12 }, { pts: line(1.49), color: "#ECEEF3", name: wide ? "performance per dollar, 1.49× a year" : "per dollar, 1.49×", dy: -12 }] };
@@ -651,7 +731,29 @@ footer p{max-width:120ch;margin-top:8px}
       bars: [[0.18, 0.82, 415, "#ECEEF3", 0.75], [1.18, 1.82, 945, "#6F8CFF", 0.8], [2.18, 2.82, 1200, "#6F8CFF", 0.55]] };
   });
 
-  /* ------------------------------------------------------------------ live: Base, read by this browser */
+  /* live: what the market pays for compute networks today (CoinGecko's public API, read by this browser) */
+  function spark(a, up) {
+    if (!a || a.length < 2) return "";
+    var lo = Math.min.apply(null, a), hi = Math.max.apply(null, a), n = a.length, d = "";
+    for (var i = 0; i < n; i += 3) d += (i ? "L" : "M") + (i / (n - 1) * 96).toFixed(1) + " " + (26 - (a[i] - lo) / (hi - lo || 1) * 24).toFixed(1);
+    return '<svg class="spark" viewBox="0 0 96 28" aria-hidden="true"><path d="' + d + '" fill="none" stroke="' + (up ? "#43D39A" : "#F2708A") + '" stroke-width="1.4"/></svg>';
+  }
+  function market() {
+    fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bittensor,render-token,akash-network,golem,aethir,io,nosana&sparkline=true&price_change_percentage=7d")
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (list) {
+        if (!Array.isArray(list) || !list.length) throw 0;
+        list.sort(function (a, b) { return (b.market_cap || 0) - (a.market_cap || 0); });
+        var rows = "", total = 0;
+        list.forEach(function (c) {
+          var ch = c.price_change_percentage_7d_in_currency, up = ch >= 0; total += c.market_cap || 0;
+          rows += "<tr><td>" + esc(c.name) + "<small>" + esc(String(c.symbol || "").toUpperCase()) + '</small></td><td class="n">' + px(c.current_price) + '</td><td class="n">' + short$(c.market_cap) + '</td><td class="n hide-s">' + short$(c.fully_diluted_valuation || c.market_cap) + '</td><td class="n ' + (up ? "up" : "down") + '">' + spark(c.sparkline_in_7d && c.sparkline_in_7d.price, up) + (isFinite(ch) ? (up ? "+" : "") + ch.toFixed(1) + "%" : "") + "</td></tr>";
+        });
+        $("nets").innerHTML = rows; $("netSum").textContent = "The market values these " + list.length + " compute and AI networks at " + short$(total) + " together";
+      }).catch(function () { $("nets").innerHTML = '<tr style="background:none"><td colspan="5" class="dim" style="white-space:normal">Market data could not be loaded just now.</td></tr>'; tag("netTag", "Not available"); });
+  }
+  market(); setInterval(function () { if (!document.hidden) market(); }, 120000);
+
+  /* live: Base, read by this browser */
   var lastBlock = 0, chainFails = 0;
   function chain() {
     if (document.hidden) return;
@@ -659,51 +761,82 @@ footer p{max-width:120ch;margin-top:8px}
     fetch("https://mainnet.base.org", { method: "POST", headers: { "content-type": "application/json" }, body: '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' })
       .then(function (r) { return r.json(); }).then(function (j) {
         var ms = Math.round(performance.now() - t0), n = parseInt(j.result, 16); if (!isFinite(n)) throw new Error("no block");
-        lastBlock = n; chainFails = 0; $("exBlock").textContent = num(n); $("exPing").textContent = ms + " ms"; $("chainText").textContent = "Base block " + num(n); $("chain").className = "pill live"; tag("exTag", "Base, live", "live"); $("tickExec").textContent = "An order settles in one Base block, and blocks are 200 ms apart. This browser reached Base and back in " + ms + " ms just now.";
+        lastBlock = n; chainFails = 0; $("exBlock").textContent = num(n); $("exPing").textContent = ms + " ms"; $("chainText").textContent = "Base block " + num(n); $("chain").className = "pill live"; tag("exTag", "Base, live", "live");
+        $("tickExec").textContent = "An order settles in one Base block, and blocks are 200 ms apart. This browser reached Base and back in " + ms + " ms just now.";
       }).catch(function () {
         if (++chainFails < 2) return;
-        $("exBlock").textContent = "not reachable from this browser"; $("exPing").textContent = "not measured"; $("chainText").textContent = "Base: not reachable"; $("chain").className = "pill"; tag("exTag", "Base not reachable here"); $("tickExec").textContent = "An order settles in one Base block, and blocks are 200 ms apart.";
+        $("exBlock").textContent = "not reachable from this browser"; $("exPing").textContent = "not measured"; $("chain").hidden = true; tag("exTag", "Base not reachable here");
       });
   }
   chain(); setInterval(chain, 4000);
 
-  /* live: GPUs committed, from the site's own register */
+  /* live: GPUs committed, from the site's own register; shown once there are some */
   fetch("/api/gpu-stats").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (s) {
-    if (typeof s.gpus !== "number") throw 0; gpuStat = s; lastStats = "";
+    if (!(s.gpus > 0)) return; gpuStat = s; lastStats = "";
     var row = function (k, v) { return "<dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd>"; };
-    $("gpus").innerHTML = row("Providers", num(s.providers)) + row("GPUs", num(s.gpus)) + row("Memory", num(s.vramGB) + " GB") + row("Full tier (24 GB and up)", num(s.tiers.full)) + row("Standard tier (16 to 23 GB)", num(s.tiers.standard)) + row("Light tier (10 to 15 GB)", num(s.tiers.light)) + row("NVIDIA, AMD, Apple", num(s.makers.nvidia) + ", " + num(s.makers.amd) + ", " + num(s.makers.apple)) + row("Updated", new Date(s.updated).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
-  }).catch(function () { $("gpus").innerHTML = "<dt>The register could not be read from here</dt><dd></dd>"; tag("gpuTag", "Not available here"); gpuStat = { gpus: NaN }; lastStats = ""; });
+    $("gpuFacts").innerHTML = row("GPUs committed so far", num(s.gpus)) + row("By this many owners", num(s.providers)) + row("Memory committed", num(s.vramGB) + " GB"); $("gpuFacts").hidden = false;
+  }).catch(function () {});
+
+  /* ------------------------------------------------------------------ registering: the same list the main site uses */
+  (function () {
+    var form = $("regForm"), msg = $("regMsg"), btn = $("regBtn");
+    var say = function (text, cls) { msg.textContent = text; msg.className = "src " + (cls || ""); };
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var email = form.email.value.trim(), country = form.country.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say("Enter an email address in the form name@example.com.", "down"); form.email.focus(); return; }
+      if (!country) { say("Enter the country you live in.", "down"); form.country.focus(); return; }
+      btn.disabled = true; say("Registering…");
+      fetch("/api/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, country: country, interest: form.interest.value, wallet: "", gpu: "", company: form.company.value }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (res.ok) { form.reset(); say("Registered. We'll email you before identity checks open.", "up"); view.ripples.push(Date.now()); }
+          else say((res.j && res.j.error) || "Registration didn't go through. Try again in a minute.", "down");
+        })
+        .catch(function () { say("Registration didn't go through. Check your connection and try again.", "down"); })
+        .then(function () { btn.disabled = false; });
+    });
+  })();
 
   /* ------------------------------------------------------------------ tabs: each panel shows one of its views */
-  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
-    b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(b.classList.contains("on")));
-    b.addEventListener("click", function () {
-      var p = b.closest(".p");
-      Array.prototype.forEach.call(p.querySelectorAll(".tabs button"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", String(on)); });
-      Array.prototype.forEach.call(p.querySelectorAll(".pane"), function (x) { x.hidden = x.dataset.t !== b.dataset.t; });
-      plots.forEach(function (e) { if (p.contains(e.el)) draw(e); });
-    });
-  });
+  function openTab(b) {
+    var p = b.closest(".p");
+    Array.prototype.forEach.call(p.querySelectorAll(".tabs button"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", String(on)); });
+    Array.prototype.forEach.call(p.querySelectorAll(".pane"), function (x) { x.hidden = x.dataset.t !== b.dataset.t; });
+    plots.forEach(function (e) { if (p.contains(e.el)) draw(e); });
+  }
+  each(".tabs button", function (b) { b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(b.classList.contains("on"))); b.addEventListener("click", function () { openTab(b); }); });
+  each(".go", function (b) { b.addEventListener("click", function () {
+    var t = document.querySelector('#terminal .tabs button[data-t="' + b.dataset.go + '"]'); openTab(t);
+    $("terminal").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); setTimeout(function () { $("rEmail").focus({ preventScroll: true }); }, reduce ? 0 : 450);
+  }); });
 
   /* ------------------------------------------------------------------ the loop */
-  var lastOpen = null, lastI = -1, nextOrder = 0;
+  var lastMode = null, lastI = -1, nextOrder = 0, lastSlow = 0;
   function tick() {
     var now = Date.now(), ck = clock(now), open = ck.state === "open";
-    if (open && ck.i !== sim.i) { simStart(ck); if (lastI >= 0 && ck.i > lastI) view.ripples.push(now); lastI = ck.i; redraw("pHist"); }
-    if (open && now > nextOrder) { simOrder(); nextOrder = now + 500 + Math.random() * 2600; redraw("pLive"); }
+    if (open && ck.i !== sim.i) { simStart(ck); if (lastI >= 0 && ck.i > lastI) view.ripples.push(now); lastI = ck.i; redraw("pHist", "pYear", "pRaised", "pGpus"); }
+    if (open && SIM && now > nextOrder) { simOrder(); nextOrder = now + 500 + Math.random() * 2600; redraw("pLive"); }
+    if (open && now - lastSlow > 20000) { lastSlow = now; redraw("pYear", "pRaised"); }
     header(ck); ticket(ck); ladder(ck); tape(ck);
-    if (open !== lastOpen) {
-      lastOpen = open;
-      tag("liveTag", open ? "Rehearsal: simulated" : "No sale open", open ? "sim" : ""); tag("tapeTag", open ? "Rehearsal: simulated" : "No sale open", open ? "sim" : ""); tag("tickTag", open ? "Rehearsal: nothing is sent" : "Opens with the first sale", open ? "sim" : ""); tag("histTag", open ? "Rehearsal: simulated" : "No sale has closed", open ? "sim" : "");
-      $("liveTitle").textContent = open ? "What one BCU would cost if sale " + (ck.i + 1) + " closed now" : "What one BCU would cost if this sale closed now";
-      redraw("pLive"); redraw("pHist");
+    var mode = open ? (SIM ? "sim" : "real") : "closed";
+    if (mode !== lastMode) {
+      lastMode = mode;
+      var t = mode === "sim" ? "Simulated" : mode === "real" ? "Live" : "Not open", c = mode === "sim" ? "sim" : mode === "real" ? "live" : "";
+      ["liveTag", "tapeTag", "histTag", "raisedTag"].forEach(function (id) { tag(id, t, c); });
+      tag("yearTag", mode === "sim" ? "Simulated: one possible path" : t, c); tag("fleetTag", mode === "sim" ? "Simulated: one possible path" : t, c);
+      tag("tickTag", mode === "sim" ? "Simulated prices: the sale has not opened" : mode === "real" ? "Open" : "Opens with the first sale", c);
+      $("liveTitle").textContent = open ? "What one BCU costs if sale " + (ck.i + 1) + " closed now" : "What one BCU costs if this sale closed now";
+      redraw("pLive", "pHist", "pYear", "pRaised", "pGpus");
     }
   }
-  $("reh").addEventListener("click", function () {
-    REHEARSAL = !REHEARSAL; this.setAttribute("aria-pressed", String(REHEARSAL)); this.textContent = REHEARSAL ? "Stop the rehearsal" : "Run a rehearsal";
-    SALE_START = REHEARSAL ? Date.now() - (FIRST_MS + 36 * EACH_MS + 15.31 * HOUR) : null; sim.i = -1; lastI = -1; $("steps").textContent = ""; tick();
+  $("simSw").addEventListener("click", function () {
+    SIM = !SIM; this.setAttribute("aria-pressed", String(SIM)); this.textContent = SIM ? "Hide the simulation" : "Show the simulation";
+    $("simbar").classList.toggle("off", !SIM);
+    $("simText").textContent = SIM ? "Simulation. The sale has not opened yet, so the prices, orders and totals marked in gold are simulated to show how it will run." : "The sale has not opened yet. Its date will be announced to everyone who registers.";
+    sim.i = -1; lastI = -1; $("steps").textContent = ""; tick();
   });
-  if (new URLSearchParams(location.search).has("rehearsal")) $("reh").click();
+  if (!SIM) { SIM = true; $("simSw").click(); }
   tick(); setInterval(tick, 250);
 })();
 </script>
