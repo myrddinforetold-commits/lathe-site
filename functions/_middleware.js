@@ -3,7 +3,7 @@
 // robots.txt and sitemap to its own files before static files are served.
 const SITES = [
   [/(^|\.)lathesports\.com$/, { '/': '/sports', '/robots.txt': '/sports-robots.txt', '/sitemap.xml': '/sports-sitemap.xml' }],
-  [/(^|\.)bitcomp\.network$/, { '/': '/bitcomp', '/check': '/bitcomp-check', '/link': '/bitcomp-link', '/robots.txt': '/bitcomp-robots.txt', '/sitemap.xml': '/bitcomp-sitemap.xml',
+  [/(^|\.)bitcomp\.network$/, { '/': '/bitcomp', '/sale': '/bitcomp-sale', '/portal': '/bitcomp-terminal', '/whitepaper': '/bitcomp-whitepaper', '/check': '/bitcomp-check', '/link': '/bitcomp-link', '/robots.txt': '/bitcomp-robots.txt', '/sitemap.xml': '/bitcomp-sitemap.xml',
     '/favicon.ico': '/bitcomp-favicon.ico', '/favicon.svg': '/bitcomp-favicon.svg', '/apple-touch-icon.png': '/bitcomp-apple-touch-icon.png' }],
   [/\.pages\.dev$/, { '/check': '/bitcomp-check', '/link': '/bitcomp-link', '/door': '/bitcomp-door', '/sale': '/bitcomp-sale', '/portal': '/bitcomp-terminal', '/whitepaper': '/bitcomp-whitepaper', '/deploy': '/bitcomp-deploy' }], // previews: same short path for the GPU check
 ];
