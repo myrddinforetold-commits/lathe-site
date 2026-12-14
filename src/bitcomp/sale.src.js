@@ -55,7 +55,7 @@ function drawWallets() {
   if (!S.wallets.length && looking) { $('lvNone').textContent = 'Looking for your wallet…'; $('lvPhone').hidden = true; return; }
   $('lvNone').textContent = mobile ? 'No wallet found in this browser. Open this page inside your wallet app:' : 'No wallet found in this browser. Install a wallet extension such as MetaMask, Rabby, Trust Wallet or Coinbase Wallet, then reload. On a phone, open this page inside your wallet app.';
   const links = $('lvPhone'); links.textContent = ''; links.hidden = !(mobile && !S.wallets.length);
-  for (const [name, href] of [['MetaMask', 'https://metamask.app.link/dapp/' + bare], ['Trust Wallet', 'https://link.trustwallet.com/open_url?coin_id=60&url=' + here], ['Coinbase Wallet', 'https://go.cb-w.com/dapp?cb_url=' + here], ['Phantom', 'https://phantom.app/ul/browse/' + here + '?ref=' + encodeURIComponent(location.origin)]]) links.appendChild(el('a', { href, class: 'lv-w' }, name));
+  for (const [name, href] of [['MetaMask', 'https://metamask.app.link/dapp/' + bare], ['Trust Wallet', 'https://link.trustwallet.com/open_url?coin_id=60&url=' + location.origin + location.pathname], ['Coinbase Wallet', 'https://go.cb-w.com/dapp?cb_url=' + here], ['Phantom', 'https://phantom.app/ul/browse/' + here + '?ref=' + encodeURIComponent(location.origin)]]) links.appendChild(el('a', { href, class: 'lv-w' }, name));
 }
 
 const LISTENING = new WeakSet(); // wallets this page already listens to (never write to a wallet's own object)
