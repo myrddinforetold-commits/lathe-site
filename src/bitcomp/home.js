@@ -278,7 +278,9 @@ function init() {
   }
   const proof = proofSequence(), psteps = $$('.pstep li');
   if (proof) {
-    if (reduce) { proof.tl.progress(1); $('#network').classList.add('static'); psteps.forEach((li) => li.classList.add('on')); }
+    // on a phone the picture and the four steps do not fit one screen, so it is not pinned: the steps are shown in
+    // full and the picture in its finished state
+    if (reduce || isMobile()) { proof.tl.progress(1); $('#network').classList.add('static'); psteps.forEach((li) => li.classList.add('on')); }
     else {
       let lastPh = -1;
       ScrollTrigger.create({

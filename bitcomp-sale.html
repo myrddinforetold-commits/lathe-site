@@ -192,7 +192,7 @@ footer nav a:hover{color:var(--ink)}
   form{grid-template-columns:1fr}
 }
 
-/* ---- borrowed from the first Bitcomp site: supply as 1,000 cubes, and how a job is checked (drawn by /b/home.js?v=9eee5dd3e7) */
+/* ---- borrowed from the first Bitcomp site: supply as 1,000 cubes, and how a job is checked (drawn by /b/home.js?v=08749d4ca7) */
 .page>section.full{max-width:none;padding:clamp(80px,13vh,150px) 0 0}
 .wrap{max-width:calc(var(--w) + 2*var(--pad));margin:0 auto;padding:0 var(--pad)}
 .supply{position:relative;background:radial-gradient(60% 60% at 68% 50%,#141414 0%,#000 70%)}
@@ -246,6 +246,7 @@ footer nav a:hover{color:var(--ink)}
 .proof-stage svg{display:block;width:100%;height:auto}
 .proof-stage .cap{position:absolute;left:20px;bottom:16px;font-size:13px;color:var(--dim)}
 .proof.static .pstep li p{max-height:none;opacity:1} .proof.static .pstep li h4{opacity:1}
+.proof.static .proof-pin{min-height:0;padding:20px 0 0} .proof.static .pstep li::before{transform:scaleY(1);box-shadow:none;opacity:.5}
 @media (max-width:1060px){
   .proof-grid{grid-template-columns:minmax(0,1fr)}
   .supply-ui{grid-template-columns:minmax(0,1fr);align-items:start;padding-top:96px}
@@ -747,7 +748,7 @@ footer nav a:hover{color:var(--ink)}
   Array.prototype.forEach.call(document.querySelectorAll(".mk .tabs button"), function (b) { b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(b.classList.contains("on"))); b.addEventListener("click", function () { openTab(b); }); });
 })();
 </script>
-<script type="module" src="/b/home.js?v=9eee5dd3e7"></script>
+<script type="module" src="/b/home.js?v=08749d4ca7"></script>
 <script type="module" src="/b/door.js?v=0e6c4744ba"></script>
 <script nomodule>document.body.classList.add("nogl")</script>
 <script>setTimeout(function(){ if (!document.body.classList.contains("gl")) document.body.classList.add("nogl"); }, 20000);</script>
