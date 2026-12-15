@@ -613,7 +613,7 @@ footer p{max-width:120ch;margin-top:8px}
       var bcu = winBcu(ck.i), sold = 0, hi = 0, sum = 0, k;
       for (k = 0; k < ck.i; k++) { var t = simTotal(k), p = t / winBcu(k); sold += winBcu(k); hi = Math.max(hi, p); if (k) sum += p; }
       $("h").textContent = "The BCU sale is live";
-      $("hClose").textContent = "Round " + (ck.i + 1) + " of 351 closes in " + left(ck.left); $("hWhen").textContent = when(saleStart() + winStart(ck.i) + winLen(ck.i));
+      $("hClose").textContent = "Round " + (ck.i + 1) + " closes in " + left(ck.left); $("hWhen").textContent = when(saleStart() + winStart(ck.i) + winLen(ck.i));
       $("fOffer").textContent = num(bcu);
       if (FED) { $("fSent").textContent = usd(sim.sent); $("fPrice").textContent = px(sim.sent / bcu); $("fOrders").textContent = num(sim.count); }
       else { $("fSent").textContent = $("fPrice").textContent = $("fOrders").textContent = "…"; }
