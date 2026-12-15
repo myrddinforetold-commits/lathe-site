@@ -258,6 +258,21 @@ function proofSequence() {
 /* ---------------------------------------------------------------- provider client: live example data */
 
 function init() {
+  // pinned sections are set up in page order (How it works, then Supply), so each one's start allows for the
+  // pinned space of those above it
+  const proof = proofSequence(), psteps = $$('.pstep li');
+  if (proof) {
+    // on a phone the picture and the four steps do not fit one screen, so it is not pinned: the steps are shown in
+    // full and the picture in its finished state
+    if (reduce || isMobile()) { proof.tl.progress(1); $('#network').classList.add('static'); psteps.forEach((li) => li.classList.add('on')); }
+    else {
+      let lastPh = -1;
+      ScrollTrigger.create({
+        trigger: '.proof-pin', pin: true, start: 'top top', end: () => '+=' + innerHeight * (isMobile() ? 2 : 2.6), scrub: 0.5, anticipatePin: 1, animation: proof.tl,
+        onUpdate: (s) => { const ph = proof.phase(s.progress * proof.tl.duration()); if (ph !== lastPh) { lastPh = ph; psteps.forEach((li) => li.classList.toggle('on', +li.dataset.k === ph)); } },
+      });
+    }
+  }
   const supplyEl = $('#supply'), phases = $$('#supply .phases li'), legend = $$('#supply .supply-legend > div');
   if (supplyEl) {
     const showPhase = (ph) => { phases.forEach((li) => li.classList.toggle('on', +li.dataset.k === ph)); legend.forEach((d) => d.classList.toggle('on', +d.dataset.k <= ph)); };
@@ -276,19 +291,7 @@ function init() {
       ScrollTrigger.create({ trigger: supplyEl, start: 'top bottom', end: 'bottom top', onToggle: (s) => (s.isActive ? sup.start() : sup.stop()) });
     }
   }
-  const proof = proofSequence(), psteps = $$('.pstep li');
-  if (proof) {
-    // on a phone the picture and the four steps do not fit one screen, so it is not pinned: the steps are shown in
-    // full and the picture in its finished state
-    if (reduce || isMobile()) { proof.tl.progress(1); $('#network').classList.add('static'); psteps.forEach((li) => li.classList.add('on')); }
-    else {
-      let lastPh = -1;
-      ScrollTrigger.create({
-        trigger: '.proof-pin', pin: true, start: 'top top', end: () => '+=' + innerHeight * (isMobile() ? 2 : 2.6), scrub: 0.5, anticipatePin: 1, animation: proof.tl,
-        onUpdate: (s) => { const ph = proof.phase(s.progress * proof.tl.duration()); if (ph !== lastPh) { lastPh = ph; psteps.forEach((li) => li.classList.toggle('on', +li.dataset.k === ph)); } },
-      });
-    }
-  }
+  ScrollTrigger.sort(); ScrollTrigger.refresh();
   addEventListener('load', () => ScrollTrigger.refresh());
   // the pinned pictures start where their sections are; anything above them that changes height after the first
   // layout (web fonts arriving, the live market figure in "why now", the scenes) would leave them starting too early
