@@ -84,10 +84,13 @@ function supplyScene(canvas) {
     renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
     if (!copy || innerWidth >= 1060) { mobY = -5.5; mobS = Math.min(0.66, cam.aspect * 0.86); canvas.parentElement.style.removeProperty('--copy-end'); return; }
     const top = copy.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top + (innerWidth <= 700 ? 30 : 6); // on a phone, room for the open step's second line
-    const bottom = h - (innerWidth <= 700 ? 200 : 84); // on a phone the four totals sit under the cube as a list
+    const phone = innerWidth <= 700;
+    const bottom = h - (phone ? 150 : 84); // on a phone the four totals sit under the cube, two to a row
     const worldH = 2 * 42.1 * Math.tan((cam.fov * Math.PI) / 360);
-    mobY = (0.5 - (top + bottom) / 2 / h) * worldH + 1.2;
-    mobS = Math.max(0.3, Math.min(0.66, cam.aspect * 0.86, (((bottom - top) / h) * worldH) / 19));
+    // the block opens upwards more than downwards (the top layers lift by up to 5 cubes), so on a phone it is sized for its
+    // opened height and sits low enough that the lifted layers stay clear of the words above it
+    mobS = Math.max(0.3, Math.min(0.66, cam.aspect * 0.86, (((bottom - top) / h) * worldH) / (phone ? 22 : 19)));
+    mobY = (0.5 - (top + bottom) / 2 / h) * worldH + 1.2 - (phone ? 2.2 * mobS : 0);
     canvas.parentElement.style.setProperty('--copy-end', Math.round(top - 8) + 'px');
   };
   new ResizeObserver(layout).observe(canvas); if (copy) new ResizeObserver(layout).observe(copy); layout();
