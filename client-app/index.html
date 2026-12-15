@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcomp app (demo)</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bk" viewBox="18 18 64 64"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="lockup"><svg fill="#F0C25A" aria-hidden="true"><use href="#bk"/></svg><span>Bitcomp</span></div>
+  <button class="icon" id="gear" aria-label="Settings" style="visibility:hidden">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<main>
+  <section class="view" id="v-check" aria-labelledby="check-h">
+    <h1 id="check-h">Your machine</h1>
+    <p class="lede" id="machineLine">Reading your graphics cards.</p>
+    <ul class="gpus" id="gpus"></ul>
+    <p class="note" id="checkNote"></p>
+    <button class="btn" id="startBtn" disabled>Start providing</button>
+  </section>
+
+  <section class="view" id="v-link" aria-labelledby="link-h" hidden>
+    <h1 id="link-h">Link a wallet to get paid.</h1>
+    <p class="lede">Open the link, connect your wallet on Base and sign one message. Signing is free and moves nothing.</p>
+    <p class="code" id="code" aria-label="Link code"></p>
+    <button class="btn" id="openLink">Open the link</button>
+    <p class="note waiting"><i class="pulse" aria-hidden="true"></i>Waiting for your wallet</p>
+  </section>
+
+  <section class="view" id="v-dash" aria-labelledby="headline" hidden>
+    <div class="status-row"><span class="pill" id="pill">Starting</span><button class="btn ghost sm" id="pauseBtn">Pause</button></div>
+    <h1 id="headline">Getting ready</h1>
+    <p class="lede" id="subline"></p>
+    <div class="job" id="job" hidden>
+      <div class="job-top"><span id="jobModel"></span><span id="jobCount"></span></div>
+      <div class="bar" role="progressbar" aria-label="Current job" id="jobBarWrap"><b id="jobBar"></b></div>
+    </div>
+    <dl class="stats">
+      <div class="wide"><dt>Earned</dt><dd><span class="fig" id="earned">0</span> <span class="unit">points</span></dd><p class="hint">Points become BCU at launch.</p></div>
+      <div><dt>Jobs done</dt><dd class="fig" id="jobsDone">0</dd></div>
+      <div><dt>Checks passed in a row</dt><dd class="fig" id="streak">0</dd></div>
+    </dl>
+    <h2>Recent</h2>
+    <ol class="feed" id="feed"><li class="empty">Nothing yet.</li></ol>
+  </section>
+
+  <section class="view" id="v-settings" aria-labelledby="set-h" hidden>
+    <h1 id="set-h">Settings</h1>
+    <form id="settingsForm">
+      <fieldset>
+        <legend>When to provide</legend>
+        <label class="radio"><input type="radio" name="run_mode" value="always"> Whenever the app is running</label>
+        <label class="radio"><input type="radio" name="run_mode" value="hours"> Only between
+          <select name="from_hour" aria-label="From"></select> and <select name="to_hour" aria-label="Until"></select></label>
+      </fieldset>
+      <label class="switch"><input type="checkbox" name="start_with_computer"><span>Start Bitcomp with this computer</span></label>
+      <label class="field"><span>GPU</span><select name="gpu" id="gpuSelect"></select></label>
+      <div class="field"><span>Downloaded models</span><div class="row"><span id="cacheSize">0 MB</span><button type="button" class="link" id="clearCache">Clear</button></div></div>
+      <details>
+        <summary>Advanced</summary>
+        <label class="field"><span>Coordinator</span><input name="coordinator" type="url" spellcheck="false"></label>
+        <p class="small">Device <span id="deviceId"></span></p>
+      </details>
+      <p class="note" id="saveNote" role="status"></p>
+      <button class="btn" type="submit">Save</button>
+      <button class="btn ghost" type="button" id="back">Back</button>
+    </form>
+  </section>
+</main>
+
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
