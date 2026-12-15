@@ -60,9 +60,10 @@ function supplyScene(canvas) {
       const grid = new THREE.Vector3(x - 4.5, y0 + layer - 4.5, z - 4.5);
       const dir = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
       const scatter = dir.multiplyScalar(10 + rnd() * 16); scatter.y *= 0.7;
-      // keep the loose cubes off the words on the left and the totals below: squeeze the cloud towards the upper right
-      if (scatter.x < -4) scatter.x = -4 + (scatter.x + 4) * 0.2;
-      if (scatter.y < -6) scatter.y = -6 + (scatter.y + 6) * 0.3;
+      // keep the loose cubes off the words on the left and the totals below: fold those cubes back to the right and up,
+      // so the cloud stays even instead of piling into a wall at the edge
+      if (scatter.x < -4) scatter.x = -4 + (-4 - scatter.x);
+      if (scatter.y < -6) scatter.y = -6 + (-6 - scatter.y) * 0.8;
       const rq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), rnd() * Math.PI * 2);
       data.push({ grid, scatter, rq, layer, delay: clamp01(scatter.length() / 26) * 0.3 + rnd() * 0.1 });
       if (kind === 'd') mesh.setColorAt(k, new THREE.Color(((k / 2) | 0) % 2 ? 0xf2f2f2 : 0xc4c6ca));
