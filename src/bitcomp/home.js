@@ -321,9 +321,21 @@ function flywheelScene(fig) {
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
     renderer.setSize(W, H, false); cam.aspect = W / H;
     const narrow = W < 620; tilt.scale.setScalar(narrow ? 0.95 : 0.8); tilt.position.y = narrow ? 0 : -0.1;
-    cam.updateProjectionMatrix();
+    cam.updateProjectionMatrix(); fit();
   };
-  size(); new ResizeObserver(size).observe(canvas);
+  // shrink the wheel until every label sits inside the picture
+  const fit = () => {
+    if (!labels.length || !labels[0].offsetWidth) return;
+    for (let n = 0; n < 12; n++) {
+      tilt.updateMatrixWorld(true); place();
+      const over = labels.some((li) => {
+        const x = parseFloat(li.style.left), y = parseFloat(li.style.top), w = li.offsetWidth / 2, h = li.offsetHeight / 2;
+        return x - w < 4 || x + w > W - 4 || y - h < 4 || y + h > H - 4;
+      });
+      if (!over || tilt.scale.x < 0.45) break;
+      tilt.scale.multiplyScalar(0.95);
+    }
+  };
 
   const v = new THREE.Vector3(), c = new THREE.Vector3();
   let active = -1, raf = 0, last = 0, ang = Math.PI / 2 + 0.3, on = false;
@@ -355,6 +367,7 @@ function flywheelScene(fig) {
   const loop = (t) => { const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t; draw(dt); if (on) raf = requestAnimationFrame(loop); };
   const start = () => { if (on || reduce) return; on = true; last = 0; raf = requestAnimationFrame(loop); };
   const stop = () => { on = false; cancelAnimationFrame(raf); };
+  size(); new ResizeObserver(size).observe(canvas);
   draw(0);
   new IntersectionObserver((e) => (e[0].isIntersecting ? start() : stop()), { rootMargin: '120px' }).observe(canvas);
   return { start, stop };
