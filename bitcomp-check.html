@@ -6,7 +6,7 @@
 <title>Check your GPU: can it earn BCU? | Bitcomp</title>
 <meta name="description" content="Find out in about ten seconds whether your GPU can earn BCU on the Bitcomp network. NVIDIA, AMD and Macs. The check runs in your browser.">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#06120F">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="/bitcomp-favicon.ico" sizes="48x48">
 <link rel="icon" href="/bitcomp-favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/bitcomp-apple-touch-icon.png">
@@ -31,13 +31,13 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://bitcomp.network/#org","name":"Bitcomp","url":"https://bitcomp.network/","logo":"https://bitcomp.network/bitcomp-icon-512.png","email":"hello@latheintelligence.com","parentOrganization":{"@type":"Organization","name":"Decentralised Investment Group"}},{"@type":"WebSite","@id":"https://bitcomp.network/#site","url":"https://bitcomp.network/","name":"Bitcomp","publisher":{"@id":"https://bitcomp.network/#org"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://bitcomp.network/check#page","url":"https://bitcomp.network/check","name":"Check your GPU | Bitcomp","description":"Find out in about ten seconds whether your GPU can earn BCU on the Bitcomp network. NVIDIA, AMD and Macs. The check runs in your browser.","isPartOf":{"@id":"https://bitcomp.network/#site"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://bitcomp.network/bitcomp-check-og.jpg","width":1200,"height":630},"inLanguage":"en"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
 :root{
-  --bg:#06120F; --bg-up:#091814; --trace:#1C3931; --trace-hi:#2C5749;
-  --silk:#EEF2EC; --dim:#94AAA0; --gold:#F0C25A; --mint:#6FE3B0; --red:#FF8A7A; --via:#4E7268;
-  --sans:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; --dot:'Doto','Geist',system-ui,sans-serif;
+  --bg:#000000; --bg-up:#0A0A0A; --trace:#1F1F1F; --trace-hi:#333333;
+  --silk:#F2F2F2; --dim:#9A9A9A; --gold:#F0C25A; --mint:#6FE3B0; --red:#FF8A7A; --via:#8B93A1;
+  --sans:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif; --dot:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --ease:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box}
@@ -48,17 +48,17 @@ a{color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px);position:relative}
-.fig{font-family:var(--dot);font-weight:900;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.fig{font-family:var(--dot);font-weight:500;letter-spacing:.01em;font-variant-numeric:tabular-nums}
 body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 
-.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 30px;border-radius:999px;border:0;background:var(--gold);color:#10201A;font:600 17px/1 var(--sans);text-decoration:none;cursor:pointer;overflow:hidden;isolation:isolate;box-shadow:0 0 0 1px rgba(255,226,150,.5) inset,0 10px 40px -10px rgba(240,194,90,.7);transition:box-shadow .3s var(--ease),opacity .3s}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 30px;border-radius:999px;border:0;background:var(--gold);color:#0A0A0A;font:600 17px/1 var(--sans);text-decoration:none;cursor:pointer;overflow:hidden;isolation:isolate;box-shadow:0 0 0 1px rgba(255,226,150,.5) inset,0 10px 40px -10px rgba(240,194,90,.7);transition:box-shadow .3s var(--ease),opacity .3s}
 .btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);transition:transform .8s var(--ease)}
 .btn:hover::after{transform:translateX(120%)}
 .btn:disabled{opacity:.55;cursor:default}
 .btn.sm{min-height:42px;padding:0 20px;font-size:15px}
-.btn.ghost{background:rgba(238,242,236,.06);color:var(--silk);box-shadow:0 0 0 1px var(--trace-hi) inset}
+.btn.ghost{background:rgba(242,242,242,.06);color:var(--silk);box-shadow:0 0 0 1px var(--trace-hi) inset}
 
-.nav{position:fixed;left:0;right:0;top:0;z-index:50;background:rgba(6,18,15,.72);backdrop-filter:blur(16px);border-bottom:1px solid rgba(44,87,73,.5)}
+.nav{position:fixed;left:0;right:0;top:0;z-index:50;background:rgba(0,0,0,.72);backdrop-filter:blur(16px);border-bottom:1px solid rgba(85,85,85,.5)}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
 .lockup{display:inline-flex;align-items:center;gap:.42em;line-height:1;text-decoration:none;font-weight:600;letter-spacing:-.035em;font-size:22px}
 .lockup svg{width:1em;height:1em;filter:drop-shadow(0 0 10px rgba(240,194,90,.6))}
@@ -68,20 +68,20 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
 
 .hero{position:relative;min-height:100svh;display:flex;align-items:center;padding:112px 0 64px;overflow:hidden}
 #grid{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(70% 80% at 22% 50%,rgba(6,18,15,.92),rgba(6,18,15,.4) 60%,rgba(6,18,15,.2))}
+.hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(70% 80% at 22% 50%,rgba(0,0,0,.92),rgba(0,0,0,.4) 60%,rgba(0,0,0,.2))}
 .hero .wrap{z-index:2}
 .hero-grid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:48px clamp(40px,6vw,96px);align-items:center}
 .copy{display:flex;flex-direction:column;gap:26px}
-.eyebrow{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;font-size:14px;padding:8px 16px 8px 12px;border-radius:999px;background:rgba(6,18,15,.6);box-shadow:0 0 0 1px var(--trace-hi) inset}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;font-size:14px;padding:8px 16px 8px 12px;border-radius:999px;background:rgba(0,0,0,.6);box-shadow:0 0 0 1px var(--trace-hi) inset}
 .eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
 h1{font-size:clamp(52px,7.6vw,118px);font-weight:600;letter-spacing:-.06em;line-height:.9}
-.lede{font-size:clamp(18px,1.6vw,21px);color:#C3D1CA;max-width:46ch}
+.lede{font-size:clamp(18px,1.6vw,21px);color:#C8C8C8;max-width:46ch}
 .actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .committed{font-size:15px;color:var(--dim)}
-.committed b{color:var(--gold);font-family:var(--dot);font-weight:900;font-size:22px;letter-spacing:.01em}
+.committed b{color:var(--gold);font-family:var(--dot);font-weight:500;font-size:22px;letter-spacing:.01em}
 
-.scanner{position:relative;border-radius:22px;padding:24px;background:linear-gradient(160deg,rgba(14,36,30,.8),rgba(6,18,15,.75));backdrop-filter:blur(18px);box-shadow:0 40px 120px -40px rgba(0,0,0,.9),0 0 80px -30px rgba(240,194,90,.3);overflow:hidden;isolation:isolate}
-.scanner::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:conic-gradient(from var(--a),rgba(44,87,73,.7) 0deg,rgba(44,87,73,.7) 200deg,var(--gold) 270deg,#FFF1C9 290deg,var(--gold) 310deg,rgba(44,87,73,.7) 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 6s linear infinite;pointer-events:none}
+.scanner{position:relative;border-radius:22px;padding:24px;background:linear-gradient(160deg,rgba(20,20,20,.8),rgba(0,0,0,.75));backdrop-filter:blur(18px);box-shadow:0 40px 120px -40px rgba(0,0,0,.9),0 0 80px -30px rgba(240,194,90,.3);overflow:hidden;isolation:isolate}
+.scanner::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:conic-gradient(from var(--a),rgba(85,85,85,.7) 0deg,rgba(85,85,85,.7) 200deg,var(--gold) 270deg,#FFF1C9 290deg,var(--gold) 310deg,rgba(85,85,85,.7) 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 6s linear infinite;pointer-events:none}
 @keyframes spin{to{--a:360deg}}
 .scan-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .scan-top h2{font-size:20px;letter-spacing:-.02em}
@@ -97,7 +97,7 @@ h1{font-size:clamp(52px,7.6vw,118px);font-weight:600;letter-spacing:-.06em;line-
 .lbl{font-size:15px;color:var(--dim)}
 .val{font-size:15px;font-weight:500;text-align:right;max-width:23ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .val.fig{font-size:18px;font-weight:900}
-.bar{grid-column:2 / 4;height:6px;border-radius:6px;background:rgba(44,87,73,.5);overflow:hidden}
+.bar{grid-column:2 / 4;height:6px;border-radius:6px;background:rgba(85,85,85,.5);overflow:hidden}
 .bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#FFE3A0);box-shadow:0 0 12px var(--gold);transition:width .25s linear}
 .scanline{position:absolute;left:0;right:0;height:80px;top:-80px;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(240,194,90,.12),transparent);opacity:0}
 .scanner.running .scanline{opacity:1;animation:sweep 1.6s linear infinite}
@@ -107,19 +107,19 @@ h1{font-size:clamp(52px,7.6vw,118px);font-weight:600;letter-spacing:-.06em;line-
 .result{padding:clamp(72px,9vw,120px) 0;border-top:1px solid var(--trace);background:var(--bg-up)}
 .result[hidden]{display:none}
 .res-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start}
-.card{position:relative;border-radius:22px;padding:clamp(24px,3vw,36px);background:linear-gradient(180deg,rgba(238,242,236,.04),rgba(238,242,236,.01));box-shadow:0 0 0 1px var(--trace) inset}
+.card{position:relative;border-radius:22px;padding:clamp(24px,3vw,36px);background:linear-gradient(180deg,rgba(242,242,242,.04),rgba(242,242,242,.01));box-shadow:0 0 0 1px var(--trace) inset}
 .verdict{display:flex;flex-direction:column;gap:18px}
 .verdict.good{box-shadow:0 0 0 1px rgba(111,227,176,.5) inset,0 0 80px -30px rgba(111,227,176,.5)}
 .verdict.wait{box-shadow:0 0 0 1px rgba(240,194,90,.5) inset,0 0 80px -30px rgba(240,194,90,.45)}
 .verdict.bad{box-shadow:0 0 0 1px rgba(255,138,122,.45) inset}
 .tier{align-self:flex-start;font-size:14px;font-weight:600;border-radius:999px;padding:6px 14px}
-.good .tier{color:#06120F;background:var(--mint)}
-.wait .tier{color:#10201A;background:var(--gold)}
-.bad .tier{color:#06120F;background:var(--red)}
+.good .tier{color:#000000;background:var(--mint)}
+.wait .tier{color:#0A0A0A;background:var(--gold)}
+.bad .tier{color:#000000;background:var(--red)}
 .verdict h2{font-size:clamp(34px,4.4vw,60px);font-weight:600;letter-spacing:-.045em;line-height:1}
 .verdict p{color:var(--dim);max-width:56ch}
 .specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
-.specs div{border-radius:14px;padding:14px;background:rgba(238,242,236,.03);box-shadow:0 0 0 1px var(--trace) inset}
+.specs div{border-radius:14px;padding:14px;background:rgba(242,242,242,.03);box-shadow:0 0 0 1px var(--trace) inset}
 .specs .fig{display:block;font-size:28px;color:var(--gold);text-shadow:0 0 18px rgba(240,194,90,.45)}
 .specs p{font-size:13px;color:var(--dim);margin-top:6px}
 .can{list-style:none;display:flex;flex-direction:column;gap:8px}
@@ -134,9 +134,9 @@ h1{font-size:clamp(52px,7.6vw,118px);font-weight:600;letter-spacing:-.06em;line-
 .side{display:flex;flex-direction:column;gap:20px}
 .fld{display:flex;flex-direction:column;gap:8px}
 .fld > span{font-size:15px;color:var(--dim)}
-input,select{width:100%;font:400 17px/1.4 var(--sans);color:var(--silk);background:rgba(3,10,8,.6);border:0;box-shadow:0 0 0 1px var(--trace-hi) inset;border-radius:12px;padding:13px 14px;min-height:52px}
+input,select{width:100%;font:400 17px/1.4 var(--sans);color:var(--silk);background:rgba(0,0,0,.6);border:0;box-shadow:0 0 0 1px var(--trace-hi) inset;border-radius:12px;padding:13px 14px;min-height:52px}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}
-option{background:#0B1D18}
+option{background:#0A0A0A}
 input:focus,select:focus{outline:none;box-shadow:0 0 0 1px var(--gold) inset,0 0 0 4px rgba(240,194,90,.15)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 form{display:flex;flex-direction:column;gap:16px}
@@ -175,6 +175,21 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
   .val{max-width:16ch}
 }
 @media (prefers-reduced-motion:reduce){.scanner::before,.checks li.busy > i,.scanner.running .scanline{animation:none}}
+
+/* header and footer as on the home page */
+.top{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:20px;height:64px;padding:0 clamp(20px,4.4vw,72px);background:rgba(0,0,0,.86);backdrop-filter:blur(14px);border-bottom:1px solid #1F1F1F}
+.top .lockup{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--sans);letter-spacing:-.035em;color:#F2F2F2}
+.top .lockup svg{width:20px;height:20px;fill:var(--gold);filter:none}
+.top nav{display:flex;align-items:center;gap:clamp(14px,2.4vw,34px);font-size:15px}
+.top nav a{color:#B8B8B8;text-decoration:none} .top nav a:hover{color:#F2F2F2}
+.top .enter{font:500 15px/1 var(--sans);padding:12px 18px;border-radius:999px;background:var(--gold);color:#0A0A0A!important;white-space:nowrap}
+.top .enter:hover{background:#fff}
+@media (max-width:860px){.top nav a:not(.enter){display:none}}
+footer.site{border-top:0;padding:clamp(80px,12vh,140px) clamp(20px,4.4vw,72px) 32px;color:#7A7A7A;font-size:13px;line-height:1.55;overflow:hidden}
+footer.site p{max-width:120ch;margin-top:8px;color:#7A7A7A}
+footer.site nav{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:15px;margin-bottom:8px}
+footer.site nav a{color:#B8B8B8;text-decoration:none} footer.site nav a:hover{color:#F2F2F2}
+footer.site .word{font:700 clamp(80px,21vw,330px)/.8 var(--sans);letter-spacing:-.07em;color:transparent;-webkit-text-stroke:1px rgba(51,51,51,.9);user-select:none;margin:26px 0 4px}
 </style>
 </head>
 <body>
@@ -182,15 +197,9 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
   <symbol id="bk" viewBox="18 18 64 64"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></symbol>
 </defs></svg>
 
-<header class="nav">
-  <div class="wrap">
-    <a class="lockup" href="/" aria-label="Bitcomp, home"><svg fill="#F0C25A" aria-hidden="true"><use href="#bk"/></svg><span>Bitcomp</span></a>
-    <nav aria-label="Main">
-      <a href="/#network">How the network works</a>
-      <a href="/#sale">The sale</a>
-      <a class="btn sm" href="#tiers">Requirements</a>
-    </nav>
-  </div>
+<header class="top" id="bar">
+  <a class="lockup" href="/" aria-label="Bitcomp, home"><svg viewBox="18 18 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M50 18 A32 32 0 1 0 50.01 18 Z M46 28 V35.6 A15 15 0 1 0 54 35.6 V28 Z"/></svg>Bitcomp</a>
+  <nav aria-label="Main"><a href="/#about">About</a><a href="/#how">How it works</a><a href="#tiers">Requirements</a><a href="/whitepaper">Whitepaper</a><a class="enter" href="/portal">Enter the sale portal</a></nav>
 </header>
 
 <main>
@@ -286,12 +295,11 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
 </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <a class="lockup" href="/" style="font-size:18px"><svg fill="#F0C25A" aria-hidden="true"><use href="#bk"/></svg><span>Bitcomp</span></a>
-    <p>The check is an estimate from what your browser can see; final eligibility is confirmed by the Bitcomp client. Requirements are a draft and may change before the provider network opens. Points earned during the peer network become BCU at launch.</p>
-    <p>&copy; 2026 Decentralised Investment Group. The provider network has not launched yet. BCU is sold in a public sale run by smart contracts on Base, under the buyer terms; its price floats and can fall as well as rise. Nothing on this page is investment advice.</p>
-  </div>
+<footer class="site">
+  <nav aria-label="Footer"><a href="/">Home</a><a href="/portal">Sale portal</a><a href="/whitepaper">Whitepaper</a><a href="https://t.me/bitcompnetwork" rel="noopener">Telegram</a><a href="https://x.com/bitcompnetwork" rel="noopener">X</a><a href="https://latheintelligence.com" rel="noopener">Lathe Intelligence</a></nav>
+  <div class="word" aria-hidden="true">Bitcomp</div>
+  <p>The check is an estimate from what your browser can see; final eligibility is confirmed by the Bitcomp client. Requirements are a draft and may change before the provider network opens. Points earned during the peer network become BCU at launch.</p>
+  <p>&copy; 2026 Decentralised Investment Group. The provider network has not launched yet. BCU is sold in a public sale run by smart contracts on Base, under the buyer terms; its price floats and can fall as well as rise. Nothing on this page is investment advice.</p>
 </footer>
 
 <script>
@@ -563,36 +571,36 @@ footer p{font-size:13px;color:var(--dim);max-width:90ch;margin-top:10px}
     var cv = $("shareCv"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height, card = state.card;
     var sans = "Geist, system-ui, -apple-system, 'Segoe UI', sans-serif", dot = "Doto, Geist, system-ui, sans-serif";
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = "alphabetic"; ctx.textAlign = "left"; ctx.shadowBlur = 0;
-    ctx.fillStyle = "#06120F"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, W, H);
     // board traces, then a glow behind the figures
-    ctx.strokeStyle = "rgba(44,87,73,.34)"; ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(85,85,85,.34)"; ctx.lineWidth = 1;
     for (var gx = 60; gx < W; gx += 60) { ctx.beginPath(); ctx.moveTo(gx + .5, 0); ctx.lineTo(gx + .5, H); ctx.stroke(); }
     for (var gy = 45; gy < H; gy += 60) { ctx.beginPath(); ctx.moveTo(0, gy + .5); ctx.lineTo(W, gy + .5); ctx.stroke(); }
     var glow = ctx.createRadialGradient(W * .82, H * .2, 0, W * .82, H * .2, 620);
     glow.addColorStop(0, "rgba(111,227,176,.22)"); glow.addColorStop(1, "rgba(111,227,176,0)"); ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-    var fade = ctx.createLinearGradient(0, 0, 0, H); fade.addColorStop(0, "rgba(6,18,15,.2)"); fade.addColorStop(1, "rgba(6,18,15,.92)"); ctx.fillStyle = fade; ctx.fillRect(0, 0, W, H);
+    var fade = ctx.createLinearGradient(0, 0, 0, H); fade.addColorStop(0, "rgba(0,0,0,.2)"); fade.addColorStop(1, "rgba(0,0,0,.92)"); ctx.fillStyle = fade; ctx.fillRect(0, 0, W, H);
     // lockup and address
     ctx.save(); ctx.translate(64, 52); ctx.scale(.75, .75); ctx.translate(-18, -18); ctx.fillStyle = "#F0C25A"; ctx.fill(new Path2D(MARK), "evenodd"); ctx.restore();
-    ctx.fillStyle = "#EEF2EC"; ctx.font = "600 34px " + sans; ctx.fillText("Bitcomp", 126, 88);
-    ctx.fillStyle = "#94AAA0"; ctx.font = "500 24px " + sans; ctx.textAlign = "right"; ctx.fillText("bitcomp.network/check", W - 64, 86); ctx.textAlign = "left";
+    ctx.fillStyle = "#F2F2F2"; ctx.font = "600 34px " + sans; ctx.fillText("Bitcomp", 126, 88);
+    ctx.fillStyle = "#9A9A9A"; ctx.font = "500 24px " + sans; ctx.textAlign = "right"; ctx.fillText("bitcomp.network/check", W - 64, 86); ctx.textAlign = "left";
     // tier
     ctx.font = "600 26px " + sans; var tw = ctx.measureText(c.tag).width + 44;
-    ctx.fillStyle = "#6FE3B0"; pill(ctx, 64, 150, tw, 50, 25); ctx.fill(); ctx.fillStyle = "#06120F"; ctx.fillText(c.tag, 86, 184);
+    ctx.fillStyle = "#6FE3B0"; pill(ctx, 64, 150, tw, 50, 25); ctx.fill(); ctx.fillStyle = "#000000"; ctx.fillText(c.tag, 86, 184);
     // the card
-    ctx.fillStyle = "#EEF2EC"; fitText(ctx, card.name, 600, 92, 48, sans, W - 128); ctx.fillText(card.name, 62, 300);
-    ctx.fillStyle = "#94AAA0"; ctx.font = "500 30px " + sans;
+    ctx.fillStyle = "#F2F2F2"; fitText(ctx, card.name, 600, 92, 48, sans, W - 128); ctx.fillText(card.name, 62, 300);
+    ctx.fillStyle = "#9A9A9A"; ctx.font = "500 30px " + sans;
     ctx.fillText(c.can.length ? "Takes " + c.can.join(", ").toLowerCase() + "." : c.title, 64, 352, W - 128);
     // figures
     var figs = []; if (card.vram) figs.push([card.vram + " GB", "GPU memory"]); if (state.tflops) figs.push([fmt(state.tflops, 1), "TFLOPS measured in the browser"]);
     figs.forEach(function (f, i) {
       var x = 64 + i * 360;
-      ctx.fillStyle = "rgba(238,242,236,.04)"; pill(ctx, x, 398, 336, 132, 18); ctx.fill(); ctx.strokeStyle = "rgba(44,87,73,.9)"; ctx.stroke();
+      ctx.fillStyle = "rgba(242,242,242,.04)"; pill(ctx, x, 398, 336, 132, 18); ctx.fill(); ctx.strokeStyle = "rgba(85,85,85,.9)"; ctx.stroke();
       ctx.fillStyle = "#F0C25A"; ctx.shadowColor = "rgba(240,194,90,.5)"; ctx.shadowBlur = 22; ctx.font = "900 58px " + dot; ctx.fillText(f[0], x + 24, 468); ctx.shadowBlur = 0;
-      ctx.fillStyle = "#94AAA0"; ctx.font = "500 21px " + sans; ctx.fillText(f[1], x + 24, 506);
+      ctx.fillStyle = "#9A9A9A"; ctx.font = "500 21px " + sans; ctx.fillText(f[1], x + 24, 506);
     });
     // the question
-    ctx.fillStyle = "#EEF2EC"; ctx.font = "600 40px " + sans; ctx.fillText("Can your GPU run AI jobs?", 64, 606);
-    ctx.fillStyle = "#94AAA0"; ctx.font = "500 24px " + sans; ctx.textAlign = "right"; ctx.fillText("A ten-second check in your browser", W - 64, 604); ctx.textAlign = "left";
+    ctx.fillStyle = "#F2F2F2"; ctx.font = "600 40px " + sans; ctx.fillText("Can your GPU run AI jobs?", 64, 606);
+    ctx.fillStyle = "#9A9A9A"; ctx.font = "500 24px " + sans; ctx.textAlign = "right"; ctx.fillText("A ten-second check in your browser", W - 64, 604); ctx.textAlign = "left";
     cv.setAttribute("aria-label", "Result card: " + card.name + ", " + c.tag + (card.vram ? ", " + card.vram + " GB of GPU memory" : "") + (state.tflops ? ", " + fmt(state.tflops, 1) + " TFLOPS measured in the browser" : "") + ".");
   }
   function shareText(c) {
