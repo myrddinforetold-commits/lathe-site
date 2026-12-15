@@ -1,5 +1,5 @@
 // Live buying in the sale portal: wallet connection (any installed wallet), buyer sign-off, USDC and ETH
-// purchases on Base, and claims. Bundled into /b/sale.js by build-sale.mjs. Stays hidden until the sale's
+// purchases on Base, paying with another token (swapped to USDC on Base through LI.FI first), and claims. Bundled into /b/sale.js by build-sale.mjs. Stays hidden until the sale's
 // address is configured on the server (GET /api/approve says so).
 import { BrowserProvider, JsonRpcProvider, Contract, parseUnits, formatUnits, parseEther, formatEther, getAddress } from 'ethers';
 import SALE_ABI from './abi/sale-abi.json';
@@ -17,7 +17,7 @@ const el = (tag, attrs = {}, text) => { const n = document.createElement(tag); f
 const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
 const usd = (v) => '$' + Number(formatUnits(v, 6)).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const bcu = (v) => Number(formatUnits(v, 18)).toLocaleString('en-US', { maximumFractionDigits: 0 });
-const S = { wallets: [], w: null, provider: null, signer: null, addr: null, chain: null, cfg: null, approval: null, asset: 'USDC', busy: false };
+const S = { wallets: [], w: null, provider: null, signer: null, addr: null, chain: null, cfg: null, approval: null, asset: 'USDC', busy: false, swapping: false };
 
 // ---- wallets: every installed wallet announces itself (EIP-6963); older ones only set window.ethereum
 // Wallets reach the page in different ways and at different times. Desktop extensions announce themselves
@@ -64,7 +64,7 @@ async function connect(w) {
   S.w = w; S.provider = new BrowserProvider(w.provider, 'any');
   const accts = await S.provider.send('eth_requestAccounts', []);
   if (!accts.length) throw new Error('The wallet did not share an account.');
-  if (w.provider.on && !LISTENING.has(w.provider)) { LISTENING.add(w.provider); const onChange = () => { if (S.w && S.w.provider === w.provider) refresh().catch(fail); }; w.provider.on('accountsChanged', onChange); w.provider.on('chainChanged', onChange); }
+  if (w.provider.on && !LISTENING.has(w.provider)) { LISTENING.add(w.provider); const onChange = () => { if (S.w && S.w.provider === w.provider && !S.swapping) refresh().catch(fail); }; w.provider.on('accountsChanged', onChange); w.provider.on('chainChanged', onChange); }
   await refresh();
 }
 async function refresh() {
@@ -74,8 +74,8 @@ async function refresh() {
   S.signer = await S.provider.getSigner(); S.addr = getAddress(accts[0]);
   S.chain = Number((await S.provider.getNetwork()).chainId);
   S.approval = null;
-  if (S.chain === BASE) {
-    const sale = new Contract(S.cfg.sale, SALE_ABI, S.provider);
+  {
+    const sale = new Contract(S.cfg.sale, SALE_ABI, baseRead());
     const until = Number(await sale.approvedUntil(S.addr));
     if (await sale.revoked(S.addr)) S.approval = { revoked: true };
     else if (until > Date.now() / 1000) S.approval = { onChain: true };
@@ -133,9 +133,7 @@ async function buy() {
     if (S.asset === 'USDC') {
       const value = parseUnits(amt, 6), token = new Contract(USDC, ERC20, S.signer);
       if ((await token.balanceOf(S.addr)) < value) throw new Error('This wallet holds less USDC on Base than that amount.');
-      if ((await token.allowance(S.addr, S.cfg.sale)) < value) { const s1 = step('Allow the sale to take ' + usd(value) + ' USDC: approve in your wallet…'); const a = await token.approve(S.cfg.sale, value); s1.textContent = 'Allowance sent, waiting for Base…'; await a.wait(); s1.textContent = 'USDC allowance set'; s1.className = 'ok'; }
-      const s2 = step('Pay ' + usd(value) + ' into round ' + (Number(w) + 1) + ': approve in your wallet…');
-      tx = await sale.buyWithUsdc(value, expiry, sig); s2.textContent = 'Sent, waiting for Base…'; S._s = s2;
+      tx = await payUsdc(sale, value, w, expiry, sig);
     } else {
       const value = parseEther(amt);
       if ((await S.provider.getBalance(S.addr)) <= value) throw new Error('This wallet holds less ETH on Base than that amount plus the network fee.');
@@ -151,6 +149,172 @@ async function buy() {
   } catch (e) { fail(e); } finally { busy(false); }
   await draw();
 }
+async function payUsdc(sale, value, w, expiry, sig) {
+  const token = new Contract(USDC, ERC20, S.signer);
+  if ((await token.allowance(S.addr, S.cfg.sale)) < value) { const s1 = step('Allow the sale to take ' + usd(value) + ' USDC: approve in your wallet…'); const a = await token.approve(S.cfg.sale, value); s1.textContent = 'Allowance sent, waiting for Base…'; await a.wait(); s1.textContent = 'USDC allowance set'; s1.className = 'ok'; }
+  const s2 = step('Pay ' + usd(value) + ' into round ' + (Number(w) + 1) + ': approve in your wallet…');
+  const tx = await sale.buyWithUsdc(value, expiry, sig); s2.textContent = 'Sent, waiting for Base…'; S._s = s2;
+  return tx;
+}
+
+// ---- paying with another token: LI.FI finds a swap (and a bridge, from another network) into USDC on Base, in the
+// buyer's own wallet; then the USDC buys in the round like any USDC purchase. Nothing about the sale changes.
+const LIFI = 'https://li.quest/v1', MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';
+const MC_ABI = ['function aggregate3((address target,bool allowFailure,bytes callData)[]) payable returns ((bool success,bytes returnData)[])', 'function getEthBalance(address) view returns (uint256)'];
+const NATIVE = '0x0000000000000000000000000000000000000000';
+const SWAP_FROM = [[8453, 'Base'], [1, 'Ethereum'], [42161, 'Arbitrum'], [10, 'Optimism'], [137, 'Polygon'], [56, 'BNB Chain'], [43114, 'Avalanche']];
+// well-known tokens worth looking for in a wallet; anything else can be pasted by its address
+const MAJOR = new Set('ETH WETH USDT USDC USDC.E DAI WBTC CBBTC BTCB BNB WBNB POL MATIC WPOL AVAX WAVAX ARB OP LINK UNI AAVE WSTETH CBETH RETH WEETH EURC USDE PYUSD USDS FDUSD TUSD FRAX GHO CRV LDO PEPE SHIB DEGEN AERO BRETT VIRTUAL TOSHI ZRO ENA EIGEN MORPHO COMP MKR SKY'.split(' '));
+const SW = { chains: null, tokens: {}, held: [], tok: null, quote: null, timer: 0, n: 0 };
+const lifi = async (path) => { const r = await fetch(LIFI + path); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.message || 'The swap service did not answer. Try again.'); return j; };
+const units = (v, d) => Number(formatUnits(v, d)).toLocaleString('en-US', { maximumFractionDigits: d > 8 ? 6 : d });
+const dollars = (n) => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function swapChains() {
+  if (!SW.chains) { const j = await lifi('/chains?chainTypes=EVM'); SW.chains = {}; for (const c of j.chains) SW.chains[c.id] = c; }
+  return SW.chains;
+}
+const fromChain = () => Number($('lvFrom').value || BASE);
+const readRpc = (id) => new JsonRpcProvider(id === BASE ? RPC : SW.chains[id].metamask.rpcUrls[0], id, { staticNetwork: true });
+// the tokens this wallet holds on a network, among the well-known ones, most valuable first
+async function loadHeld() {
+  const id = fromChain(), n = ++SW.n, sel = $('lvTok');
+  sel.textContent = ''; sel.appendChild(el('option', { value: '' }, 'Looking at this wallet…')); SW.tok = null; showQuote('');
+  try {
+    await swapChains();
+    if (!SW.tokens[id]) SW.tokens[id] = (await lifi('/tokens?chains=' + id)).tokens[id] || [];
+    let list = SW.tokens[id].filter((t) => t.verificationStatus === 'verified' && Number(t.priceUSD) > 0 && MAJOR.has((t.coinKey || t.symbol).toUpperCase()));
+    if (id === BASE) list = list.filter((t) => t.address !== NATIVE && t.address.toLowerCase() !== USDC.toLowerCase()); // those two have their own buttons
+    const mc = new Contract(MULTICALL, MC_ABI, readRpc(id)), erc = new Contract(USDC, ERC20).interface;
+    const calls = list.map((t) => (t.address === NATIVE ? { target: MULTICALL, allowFailure: true, callData: mc.interface.encodeFunctionData('getEthBalance', [S.addr]) } : { target: t.address, allowFailure: true, callData: erc.encodeFunctionData('balanceOf', [S.addr]) }));
+    const res = calls.length ? await mc.aggregate3.staticCall(calls) : [];
+    if (n !== SW.n) return;
+    SW.held = list.map((t, i) => ({ ...t, bal: res[i] && res[i].success && res[i].returnData.length >= 66 ? BigInt(res[i].returnData.slice(0, 66)) : 0n }))
+      .filter((t) => t.bal > 0n).map((t) => ({ ...t, usd: Number(formatUnits(t.bal, t.decimals)) * Number(t.priceUSD) }))
+      .filter((t) => t.usd >= 0.5).sort((a, b) => b.usd - a.usd);
+  } catch (e) { if (n !== SW.n) return; SW.held = []; }
+  sel.textContent = '';
+  for (const t of SW.held) sel.appendChild(el('option', { value: t.address }, t.symbol + ' · ' + units(t.bal, t.decimals) + ' (' + dollars(t.usd) + ')'));
+  if (!SW.held.length) sel.appendChild(el('option', { value: '' }, 'No well-known tokens found in this wallet on ' + chainName(id)));
+  sel.appendChild(el('option', { value: 'paste' }, 'Another token: paste its address'));
+  pickTok().catch(fail);
+}
+async function pickTok() {
+  const v = $('lvTok').value; $('lvPasteRow').hidden = v !== 'paste'; SW.tok = null; showQuote('');
+  if (v === 'paste') { const a = $('lvPaste').value.trim(); if (!/^0x[0-9a-fA-F]{40}$/.test(a)) return; const t = await lifi('/token?chain=' + fromChain() + '&token=' + a); if (t.verificationStatus === 'flagged') return showQuote('This token is flagged by the swap service\'s safety checks, so it cannot be used here.'); SW.tok = t; }
+  else SW.tok = SW.held.find((t) => t.address === v) || null;
+  $('lvUnit').textContent = SW.tok ? SW.tok.symbol : '';
+  requote();
+}
+function showQuote(t) { $('lvQuote').textContent = t; }
+function swapAmount() { const v = $('lvAmt').value.replace(/,/g, '').trim(); if (!SW.tok) throw new Error('Choose a token to pay with.'); if (!/^\d+(\.\d+)?$/.test(v) || Number(v) <= 0) throw new Error('Enter an amount of ' + SW.tok.symbol + '.'); return parseUnits(v, SW.tok.decimals); }
+// a little of the payment can arrive as ETH on Base, for the purchase's network fee, when the wallet has none there
+async function gasPart(id, tok) {
+  if (id === BASE) return null;
+  const eth = await new JsonRpcProvider(RPC, BASE, { staticNetwork: true }).getBalance(S.addr);
+  if (eth >= 20000000000000n) return null; // 0.00002 ETH covers a purchase on Base many times over
+  try { const g = await lifi('/gas/suggestion/' + BASE + '?fromChain=' + id + '&fromToken=' + tok.address); if (g.available && g.fromAmount) return { fromAmount: g.fromAmount, usd: g.recommended && g.recommended.amountUsd }; } catch { /* none offered */ }
+  return { none: true };
+}
+async function getQuote(amountIn) {
+  const id = fromChain(), q = new URLSearchParams({ fromChain: id, toChain: BASE, fromToken: SW.tok.address, toToken: USDC, fromAmount: amountIn.toString(), fromAddress: S.addr, toAddress: S.addr, slippage: '0.005', integrator: 'bitcomp' });
+  const gas = await gasPart(id, SW.tok);
+  if (gas && gas.fromAmount) q.set('fromAmountForGas', gas.fromAmount);
+  const j = await lifi('/quote?' + q);
+  return { ...j, gas };
+}
+function requote() {
+  clearTimeout(SW.timer); SW.quote = null;
+  if (S.asset !== 'ANY' || !SW.tok) return;
+  let amt; try { amt = swapAmount(); } catch { return showQuote(''); }
+  if (SW.tok.bal != null && amt > SW.tok.bal) return showQuote('This wallet holds ' + units(SW.tok.bal, SW.tok.decimals) + ' ' + SW.tok.symbol + ' on ' + chainName(fromChain()) + '.');
+  showQuote('Finding the best swap…');
+  const n = ++SW.n;
+  SW.timer = setTimeout(async () => {
+    try {
+      const j = await getQuote(amt); if (n !== SW.n) return;
+      SW.quote = j;
+      const fees = (j.estimate.feeCosts || []).reduce((a, f) => a + Number(f.amountUSD || 0), 0) + (j.estimate.gasCosts || []).reduce((a, g) => a + Number(g.amountUSD || 0), 0);
+      showQuote('About ' + usd(BigInt(j.estimate.toAmount)) + ' in USDC on Base, at least ' + usd(BigInt(j.estimate.toAmountMin)) + '. Swap fees and network costs about ' + dollars(fees) + ', through ' + (j.toolDetails ? j.toolDetails.name : j.tool) + '.' + (j.gas && j.gas.fromAmount ? ' A few cents of it arrives as ETH on Base, for the purchase\'s network fee.' : j.gas && j.gas.none ? ' This wallet also needs a little ETH on Base (a few cents) for the purchase\'s network fee.' : ''));
+    } catch (e) { if (n === SW.n) showQuote(/no.*(route|quote)/i.test(e.message) ? 'No swap found for this token and amount. Try another amount or token.' : e.message); }
+  }, 600);
+}
+async function goTo(id) {
+  if (S.chain === id) return;
+  const hex = '0x' + id.toString(16);
+  try { await S.provider.send('wallet_switchEthereumChain', [{ chainId: hex }]); }
+  catch (e) {
+    if (!(e.code === 4902 || /unrecognized|not added/i.test(e.message || ''))) throw e;
+    const m = id === BASE ? { chainName: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://mainnet.base.org'], blockExplorerUrls: ['https://basescan.org'] } : SW.chains[id].metamask;
+    await S.provider.send('wallet_addEthereumChain', [{ chainId: hex, chainName: m.chainName, nativeCurrency: m.nativeCurrency, rpcUrls: m.rpcUrls, blockExplorerUrls: m.blockExplorerUrls }]);
+  }
+  S.provider = new BrowserProvider(S.w.provider, 'any'); S.signer = await S.provider.getSigner();
+  S.chain = Number((await S.provider.getNetwork()).chainId);
+  if (S.chain !== id) throw new Error('The wallet did not switch network. Switch it yourself and try again.');
+}
+const usdcOnBase = () => new Contract(USDC, ERC20, new JsonRpcProvider(RPC, BASE, { staticNetwork: true })).balanceOf(S.addr);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function buyAny() {
+  if (S.busy) return; say(''); $('lvSteps').textContent = '';
+  let amt; try { amt = swapAmount(); } catch (e) { return say(e.message); }
+  const id = fromChain(), tok = SW.tok, name = chainName(id);
+  busy(true, 'Checking the round…'); S.swapping = true;
+  let got = 0n;
+  try {
+    // the round must be open, and the buyer signed off, before anything is swapped
+    const readSale = new Contract(S.cfg.sale, SALE_ABI, new JsonRpcProvider(RPC, BASE, { staticNetwork: true }));
+    const [open] = await readSale.currentWindow();
+    if (!open) throw new Error('No round is open right now. Nothing was swapped.');
+    if (await readSale.buysPaused()) throw new Error('Buying is paused. Nothing was swapped. Try again later.');
+    if (S.chain !== id) { const s0 = step('Switch your wallet to ' + name + ': approve in your wallet…'); await goTo(id); s0.textContent = 'Wallet on ' + name; s0.className = 'ok'; }
+    say('Getting a fresh swap price…', true);
+    let q; try { q = await getQuote(amt); } catch (e) { throw new Error('No swap could be prepared for ' + units(amt, tok.decimals) + ' ' + tok.symbol + ' right now. With a small amount, the network fee can be more than the wallet holds. Try another amount or token. Nothing was swapped.'); }
+    if (q.gas && q.gas.none) throw new Error('This wallet has no ETH on Base for the purchase\'s network fee (a few cents). Add a little ETH on Base, then try again. Nothing was swapped.');
+    say('');
+    if (tok.address !== NATIVE) {
+      const t = new Contract(tok.address, ERC20, S.signer);
+      if ((await t.balanceOf(S.addr)) < amt) throw new Error('This wallet holds less ' + tok.symbol + ' on ' + name + ' than that amount.');
+      if ((await t.allowance(S.addr, q.estimate.approvalAddress)) < amt) { const s1 = step('Allow the swap to take ' + units(amt, tok.decimals) + ' ' + tok.symbol + ': approve in your wallet…'); const a = await t.approve(q.estimate.approvalAddress, amt); s1.textContent = 'Allowance sent, waiting for ' + name + '…'; await a.wait(); s1.textContent = tok.symbol + ' allowance set'; s1.className = 'ok'; }
+    }
+    const before = await usdcOnBase();
+    const s2 = step('Swap ' + units(amt, tok.decimals) + ' ' + tok.symbol + ' for about ' + usd(BigInt(q.estimate.toAmount)) + ' USDC on Base: approve in your wallet…');
+    const tr = q.transactionRequest;
+    const stx = await S.signer.sendTransaction({ to: tr.to, data: tr.data, value: tr.value ? BigInt(tr.value) : 0n, ...(tr.gasLimit ? { gasLimit: BigInt(tr.gasLimit) } : {}) });
+    s2.textContent = 'Swap sent, waiting for ' + name + '…';
+    const src = await stx.wait();
+    if (!src || src.status !== 1) throw new Error('The swap did not go through on ' + name + '. Nothing was bought.');
+    if (id === BASE) got = (await usdcOnBase()) - before;
+    else {
+      s2.textContent = 'Swap sent. Waiting for the USDC to arrive on Base…';
+      for (let i = 0; i < 180 && !got; i++) { // up to about 15 minutes
+        await sleep(5000);
+        let st = null; try { st = await lifi('/status?txHash=' + src.hash + '&fromChain=' + id + '&toChain=' + BASE); } catch { /* keep waiting */ }
+        if (st && st.status === 'FAILED') throw new Error('The swap failed on its way to Base: ' + (st.substatusMessage || 'no reason given') + '. Whatever was not spent comes back to this wallet. Nothing was bought.');
+        if (st && st.status === 'DONE' && st.substatus && st.substatus !== 'COMPLETED') throw new Error('The swap ended without delivering USDC on Base (' + (st.substatusMessage || st.substatus) + '). Check this wallet on Base. Nothing was bought.');
+        const now = await usdcOnBase(); if (now > before && (!st || st.status === 'DONE' || now - before >= BigInt(q.estimate.toAmountMin))) got = now - before;
+      }
+      if (!got) throw new Error('The USDC has not reached Base yet. It may still be on its way: check this wallet on Base in a few minutes, then buy with Pay with USDC.');
+    }
+    if (got <= 0n) throw new Error('No USDC arrived from the swap. Check this wallet. Nothing was bought.');
+    s2.textContent = 'Swapped: ' + usd(got) + ' USDC is in your wallet on Base'; s2.className = 'ok';
+    if (S.chain !== BASE) { const s3 = step('Switch your wallet back to Base: approve in your wallet…'); await goTo(BASE); s3.textContent = 'Wallet on Base'; s3.className = 'ok'; }
+    const sale = new Contract(S.cfg.sale, SALE_ABI, S.signer);
+    const [open2, w] = await sale.currentWindow();
+    if (!open2) throw new Error('The round closed while the swap ran. Your ' + usd(got) + ' USDC is in your wallet on Base; buy with Pay with USDC when the next round opens.');
+    const expiry = S.approval.onChain ? 0 : S.approval.expiry, sig = S.approval.onChain ? '0x' : S.approval.sig;
+    const tx = await payUsdc(sale, got, w, expiry, sig);
+    const rc = await tx.wait();
+    S._s.textContent = 'Bought in round ' + (Number(w) + 1) + '. '; S._s.className = 'ok';
+    S._s.appendChild(el('a', { href: 'https://basescan.org/tx/' + rc.hash, target: '_blank', rel: 'noopener' }, 'View on Basescan'));
+    S.approval = { onChain: true };
+  } catch (e) {
+    fail(e);
+    if (got > 0n) { const m = $('lvMsg'); m.textContent += ' Your swap went through: ' + usd(got) + ' USDC is in your wallet on Base. Choose Pay with USDC to buy with it.'; }
+  } finally { S.swapping = false; busy(false); }
+  await refresh();
+}
+
+const baseRead = () => new JsonRpcProvider(RPC, BASE, { staticNetwork: true });
+const chainName = (id) => (SWAP_FROM.find(([c]) => c === id) || [0, SW.chains && SW.chains[id] ? SW.chains[id].name : 'network ' + id])[1];
 async function claim() {
   if (S.busy) return; say(''); busy(true, 'Waiting for your wallet…');
   try { const sale = new Contract(S.cfg.sale, SALE_ABI, S.signer); const tx = await sale.claim(S.claimable); await tx.wait(); say('Claimed. The BCU is in your wallet.', true); }
@@ -168,20 +332,29 @@ function fail(e) {
 }
 function busy(on, label) { S.busy = on; for (const id of ['lvBuy', 'lvSign', 'lvClaim', 'lvSwitch']) if ($(id)) $(id).disabled = on; if (on && label) say(label, true); }
 async function draw() {
-  const connected = !!S.addr, onBase = S.chain === BASE;
+  if (S.swapping) return;
+  const connected = !!S.addr, onBase = S.chain === BASE, swapNet = SWAP_FROM.some(([c]) => c === S.chain);
+  const canBuy = connected && S.approval && !S.approval.revoked && (onBase || swapNet);
   $('lvConnect').hidden = connected; $('lvWho').hidden = !connected;
-  $('lvNet').hidden = !connected || onBase; $('lvSignBox').hidden = !(connected && onBase && !S.approval);
-  $('lvBuyBox').hidden = !(connected && onBase && S.approval && !S.approval.revoked); $('lvMine').hidden = !(connected && onBase);
+  $('lvNet').hidden = !connected || onBase; $('lvSignBox').hidden = !(connected && (onBase || swapNet) && !S.approval);
+  $('lvBuyBox').hidden = !canBuy; $('lvMine').hidden = !(connected && onBase);
   if (!connected) return;
-  $('lvWhoTxt').textContent = S.w.info.name + ' · ' + short(S.addr) + ' · ' + (onBase ? 'Base' : S.chain === 1 ? 'Ethereum' : 'network ' + S.chain);
-  if (!onBase) { $('lvNetMsg').textContent = S.chain === 1 ? 'Your wallet is on Ethereum. The sale runs on Base. Switch to Base to buy with USDC or ETH there.' : 'The sale runs on Base. Switch your wallet to Base to buy.'; return; }
+  $('lvWhoTxt').textContent = S.w.info.name + ' · ' + short(S.addr) + ' · ' + chainName(S.chain);
+  // off Base, only a swap can pay: USDC and ETH on Base need the wallet on Base
+  for (const b of document.querySelectorAll('#lvBuyBox [data-asset]')) b.hidden = !onBase && b.dataset.asset !== 'ANY';
+  $('lvSwitch').classList.toggle('alt', swapNet && !onBase);
+  if (!onBase) {
+    $('lvNetMsg').textContent = swapNet ? 'Your wallet is on ' + chainName(S.chain) + '. Pay with a token from there below: it is swapped to USDC on Base first. To pay with USDC or ETH on Base, switch to Base.' : 'The sale runs on Base. Switch your wallet to Base to buy.';
+    if (canBuy && (S.asset !== 'ANY' || fromChain() !== S.chain)) { $('lvFrom').value = String(S.chain); document.querySelector('#lvBuyBox [data-asset=ANY]').click(); }
+  }
+  if (!onBase && !canBuy) return;
   if (S.approval && S.approval.revoked) return say('This wallet is not able to buy in the sale.');
-  const sale = new Contract(S.cfg.sale, SALE_ABI, S.provider);
+  const sale = new Contract(S.cfg.sale, SALE_ABI, baseRead());
   const [open, w] = await sale.currentWindow(), start = Number(await sale.startTime());
   $('lvBuy').disabled = !open || S.busy;
   $('lvState').textContent = open ? 'Round ' + (Number(w) + 1) + ' is open. ' + usd(await sale.totalIn(w)) + ' in this round so far.' : Date.now() / 1000 < start ? 'The first round opens ' + new Date(start * 1000).toLocaleString() + '.' : 'No round is open right now.';
-  const token = new Contract(USDC, ERC20, S.provider);
-  $('lvBal').textContent = 'In this wallet on Base: ' + usd(await token.balanceOf(S.addr)) + ' USDC, ' + Number(formatEther(await S.provider.getBalance(S.addr))).toFixed(4) + ' ETH';
+  const rb = baseRead(), token = new Contract(USDC, ERC20, rb);
+  $('lvBal').textContent = 'In this wallet on Base: ' + usd(await token.balanceOf(S.addr)) + ' USDC, ' + Number(formatEther(await rb.getBalance(S.addr))).toFixed(4) + ' ETH';
   // my purchases: the open window, and anything finished and unclaimed (looks back 40 windows)
   const done = Number(await sale.nextToFinalize()), from = Math.max(0, done - 40); let lines = [], claimable = [], total = 0n;
   if (open) { const mine = await sale.contributed(w, S.addr); if (mine > 0n) lines.push('Round ' + (Number(w) + 1) + ' (open): you paid ' + usd(mine)); }
@@ -295,11 +468,22 @@ async function init() {
   fetch('/b/terms-' + cfg.termsVersion + '.html').then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { box.innerHTML = t; read(); }).catch(() => { box.textContent = 'The purchase terms could not be loaded. Reload the page.'; });
   box.addEventListener('scroll', read);
   $('lvSign').addEventListener('click', () => signOff().catch(fail));
-  $('lvBuy').addEventListener('click', () => buy());
+  $('lvBuy').addEventListener('click', () => (S.asset === 'ANY' ? buyAny() : buy()));
   $('lvClaim').addEventListener('click', () => claim());
   $('lvSwitch').addEventListener('click', () => switchToBase().catch(fail));
   $('lvOut').addEventListener('click', () => disconnect().catch(fail));
-  for (const b of root.querySelectorAll('[data-asset]')) b.addEventListener('click', () => { S.asset = b.dataset.asset; for (const x of root.querySelectorAll('[data-asset]')) x.classList.toggle('on', x === b); $('lvUnit').textContent = S.asset; $('lvAmt').value = S.asset === 'USDC' ? '250' : '0.1'; });
+  for (const b of root.querySelectorAll('[data-asset]')) b.addEventListener('click', () => {
+    S.asset = b.dataset.asset; for (const x of root.querySelectorAll('[data-asset]')) x.classList.toggle('on', x === b);
+    const any = S.asset === 'ANY'; $('lvAny').hidden = !any; $('lvQuote').hidden = !any; $('lvEst').hidden = any; root.querySelector('.lv-anynote').hidden = !any;
+    $('lvBuy').textContent = any ? 'Swap and buy BCU' : 'Buy BCU';
+    if (any) { $('lvAmt').value = ''; $('lvAmt').placeholder = 'Amount'; $('lvUnit').textContent = ''; if (S.addr) loadHeld(); }
+    else { $('lvUnit').textContent = S.asset; $('lvAmt').value = S.asset === 'USDC' ? '250' : '0.1'; }
+  });
+  const from = $('lvFrom'); for (const [id, n] of SWAP_FROM) from.appendChild(el('option', { value: id }, n));
+  from.addEventListener('change', () => loadHeld());
+  $('lvTok').addEventListener('change', () => pickTok().catch(fail));
+  $('lvPaste').addEventListener('input', () => pickTok().catch((e) => showQuote(e.message)));
+  $('lvAmt').addEventListener('input', requote);
   discover();
   feedLoop();
 }
