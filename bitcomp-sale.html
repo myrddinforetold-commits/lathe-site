@@ -380,6 +380,13 @@ footer nav a:hover{color:var(--ink)}
 .fly .wheel .spk{transform-box:view-box;transform-origin:360px 300px;animation:spin 16s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.fly .wheel .spk{animation:none}}
+
+@media (max-width:600px){
+  .hero .note{white-space:normal}
+  .hero .duo{display:flex;width:100%}
+  .hero .note a{flex:1;justify-content:center;gap:9px;padding:13px 10px;font-size:14.5px}
+  .hero .note a.wp::after{width:6px;height:6px}
+}
 </style>
 </head>
 <body>
