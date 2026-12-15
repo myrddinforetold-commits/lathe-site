@@ -408,14 +408,28 @@ footer nav a:hover{color:var(--ink)}
 .fly-copy{display:flex;flex-direction:column;gap:22px}
 .fly-grid .fly{max-width:none;margin:0;width:100%}
 .fly-grid .fly-stage{aspect-ratio:1/.8}
-.fly-grid .fly-labels li{white-space:normal;max-width:158px;padding:10px 13px}
+.fly-grid .fly-labels li{white-space:normal;width:max-content;max-width:196px;padding:10px 13px}
+.fly-grid .fly-labels li b{white-space:nowrap}
 .fly-grid .fly-labels b{font-size:14.5px} .fly-grid .fly-labels span{display:block;font-size:12px;margin-top:2px}
 @media (max-width:1060px){
   .fly-grid{grid-template-columns:minmax(0,1fr);gap:22px}
   .fly-grid .fly{max-width:720px} .fly-grid .fly-stage{aspect-ratio:16/11}
-  .fly-grid .fly-labels li{white-space:nowrap;max-width:none;padding:12px 16px} .fly-grid .fly-labels b{font-size:15px} .fly-grid .fly-labels span{display:inline;font-size:12.5px;margin:0}
+  .fly-grid .fly-labels li{white-space:nowrap;width:auto;max-width:none;padding:12px 16px} .fly-grid .fly-labels b{font-size:15px} .fly-grid .fly-labels span{display:inline;font-size:12.5px;margin:0}
 }
 @media (max-width:700px){ .fly-grid .fly-stage{aspect-ratio:1/.8} }
+
+/* supply on desktop: the words start below the header and fit the screen, so the title is never cut */
+@media (min-width:1061px){
+  .supply-ui{padding-top:76px;padding-bottom:24px;align-items:center;align-items:safe center}
+}
+@media (min-width:1061px) and (max-height:920px){
+  .supply-copy{gap:22px} .supply-copy .tagline{margin-bottom:-8px}
+  .phases{gap:0} .phases li{padding:8px 0 8px 26px;font-size:15px;line-height:1.5} .phases li::before{top:16px}
+  .phases li b{font-size:18px}
+}
+@media (min-width:1061px) and (max-height:720px){
+  .supply-copy{gap:16px} .phases li{padding:5px 0 5px 26px} .phases li::before{top:13px}
+}
 </style>
 </head>
 <body>
