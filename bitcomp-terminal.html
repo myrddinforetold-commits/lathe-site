@@ -273,6 +273,9 @@ footer p{max-width:120ch;margin-top:8px}
 .lv-msg.ok{color:var(--soft)}
 #live select{width:100%;background:transparent;color:var(--ink);border:0;font:inherit;padding:12px 14px}
 #live select option{color:#000}
+.lv-any{display:flex;flex-direction:column;gap:12px}
+.in input.addr{font:400 14px/1 var(--mono);padding:14px 16px}
+#lvQuote{color:var(--soft)}
 #lvSteps li.ok{color:var(--up)} #lvSteps a{color:var(--ink)}
 .lv-terms{max-height:190px;overflow-y:auto;border:1px solid var(--line2);border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.5;color:var(--soft);background:var(--tab);overscroll-behavior:contain}
 .lv-terms:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -338,12 +341,19 @@ footer p{max-width:120ch;margin-top:8px}
         </div>
         <div id="lvBuyBox" hidden>
           <p class="src" id="lvState"></p>
-          <div class="lv-ws" role="group" aria-label="Pay with"><button type="button" class="lv-w on" data-asset="USDC">Pay with USDC</button><button type="button" class="lv-w" data-asset="ETH">Pay with ETH</button></div>
+          <div class="lv-ws" role="group" aria-label="Pay with"><button type="button" class="lv-w on" data-asset="USDC">Pay with USDC</button><button type="button" class="lv-w" data-asset="ETH">Pay with ETH</button><button type="button" class="lv-w" data-asset="ANY">Another token</button></div>
+          <div id="lvAny" class="lv-any" hidden>
+            <div class="field"><label class="k" for="lvFrom">From network</label><div class="in txt"><select id="lvFrom"></select></div></div>
+            <div class="field"><label class="k" for="lvTok">Token</label><div class="in txt"><select id="lvTok"></select></div></div>
+            <div class="field" id="lvPasteRow" hidden><label class="k" for="lvPaste">Token address</label><div class="in"><input id="lvPaste" class="addr" placeholder="0x…" autocomplete="off" spellcheck="false"></div></div>
+          </div>
           <div class="field"><label class="k" for="lvAmt">You pay</label><div class="in"><input id="lvAmt" inputmode="decimal" autocomplete="off" value="250"><span id="lvUnit">USDC</span></div></div>
           <p class="src" id="lvBal"></p>
           <p class="src" id="lvEst"></p>
+          <p class="src" id="lvQuote" hidden aria-live="polite"></p>
           <button type="button" class="send" id="lvBuy">Buy BCU</button>
           <p class="src">The price is set when this round ends: what it raised, divided by its BCU. A purchase cannot be cancelled or refunded.</p>
+          <p class="src lv-anynote" hidden>Another token is swapped to USDC on Base through LI.FI, in your own wallet, then that USDC buys in the round. LI.FI and the networks charge their own fees, shown before you sign.</p>
         </div>
         <ol class="steps" id="lvSteps" aria-live="polite"></ol>
         <p class="lv-msg" id="lvMsg" role="status"></p>
@@ -505,7 +515,7 @@ footer p{max-width:120ch;margin-top:8px}
      The contract calls each sale a window. The first lasts five days and offers 191M BCU; 350 more last 23 hours
      each and offer 2M. */
   var HOUR = 3600e3, DAY = 864e5, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
-  var REAL_START = 1797289200000;            // 23:00 UTC 14 Dec 2026, fixed by the sale contract; also set by the live feed (/b/sale.js?v=427bab936d) once the sale contract is deployed
+  var REAL_START = 1797289200000;            // 23:00 UTC 14 Dec 2026, fixed by the sale contract; also set by the live feed (/b/sale.js?v=fa6bb21c69) once the sale contract is deployed
   var LIVE = { totals: {}, supply: {} }, FED = false;   // the real sale's figures, from the live feed
   var SIM = false;
   var SIM_START = Date.now() - (FIRST_MS + 36 * EACH_MS + 15.31 * HOUR);   // the simulation sits in its 38th sale
@@ -630,7 +640,9 @@ footer p{max-width:120ch;margin-top:8px}
     var shown = !$("live").hidden && !$("lvBuyBox").hidden;
     $("calc").hidden = shown;
     if (!shown) return;
-    var on = document.querySelector("#lvBuyBox .lv-w.on"), eth = on && on.dataset.asset === "ETH", a = parseFloat(String($("lvAmt").value).replace(/[^0-9.]/g, "")), out = "";
+    var on = document.querySelector("#lvBuyBox .lv-w.on");
+    if (on && on.dataset.asset === "ANY") return; // the swap shows its own quote
+    var eth = on && on.dataset.asset === "ETH", a = parseFloat(String($("lvAmt").value).replace(/[^0-9.]/g, "")), out = "";
     if (ck.state === "open" && isFinite(a) && a > 0) {
       if (eth) out = "Your ETH is changed to USDC as it arrives, and counts the same as USDC.";
       else { var share = a / (sim.sent + a); out = "If this round ended now, " + a.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " USDC would get about " + num(share * winBcu(ck.i)) + " BCU, " + (share * 100).toFixed(share < 0.01 ? 3 : 2) + "% of this round."; }
@@ -783,7 +795,7 @@ footer p{max-width:120ch;margin-top:8px}
   each(".tabs button", function (b) { b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(b.classList.contains("on"))); b.addEventListener("click", function () { openTab(b); }); });
   each(".go", function (b) { b.addEventListener("click", function () { $(b.dataset.go === "reg" ? "updates" : "buy").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }); });
 
-  /* ------------------------------------------------------------------ the real sale (fed by /b/sale.js?v=427bab936d once the contract is deployed) */
+  /* ------------------------------------------------------------------ the real sale (fed by /b/sale.js?v=fa6bb21c69 once the contract is deployed) */
   window.bitcompPortal = { feed: function (d) {
     var first = !FED; FED = true; $("simbar").hidden = true;
     REAL_START = d.start; LIVE = d.open === false && !d.totals ? { totals: {}, supply: {} } : d; SIM = false;
@@ -821,6 +833,6 @@ footer p{max-width:120ch;margin-top:8px}
 <script nomodule>document.body.classList.add("nogl");</script>
 <script>setTimeout(function () { if (!document.body.classList.contains("gl")) document.body.classList.add("nogl"); }, 20000);</script>
 <script type="module" src="/b/door.js?v=7c7314bbaf"></script>
-<script type="module" src="/b/sale.js?v=427bab936d"></script>
+<script type="module" src="/b/sale.js?v=fa6bb21c69"></script>
 </body>
 </html>
