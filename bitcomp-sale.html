@@ -200,7 +200,7 @@ footer nav a:hover{color:var(--ink)}
   form{grid-template-columns:1fr}
 }
 
-/* ---- borrowed from the first Bitcomp site: supply as 1,000 cubes, and how a job is checked (drawn by /b/home.js?v=08749d4ca7) */
+/* ---- borrowed from the first Bitcomp site: supply as 1,000 cubes, and how a job is checked (drawn by /b/home.js?v=3350e7e92a) */
 .page>section.full{max-width:none;padding:clamp(80px,13vh,150px) 0 0}
 .wrap{max-width:calc(var(--w) + 2*var(--pad));margin:0 auto;padding:0 var(--pad)}
 .supply{position:relative;background:radial-gradient(60% 60% at 68% 50%,#141414 0%,#000 70%)}
@@ -238,7 +238,7 @@ footer nav a:hover{color:var(--ink)}
 
 .proof{margin-top:clamp(30px,6vh,60px)}
 .proof-pin{position:relative;min-height:100svh;display:flex;align-items:center;padding:60px 0}
-.proof-grid{display:grid;grid-template-columns:minmax(0,4.2fr) minmax(0,7.8fr);gap:clamp(32px,5vw,80px);align-items:center;width:100%}
+.proof-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,5vw,80px);align-items:center;width:100%}
 .proof-copy{display:flex;flex-direction:column;gap:28px}
 .proof-copy .ph{font:500 clamp(28px,3.5vw,50px)/1.12 var(--sans);letter-spacing:-.035em;color:var(--ink);margin:0;max-width:14ch}
 .pstep{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -250,7 +250,7 @@ footer nav a:hover{color:var(--ink)}
 .pstep h4{font:500 20px/1.25 var(--sans);letter-spacing:-.02em;color:var(--ink);margin:6px 0 4px;opacity:.5;transition:opacity .4s}
 .pstep p{margin:0;color:var(--soft);font-size:15.5px;line-height:1.55;max-height:0;opacity:0;overflow:hidden;transition:max-height .6s,opacity .5s}
 .pstep li.on h4{opacity:1} .pstep li.on p{max-height:120px;opacity:1}
-.proof-stage{position:relative;margin:0;border-radius:24px;background:radial-gradient(70% 70% at 50% 50%,#141414,#000 80%);box-shadow:0 0 0 1px var(--line2) inset;overflow:hidden}
+.proof-stage{position:relative;margin:0;justify-self:center;width:min(100%,620px,calc(76svh * 1.04));border-radius:24px;background:radial-gradient(70% 70% at 50% 50%,#141414,#000 80%);box-shadow:0 0 0 1px var(--line2) inset;overflow:hidden}
 .proof-stage svg{display:block;width:100%;height:auto}
 .proof-stage .cap{position:absolute;left:20px;bottom:16px;font-size:13px;color:var(--dim)}
 .proof.static .pstep li p{max-height:none;opacity:1} .proof.static .pstep li h4{opacity:1}
@@ -819,7 +819,7 @@ footer nav a:hover{color:var(--ink)}
   Array.prototype.forEach.call(document.querySelectorAll(".mk .tabs button"), function (b) { b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(b.classList.contains("on"))); b.addEventListener("click", function () { openTab(b); }); });
 })();
 </script>
-<script type="module" src="/b/home.js?v=08749d4ca7"></script>
+<script type="module" src="/b/home.js?v=3350e7e92a"></script>
 <script type="module" src="/b/door.js?v=0e6c4744ba"></script>
 <script nomodule>document.body.classList.add("nogl")</script>
 <script>setTimeout(function(){ if (!document.body.classList.contains("gl")) document.body.classList.add("nogl"); }, 20000);</script>

@@ -290,6 +290,15 @@ function init() {
     }
   }
   addEventListener('load', () => ScrollTrigger.refresh());
+  // the pinned pictures start where their sections are; anything above them that changes height after the first
+  // layout (web fonts arriving, the live market figure in "why now", the scenes) would leave them starting too early
+  // and drawing over the words above, so their positions are measured again whenever that happens
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => ScrollTrigger.refresh());
+  if (window.ResizeObserver) {
+    let t = 0;
+    const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => ScrollTrigger.refresh(), 150); });
+    for (const sel of ['.hero', '#about', '#how', '#why', '#supply ~ .go-row']) { const el = $(sel); if (el) ro.observe(el); }
+  }
 }
 
 init();
