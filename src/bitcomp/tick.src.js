@@ -2,12 +2,12 @@
 // POST /api/tick is called; a timer calls it every 6 minutes, so 10 times an hour. Bundled into
 // functions/api/tick.js by build-tick.mjs.
 // Each run: (1) closes any sale window that has ended, (2) places one buy on credit for Lathe in the open window,
-// of a random amount between MIN_BUY_USDC and MAX_BUY_USDC ($100 and $500 unless set), whatever other buyers do.
+// of a random amount between MIN_BUY_USDC and MAX_BUY_USDC ($20 and $100 unless set; $100 and $500 until 15 Dec 2026), whatever other buyers do.
 // It stops at the ceiling on what Lathe may owe (MAX_OWED_USDC, $25,000,000).
 // The call needs no password because it cannot be abused: it only ever does what the timer would do, and it
 // refuses to run again within 5 minutes of the last run.
 // Secrets and settings: BUYER_KEY (secret: the Lathe buying wallet's private key), SALE_ADDRESS, BASE_RPC
-// (default https://mainnet.base.org), MIN_BUY_USDC (100), MAX_BUY_USDC (500), MAX_OWED_USDC (25000000), BUYER_DRY_RUN ("1" sends nothing),
+// (default https://mainnet.base.org), MIN_BUY_USDC (20), MAX_BUY_USDC (100), MAX_OWED_USDC (25000000), BUYER_DRY_RUN ("1" sends nothing),
 // REGISTRATIONS (KV, already bound: holds the time and result of the last run).
 import { JsonRpcProvider, FetchRequest, Wallet, Contract, NonceManager } from 'ethers';
 
@@ -56,7 +56,7 @@ export async function run(env, now = Math.floor(Date.now() / 1000), at = null, c
   if (await sale.buysPaused()) return { ...out, action: 'idle', reason: 'buying is paused' };
   const ceiling = BigInt(env.MAX_OWED_USDC || 25_000_000) * 1_000_000n, owed = await sale.creditOwed();
   if (owed >= ceiling) return { ...out, action: 'idle', reason: 'the ceiling on what Lathe can owe has been reached', window: w };
-  let amount = randomAmount(Number(env.MIN_BUY_USDC || 100), Number(env.MAX_BUY_USDC || 500));
+  let amount = randomAmount(Number(env.MIN_BUY_USDC || 20), Number(env.MAX_BUY_USDC || 100));
   if (owed + amount > ceiling) amount = ceiling - owed;
   if (dry) return { ...out, action: 'would buy', window: w, amount };
   const tx = await sale.buyOnCredit(amount); ctx.sent = tx.hash; const rc = await within(60000, tx.wait());
