@@ -179,7 +179,7 @@ async function draw() {
   const sale = new Contract(S.cfg.sale, SALE_ABI, S.provider);
   const [open, w] = await sale.currentWindow(), start = Number(await sale.startTime());
   $('lvBuy').disabled = !open || S.busy;
-  $('lvState').textContent = open ? 'Round ' + (Number(w) + 1) + ' of 351 is open. ' + usd(await sale.totalIn(w)) + ' raised so far.' : Date.now() / 1000 < start ? 'The first round opens ' + new Date(start * 1000).toLocaleString() + '.' : 'No round is open right now.';
+  $('lvState').textContent = open ? 'Round ' + (Number(w) + 1) + ' is open. ' + usd(await sale.totalIn(w)) + ' in this round so far.' : Date.now() / 1000 < start ? 'The first round opens ' + new Date(start * 1000).toLocaleString() + '.' : 'No round is open right now.';
   const token = new Contract(USDC, ERC20, S.provider);
   $('lvBal').textContent = 'In this wallet on Base: ' + usd(await token.balanceOf(S.addr)) + ' USDC, ' + Number(formatEther(await S.provider.getBalance(S.addr))).toFixed(4) + ' ETH';
   // my purchases: the open window, and anything finished and unclaimed (looks back 40 windows)
