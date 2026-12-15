@@ -342,6 +342,7 @@ async function draw() {
   $('lvWhoTxt').textContent = S.w.info.name + ' · ' + short(S.addr) + ' · ' + chainName(S.chain);
   // off Base, only a swap can pay: USDC and ETH on Base need the wallet on Base
   for (const b of document.querySelectorAll('#lvBuyBox [data-asset]')) b.hidden = !onBase && b.dataset.asset !== 'ANY';
+  $('lvSwitch').classList.toggle('alt', swapNet && !onBase);
   if (!onBase) {
     $('lvNetMsg').textContent = swapNet ? 'Your wallet is on ' + chainName(S.chain) + '. Pay with a token from there below: it is swapped to USDC on Base first. To pay with USDC or ETH on Base, switch to Base.' : 'The sale runs on Base. Switch your wallet to Base to buy.';
     if (canBuy && (S.asset !== 'ANY' || fromChain() !== S.chain)) { $('lvFrom').value = String(S.chain); document.querySelector('#lvBuyBox [data-asset=ANY]').click(); }
