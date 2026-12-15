@@ -382,10 +382,9 @@ footer nav a:hover{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.fly .wheel .spk{animation:none}}
 
 @media (max-width:600px){
-  .hero .note{white-space:normal}
-  .hero .duo{display:flex;width:100%}
-  .hero .note a{flex:1;justify-content:center;gap:9px;padding:13px 10px;font-size:14.5px}
-  .hero .note a.wp::after{width:6px;height:6px}
+  .hero .duo{display:flex;flex-direction:column;width:100%;border-radius:18px}
+  .hero .note a{padding:14px 18px;font-size:16px}
+  .hero .note a.wp{border-left:0;border-top:1px solid rgba(240,194,90,.35);justify-content:space-between}
 }
 </style>
 </head>
