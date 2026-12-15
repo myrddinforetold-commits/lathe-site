@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="modulepreload" href="/b/door.js?v=0e6c4744ba">
+<link rel="modulepreload" href="/b/door.js?v=7c7314bbaf">
 <style>
 :root{
   --bg:#000000; --panel:#0A0A0A; --tab:#111111; --line:#1F1F1F; --line2:#333333; --stripe:rgba(255,255,255,.022);
@@ -522,7 +522,7 @@ footer p{max-width:120ch;margin-top:8px}
     return { state: "open", i: i, closed: i, t: t, frac: (t - winStart(i)) / winLen(i), left: winStart(i) + winLen(i) - t };
   }
 
-  /* the 3D picture of the year reads this (see /b/door.js?v=0e6c4744ba) */
+  /* the 3D picture of the year reads this (see /b/door.js?v=7c7314bbaf) */
   var view = { bits: null, reveal: 0, work: -1, ripples: [], gl: false };
   window.bitcompDoor = { cool: true, sharp: 1.2, layout: { x: 0, y: 0, acrossH: 0.92, acrossW: 0.62, stackY: 0, stackH: 0.92 }, view: view, clock: clock, winStart: winStart, winLen: winLen, WINDOWS: WINDOWS, YEAR_MS: YEAR_MS, reduce: reduce, step: function () { return "door"; } };
 
@@ -820,7 +820,7 @@ footer p{max-width:120ch;margin-top:8px}
 </script>
 <script nomodule>document.body.classList.add("nogl");</script>
 <script>setTimeout(function () { if (!document.body.classList.contains("gl")) document.body.classList.add("nogl"); }, 20000);</script>
-<script type="module" src="/b/door.js?v=0e6c4744ba"></script>
+<script type="module" src="/b/door.js?v=7c7314bbaf"></script>
 <script type="module" src="/b/sale.js?v=427bab936d"></script>
 </body>
 </html>

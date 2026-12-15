@@ -260,7 +260,109 @@ function proofSequence() {
 
 /* ---------------------------------------------------------------- provider client: live example data */
 
+// "What it is": a real flywheel. A heavy wheel turns at the centre; a light runs round the track outside it and lights
+// each of the five stages in turn. The stage names are HTML, placed each frame where their marker falls on screen.
+function flywheelScene(fig) {
+  const canvas = $('#flyGL', fig), labels = $$('.fly-labels li', fig), list = $$('.cycle li:not(.again)', fig);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  const scene = new THREE.Scene();
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cam.position.set(0, 0, 14.5);
+  const key = new THREE.DirectionalLight(0xfff1d6, 2.4); key.position.set(-6, 9, 10); scene.add(key);
+  const cool = new THREE.PointLight(0xdfe9ff, 30, 40); cool.position.set(9, -4, 6); scene.add(cool);
+  scene.add(new THREE.AmbientLight(0x26262a, 1.2));
+
+  const steel = new THREE.MeshStandardMaterial({ color: 0x34343a, metalness: 0.9, roughness: 0.3 });
+  const steelHi = new THREE.MeshStandardMaterial({ color: 0x55555c, metalness: 0.95, roughness: 0.22 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf0c25a, metalness: 1, roughness: 0.22, emissive: 0x6a4a0a, emissiveIntensity: 0.25 });
+
+  // the whole picture leans back a little, so the wheel reads as a solid, heavy thing
+  const tilt = new THREE.Group(); tilt.rotation.set(-0.42, 0.22, 0); scene.add(tilt);
+  const wheel = new THREE.Group(); tilt.add(wheel);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.36, 40, 180), steel); wheel.add(rim);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(2.48, 0.07, 16, 160), steelHi); wheel.add(lip);
+  const face = new THREE.Mesh(new THREE.RingGeometry(2.52, 3.26, 180), new THREE.MeshStandardMaterial({ color: 0x1c1c20, metalness: 0.8, roughness: 0.45, side: THREE.DoubleSide }));
+  face.position.z = -0.05; wheel.add(face);
+  for (let i = 0; i < 12; i++) { // spokes, and a weight on the rim between each pair
+    const a = (i / 12) * Math.PI * 2;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.8, 0.13), steelHi);
+    spoke.position.set(Math.cos(a) * 1.62, Math.sin(a) * 1.62, 0); spoke.rotation.z = a - Math.PI / 2; wheel.add(spoke);
+    const w = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.5), steel);
+    const b = a + Math.PI / 12; w.position.set(Math.cos(b) * 2.9, Math.sin(b) * 2.9, 0); w.rotation.z = b; wheel.add(w);
+  }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.55, 72), steelHi); hub.rotation.x = Math.PI / 2; wheel.add(hub);
+  // the Bitcomp mark on the hub: a gold ring with its notch
+  const mark = new THREE.Group(); mark.position.z = 0.3; tilt.add(mark);
+  mark.add(new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.13, 24, 72), gold));
+  const notch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.2), gold); notch.position.set(0, 0.42, 0); mark.add(notch);
+
+  // the track the light runs on, with a marker for each stage, clockwise from the top
+  const R = 3.75;
+  const track = new THREE.Mesh(new THREE.TorusGeometry(R, 0.022, 8, 240), new THREE.MeshBasicMaterial({ color: 0xf0c25a, transparent: true, opacity: 0.35 }));
+  tilt.add(track);
+  const stageAng = [0, 1, 2, 3, 4].map((k) => Math.PI / 2 - (k * 2 * Math.PI) / 5);
+  const markers = stageAng.map((a) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshBasicMaterial({ color: 0x8a6a2a }));
+    m.position.set(Math.cos(a) * R, Math.sin(a) * R, 0); tilt.add(m); return m;
+  });
+  const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff2c4 })); tilt.add(pulse);
+  const glow = new THREE.PointLight(0xf0c25a, 8, 5); tilt.add(glow);
+  const trail = [];
+  for (let i = 0; i < 26; i++) {
+    const t = new THREE.Mesh(new THREE.SphereGeometry(0.085 * (1 - i / 30), 12, 8), new THREE.MeshBasicMaterial({ color: 0xf0c25a, transparent: true, opacity: 0.85 * (1 - i / 26) }));
+    tilt.add(t); trail.push(t);
+  }
+
+  let W = 0, H = 0;
+  const size = () => {
+    W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
+    renderer.setSize(W, H, false); cam.aspect = W / H;
+    const narrow = W < 620; tilt.scale.setScalar(narrow ? 0.95 : 0.8); tilt.position.y = narrow ? 0 : -0.1;
+    cam.updateProjectionMatrix();
+  };
+  size(); new ResizeObserver(size).observe(canvas);
+
+  const v = new THREE.Vector3(), c = new THREE.Vector3();
+  let active = -1, raf = 0, last = 0, ang = Math.PI / 2 + 0.3, on = false;
+  const PERIOD = 12.5; // seconds for the light to go round once
+  const place = () => {
+    c.set(0, 0, 0); tilt.localToWorld(c); c.project(cam);
+    const cx = (c.x + 1) / 2 * W, cy = (1 - c.y) / 2 * H;
+    labels.forEach((li, k) => {
+      v.copy(markers[k].position); tilt.localToWorld(v); v.project(cam);
+      const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
+      li.style.left = (x + (dx / d) * (li.offsetWidth / 2 + 14)) + 'px';
+      li.style.top = (y + (dy / d) * (li.offsetHeight / 2 + 12)) + 'px';
+    });
+  };
+  const draw = (dt) => {
+    wheel.rotation.z -= dt * 0.42;
+    ang -= (dt * 2 * Math.PI) / PERIOD;
+    pulse.position.set(Math.cos(ang) * R, Math.sin(ang) * R, 0); glow.position.copy(pulse.position); glow.position.z = 0.6;
+    trail.forEach((t, i) => { const b = ang + (i + 1) * 0.045; t.position.set(Math.cos(b) * R, Math.sin(b) * R, 0); });
+    // the stage the light last passed is the one lit
+    const turned = ((Math.PI / 2 - ang) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), k = Math.floor(turned / (2 * Math.PI / 5)) % 5;
+    if (k !== active) {
+      active = k;
+      markers.forEach((m, i) => { m.material.color.set(i === k ? 0xfff2c4 : 0x8a6a2a); m.scale.setScalar(i === k ? 1.5 : 1); });
+      labels.forEach((li, i) => li.classList.toggle('on', i === k)); list.forEach((li, i) => li.classList.toggle('on', i === k));
+    }
+    renderer.render(scene, cam); place();
+  };
+  const loop = (t) => { const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t; draw(dt); if (on) raf = requestAnimationFrame(loop); };
+  const start = () => { if (on || reduce) return; on = true; last = 0; raf = requestAnimationFrame(loop); };
+  const stop = () => { on = false; cancelAnimationFrame(raf); };
+  draw(0);
+  new IntersectionObserver((e) => (e[0].isIntersecting ? start() : stop()), { rootMargin: '120px' }).observe(canvas);
+  return { start, stop };
+}
+
 function init() {
+  const fly = $('.fly');
+  if (fly && GL) { fly.classList.add('gl'); try { flywheelScene(fly); } catch (e) { fly.classList.remove('gl'); } }
   // pinned sections are set up in page order (How it works, then Supply), so each one's start allows for the
   // pinned space of those above it
   const proof = proofSequence(), psteps = $$('.pstep li');
