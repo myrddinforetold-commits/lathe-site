@@ -305,7 +305,7 @@ footer p{max-width:120ch;margin-top:8px}
   <h1 id="h">The BCU public sale</h1>
   <p class="close"><b id="hClose" style="font-weight:400">&nbsp;</b><span id="hWhen"></span></p>
   <dl class="figs">
-    <div><dt>Raised</dt><dd id="fSent">&nbsp;</dd></div>
+    <div><dt>Sale total</dt><dd id="fSent">&nbsp;</dd></div>
     <div class="wide"><dt>BCU price now</dt><dd id="fPrice">&nbsp;</dd></div>
     <div><dt>Buyers</dt><dd id="fOrders">&nbsp;</dd></div>
   </dl>
@@ -395,10 +395,10 @@ footer p{max-width:120ch;margin-top:8px}
 </div>
 
 <section class="p wide-p" id="sales">
-  <div class="tabs" role="tablist"><button type="button" class="on" data-t="list">All 351 rounds</button><button type="button" data-t="year">The sale year</button><button type="button" data-t="raised">Raised</button><button type="button" data-t="supply">BCU in circulation</button></div>
+  <div class="tabs" role="tablist"><button type="button" class="on" data-t="list">All 351 rounds</button><button type="button" data-t="year">The sale year</button><button type="button" data-t="raised">Sale total</button><button type="button" data-t="supply">BCU in circulation</button></div>
   <div class="pane" data-t="list">
     <div class="bar2"><span class="tagc" id="salesTag">Live</span><span class="src">Times are in your time zone. A round that raises nothing rolls its BCU into the next.</span></div>
-    <div class="scroll"><table><thead><tr><th>Round</th><th class="hide-s">Opens</th><th>Ends</th><th class="r hide-s">BCU offered</th><th class="r">Raised</th><th class="r">Price</th></tr></thead><tbody id="salesT"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Round</th><th class="hide-s">Opens</th><th>Ends</th><th class="r hide-s">BCU offered</th><th class="r">Total</th><th class="r">Price</th></tr></thead><tbody id="salesT"></tbody></table></div>
     <div class="cta"><span class="src">891,000,000 BCU in 351 rounds: 191,000,000 in the first, 2,000,000 in each of the rest.</span><button type="button" class="try" id="salesMore">Show all 351 rounds</button></div>
   </div>
   <div class="pane" data-t="year" hidden>
@@ -407,7 +407,7 @@ footer p{max-width:120ch;margin-top:8px}
     <dl class="cells"><div><dt class="k">Average so far</dt><dd id="y1">&nbsp;</dd></div><div><dt class="k">Highest close</dt><dd id="y2">&nbsp;</dd></div><div><dt class="k">Rounds left</dt><dd id="y3">351</dd></div><div><dt class="k">BCU left to sell</dt><dd id="y4">891,000,000</dd></div></dl>
   </div>
   <div class="pane" data-t="raised" hidden>
-    <div class="bar2"><span class="tagc" id="raisedTag">Live</span><span class="src">Money raised, added up</span></div>
+    <div class="bar2"><span class="tagc" id="raisedTag">Live</span><span class="src">The sale total, round by round</span></div>
     <div class="plot" id="pRaised"></div>
     <p class="src foot">At least 20% of what is raised goes to the ecosystem: grants, providers and the people building on the network.</p>
   </div>
@@ -505,7 +505,7 @@ footer p{max-width:120ch;margin-top:8px}
      The contract calls each sale a window. The first lasts five days and offers 191M BCU; 350 more last 23 hours
      each and offer 2M. */
   var HOUR = 3600e3, DAY = 864e5, FIRST_MS = 120 * HOUR, EACH_MS = 23 * HOUR, WINDOWS = 351, YEAR_MS = FIRST_MS + 350 * EACH_MS;
-  var REAL_START = 1797289200000;            // 23:00 UTC 14 Dec 2026, fixed by the sale contract; also set by the live feed (/b/sale.js?v=cc1aa0e600) once the sale contract is deployed
+  var REAL_START = 1797289200000;            // 23:00 UTC 14 Dec 2026, fixed by the sale contract; also set by the live feed (/b/sale.js?v=427bab936d) once the sale contract is deployed
   var LIVE = { totals: {}, supply: {} }, FED = false;   // the real sale's figures, from the live feed
   var SIM = false;
   var SIM_START = Date.now() - (FIRST_MS + 36 * EACH_MS + 15.31 * HOUR);   // the simulation sits in its 38th sale
@@ -610,12 +610,12 @@ footer p{max-width:120ch;margin-top:8px}
   function left(ms) { var t = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(t / 86400); return (d ? d + "d " : "") + Math.floor(t / 3600) % 24 + "h " + pad(Math.floor(t / 60) % 60, 2) + "m " + pad(t % 60, 2) + "s"; }
   function hero(ck) {
     if (ck.state === "open") {
-      var bcu = winBcu(ck.i), sold = 0, hi = 0, sum = 0, k;
-      for (k = 0; k < ck.i; k++) { var t = simTotal(k), p = t / winBcu(k); sold += winBcu(k); hi = Math.max(hi, p); if (k) sum += p; }
+      var bcu = winBcu(ck.i), sold = 0, sold$ = 0, hi = 0, sum = 0, k;
+      for (k = 0; k < ck.i; k++) { var t = simTotal(k), p = t / winBcu(k); sold += winBcu(k); sold$ += t; hi = Math.max(hi, p); if (k) sum += p; }
       $("h").textContent = "The BCU sale is live";
       $("hClose").textContent = "Round " + (ck.i + 1) + " closes in " + left(ck.left); $("hWhen").textContent = when(saleStart() + winStart(ck.i) + winLen(ck.i));
       $("fOffer").textContent = num(bcu);
-      if (FED) { $("fSent").textContent = usd(sim.sent); $("fPrice").textContent = px(sim.sent / bcu); $("fOrders").textContent = num(sim.count); }
+      if (FED) { $("fSent").textContent = usd(sold$ + sim.sent); $("fPrice").textContent = px(sim.sent / bcu); $("fOrders").textContent = num(sim.count); }
       else { $("fSent").textContent = $("fPrice").textContent = $("fOrders").textContent = "…"; }
       $("y1").textContent = ck.i > 1 ? px(sum / (ck.i - 1)) : px(sim.sent / bcu); $("y2").textContent = px(Math.max(hi, sim.sent / bcu)); $("y3").textContent = num(WINDOWS - ck.i - 1); $("y4").textContent = num(891e6 - sold - bcu);
     } else if (ck.state === "after") {
@@ -783,7 +783,7 @@ footer p{max-width:120ch;margin-top:8px}
   each(".tabs button", function (b) { b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(b.classList.contains("on"))); b.addEventListener("click", function () { openTab(b); }); });
   each(".go", function (b) { b.addEventListener("click", function () { $(b.dataset.go === "reg" ? "updates" : "buy").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }); });
 
-  /* ------------------------------------------------------------------ the real sale (fed by /b/sale.js?v=cc1aa0e600 once the contract is deployed) */
+  /* ------------------------------------------------------------------ the real sale (fed by /b/sale.js?v=427bab936d once the contract is deployed) */
   window.bitcompPortal = { feed: function (d) {
     var first = !FED; FED = true; $("simbar").hidden = true;
     REAL_START = d.start; LIVE = d.open === false && !d.totals ? { totals: {}, supply: {} } : d; SIM = false;
@@ -821,6 +821,6 @@ footer p{max-width:120ch;margin-top:8px}
 <script nomodule>document.body.classList.add("nogl");</script>
 <script>setTimeout(function () { if (!document.body.classList.contains("gl")) document.body.classList.add("nogl"); }, 20000);</script>
 <script type="module" src="/b/door.js?v=0e6c4744ba"></script>
-<script type="module" src="/b/sale.js?v=cc1aa0e600"></script>
+<script type="module" src="/b/sale.js?v=427bab936d"></script>
 </body>
 </html>
