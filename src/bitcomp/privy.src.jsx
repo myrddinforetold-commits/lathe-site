@@ -50,6 +50,8 @@ function mount() {
   const host = document.createElement('div'); host.id = 'bcuPrivy'; document.body.appendChild(host);
   createRoot(host).render(
     <PrivyProvider appId={APP_ID} config={{
+      // wallets connect directly on the sale page; this sign-in is only for people without one
+      loginMethods: ['email', 'sms'],
       appearance: { theme: 'dark', accentColor: '#F0C25A', landingHeader: 'Sign in to buy BCU', loginMessage: 'We create a wallet for you. No app or extension needed.', showWalletLoginFirst: false, walletChainType: 'ethereum-only' },
       embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' }, showWalletUIs: true },
       defaultChain: base,
