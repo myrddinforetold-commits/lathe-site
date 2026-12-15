@@ -53,11 +53,23 @@ function drawWallets() {
   const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
   $('lvNone').hidden = S.wallets.length > 0;
   if (!S.wallets.length && looking) { $('lvNone').textContent = 'Looking for your wallet…'; $('lvPhone').hidden = true; return; }
-  $('lvNone').textContent = mobile ? 'No wallet found in this browser. Open this page inside your wallet app:' : 'No wallet found in this browser. Install a wallet extension such as MetaMask, Rabby, Trust Wallet or Coinbase Wallet, then reload. On a phone, open this page inside your wallet app.';
+  $('lvNone').textContent = mobile ? 'No wallet found in this browser. Open this page inside your wallet app, or sign in with email below:' : 'No wallet found in this browser. Install a wallet extension such as MetaMask, Rabby, Trust Wallet or Coinbase Wallet, then reload, or sign in with email below. On a phone, open this page inside your wallet app.';
   const links = $('lvPhone'); links.textContent = ''; links.hidden = !(mobile && !S.wallets.length);
   for (const [name, href] of [['MetaMask', 'https://metamask.app.link/dapp/' + bare], ['Trust Wallet', 'https://link.trustwallet.com/open_url?coin_id=60&url=' + location.origin + location.pathname], ['Coinbase Wallet', 'https://go.cb-w.com/dapp?cb_url=' + here], ['Phantom', 'https://phantom.app/ul/browse/' + here + '?ref=' + encodeURIComponent(location.origin)]]) links.appendChild(el('a', { href, class: 'lv-w' }, name));
 }
 
+// ---- email sign-in for people new to crypto (Privy): a wallet made for them, and USDC bought by card
+const isEmail = () => !!(S.w && S.w.info.uuid === 'privy');
+let privyLib = null;
+async function privy() {
+  if (!privyLib) privyLib = import($('live').dataset.privy).then(() => window.__bcuPrivy).catch((e) => { privyLib = null; throw new Error('The email sign-in could not load. Check your connection and try again.'); });
+  return privyLib;
+}
+async function emailIn() {
+  if (S.busy) return; busy(true, 'Opening the sign-in…');
+  try { const w = await (await privy()).connect(); say(''); await connect(w); }
+  catch (e) { fail(e); } finally { busy(false); }
+}
 const LISTENING = new WeakSet(); // wallets this page already listens to (never write to a wallet's own object)
 async function connect(w) {
   say('');
@@ -149,10 +161,44 @@ async function buy() {
   } catch (e) { fail(e); } finally { busy(false); }
   await draw();
 }
+async function buyCard() {
+  if (S.busy) return; say(''); $('lvSteps').textContent = '';
+  let amt; try { amt = amount(); } catch (e) { return say(e.message); }
+  busy(true, 'Checking the round…');
+  try {
+    const sale = new Contract(S.cfg.sale, SALE_ABI, S.signer);
+    const [open] = await sale.currentWindow();
+    if (!open) throw new Error('No round is open right now.');
+    if (await sale.buysPaused()) throw new Error('Buying is paused. Nothing was charged. Try again later.');
+    const want = parseUnits(amt, 6), before = await usdcOnBase();
+    if (before < want) {
+      const s0 = step('Pay $' + Number(amt).toLocaleString('en-US') + ' by card in the window that opens…');
+      try { await (await privy()).fund(S.addr, amt); }
+      catch (e) { s0.textContent = 'The card window was closed.'; throw e.closed ? new Error('The card window was closed before the payment finished. If you were charged, the USDC will still arrive in this wallet and you can buy with it.') : e; }
+      s0.textContent = 'Card payment done'; s0.className = 'ok';
+      const s1 = step('Waiting for the USDC to arrive in your wallet. This usually takes a few minutes; keep this page open.');
+      let now = before; const end = Date.now() + 45 * 60e3;
+      while ((now = await usdcOnBase()) <= before) { if (Date.now() > end) throw new Error('The USDC has not arrived yet. It will reach this wallet when the card company sends it; come back and buy with USDC then.'); await sleep(8000); }
+      s1.textContent = usd(now - before) + ' USDC arrived'; s1.className = 'ok';
+    }
+    // the card company's fee comes out of what arrives, so buy with what is there, up to the amount asked for
+    const have = await usdcOnBase(), value = have < want ? have : want;
+    if (value <= 0n) throw new Error('No USDC arrived in this wallet.');
+    const [open2, w] = await sale.currentWindow();
+    if (!open2) throw new Error('The round closed while the card payment went through. The USDC is in your wallet; buy with it when the next round opens.');
+    const expiry = S.approval.onChain ? 0 : S.approval.expiry, sig = S.approval.onChain ? '0x' : S.approval.sig;
+    const tx = await payUsdc(sale, value, w, expiry, sig);
+    const rc = await tx.wait();
+    S._s.textContent = 'Bought in round ' + (Number(w) + 1) + '. '; S._s.className = 'ok';
+    S._s.appendChild(el('a', { href: 'https://basescan.org/tx/' + rc.hash, target: '_blank', rel: 'noopener' }, 'View on Basescan'));
+    S.approval = { onChain: true };
+  } catch (e) { fail(e); } finally { busy(false); }
+  await draw();
+}
 async function payUsdc(sale, value, w, expiry, sig) {
   const token = new Contract(USDC, ERC20, S.signer);
-  if ((await token.allowance(S.addr, S.cfg.sale)) < value) { const s1 = step('Allow the sale to take ' + usd(value) + ' USDC: approve in your wallet…'); const a = await token.approve(S.cfg.sale, value); s1.textContent = 'Allowance sent, waiting for Base…'; await a.wait(); s1.textContent = 'USDC allowance set'; s1.className = 'ok'; }
-  const s2 = step('Pay ' + usd(value) + ' into round ' + (Number(w) + 1) + ': approve in your wallet…');
+  if ((await token.allowance(S.addr, S.cfg.sale)) < value) { const s1 = step('Allow the sale to take ' + usd(value) + ' USDC: ' + (isEmail() ? 'confirm in the window that opens…' : 'approve in your wallet…')); const a = await token.approve(S.cfg.sale, value); s1.textContent = 'Allowance sent, waiting for Base…'; await a.wait(); s1.textContent = 'USDC allowance set'; s1.className = 'ok'; }
+  const s2 = step('Pay ' + usd(value) + ' into round ' + (Number(w) + 1) + ': ' + (isEmail() ? 'confirm in the window that opens…' : 'approve in your wallet…'));
   const tx = await sale.buyWithUsdc(value, expiry, sig); s2.textContent = 'Sent, waiting for Base…'; S._s = s2;
   return tx;
 }
@@ -328,9 +374,9 @@ function fail(e) {
   const raw = (e && (e.reason || (e.info && e.info.error && e.info.error.message) || e.shortMessage || e.message)) || 'Something went wrong.';
   const name = e && e.revert && e.revert.name;
   const map = { NotApproved: 'This wallet is not approved to buy. Complete the sign-off first.', ApprovalExpired: 'Your approval has expired. Complete the sign-off again.', Paused: 'Buying is paused. Nothing was sent.', NotOpen: 'No round is open right now.', SwapShort: 'The ETH price moved before your purchase landed, so it was cancelled. Nothing was spent except the network fee. Try again.', OverCap: 'That is more than one wallet may pay into a single round.', NothingToClaim: 'There is nothing to claim yet.' };
-  say(e && (e.code === 'ACTION_REJECTED' || e.code === 4001) ? 'You declined in the wallet. Nothing was sent.' : map[name] || (/insufficient funds/i.test(raw) ? 'This wallet does not hold enough ETH on Base for the network fee.' : raw));
+  say(e && (e.code === 'ACTION_REJECTED' || e.code === 4001 || /user (rejected|exited|denied|closed)/i.test(raw)) ? 'You declined in the wallet. Nothing was sent.' : map[name] || (/insufficient funds/i.test(raw) ? 'This wallet does not hold enough ETH on Base for the network fee.' : raw));
 }
-function busy(on, label) { S.busy = on; for (const id of ['lvBuy', 'lvSign', 'lvClaim', 'lvSwitch']) if ($(id)) $(id).disabled = on; if (on && label) say(label, true); }
+function busy(on, label) { S.busy = on; for (const id of ['lvBuy', 'lvSign', 'lvClaim', 'lvSwitch', 'lvEmail']) if ($(id)) $(id).disabled = on; if (on && label) say(label, true); }
 async function draw() {
   if (S.swapping) return;
   const connected = !!S.addr, onBase = S.chain === BASE, swapNet = SWAP_FROM.some(([c]) => c === S.chain);
@@ -339,9 +385,11 @@ async function draw() {
   $('lvNet').hidden = !connected || onBase; $('lvSignBox').hidden = !(connected && (onBase || swapNet) && !S.approval);
   $('lvBuyBox').hidden = !canBuy; $('lvMine').hidden = !(connected && onBase);
   if (!connected) return;
-  $('lvWhoTxt').textContent = S.w.info.name + ' · ' + short(S.addr) + ' · ' + chainName(S.chain);
+  $('lvWhoTxt').textContent = (isEmail() ? 'Your email wallet' : S.w.info.name) + ' · ' + short(S.addr) + ' · ' + chainName(S.chain);
   // off Base, only a swap can pay: USDC and ETH on Base need the wallet on Base
-  for (const b of document.querySelectorAll('#lvBuyBox [data-asset]')) b.hidden = !onBase && b.dataset.asset !== 'ANY';
+  for (const b of document.querySelectorAll('#lvBuyBox [data-asset]')) b.hidden = isEmail() ? !['CARD', 'USDC'].includes(b.dataset.asset) : (b.dataset.asset === 'CARD' || (!onBase && b.dataset.asset !== 'ANY'));
+  if (isEmail() && !['CARD', 'USDC'].includes(S.asset)) document.querySelector('#lvBuyBox [data-asset=CARD]').click();
+  if (!isEmail() && S.asset === 'CARD') document.querySelector('#lvBuyBox [data-asset=USDC]').click();
   $('lvSwitch').classList.toggle('alt', swapNet && !onBase);
   if (!onBase) {
     $('lvNetMsg').textContent = swapNet ? 'Your wallet is on ' + chainName(S.chain) + '. Pay with a token from there below: it is swapped to USDC on Base first. To pay with USDC or ETH on Base, switch to Base.' : 'The sale runs on Base. Switch your wallet to Base to buy.';
@@ -468,16 +516,17 @@ async function init() {
   fetch('/b/terms-' + cfg.termsVersion + '.html').then((r) => { if (!r.ok) throw 0; return r.text(); }).then((t) => { box.innerHTML = t; read(); }).catch(() => { box.textContent = 'The purchase terms could not be loaded. Reload the page.'; });
   box.addEventListener('scroll', read);
   $('lvSign').addEventListener('click', () => signOff().catch(fail));
-  $('lvBuy').addEventListener('click', () => (S.asset === 'ANY' ? buyAny() : buy()));
+  $('lvBuy').addEventListener('click', () => (S.asset === 'ANY' ? buyAny() : S.asset === 'CARD' ? buyCard() : buy()));
+  $('lvEmail').addEventListener('click', () => emailIn());
   $('lvClaim').addEventListener('click', () => claim());
   $('lvSwitch').addEventListener('click', () => switchToBase().catch(fail));
   $('lvOut').addEventListener('click', () => disconnect().catch(fail));
   for (const b of root.querySelectorAll('[data-asset]')) b.addEventListener('click', () => {
     S.asset = b.dataset.asset; for (const x of root.querySelectorAll('[data-asset]')) x.classList.toggle('on', x === b);
-    const any = S.asset === 'ANY'; $('lvAny').hidden = !any; $('lvQuote').hidden = !any; $('lvEst').hidden = any; root.querySelector('.lv-anynote').hidden = !any;
-    $('lvBuy').textContent = any ? 'Swap and buy BCU' : 'Buy BCU';
+    const any = S.asset === 'ANY', card = S.asset === 'CARD'; $('lvAny').hidden = !any; $('lvQuote').hidden = !any; $('lvEst').hidden = any; root.querySelector('.lv-anynote').hidden = !any; root.querySelector('.lv-cardnote').hidden = !card;
+    $('lvBuy').textContent = any ? 'Swap and buy BCU' : card ? 'Pay by card and buy BCU' : 'Buy BCU';
     if (any) { $('lvAmt').value = ''; $('lvAmt').placeholder = 'Amount'; $('lvUnit').textContent = ''; if (S.addr) loadHeld(); }
-    else { $('lvUnit').textContent = S.asset; $('lvAmt').value = S.asset === 'USDC' ? '250' : '0.1'; }
+    else { $('lvUnit').textContent = card ? 'USD' : S.asset; $('lvAmt').value = S.asset === 'ETH' ? '0.1' : card ? '100' : '250'; }
   });
   const from = $('lvFrom'); for (const [id, n] of SWAP_FROM) from.appendChild(el('option', { value: id }, n));
   from.addEventListener('change', () => loadHeld());
