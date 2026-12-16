@@ -2,8 +2,9 @@
 // page and its admin) and /api/tick (buys the referrers' BCU and sends it to them).
 //
 // How it works
-// - Referrers are invite-only. An admin adds them on bitcomp.network/referrals; SEED below lists accounts that
-//   exist from the start. Each has a code; their link is bitcomp.network/r/<code>.
+// - Anyone can become a referrer by signing in on bitcomp.network/referrals with their email and picking a code
+//   (REF_OPEN "0" closes sign-up, so only admins can add referrers). Admins can also add referrers and pause them.
+//   SEED below lists accounts that exist from the start. Each has a code; their link is bitcomp.network/r/<code>.
 // - Opening the link sets a bcu_ref cookie (functions/_middleware.js). When that visitor accepts the purchase
 //   terms on the portal for the first time, /api/approve links their wallet to the referrer, once and for good.
 //   Wallets that have already bought, Lathe's buying wallet and the payout wallet are never linked.
@@ -30,6 +31,9 @@ export const BCU = '0x5D68aEd75EA2A844126674f92A4Df85466aad7FD';
 export const SITE = 'https://bitcomp.network';
 export const SALE = '0xDBbaE6E34ACBDE33A97e01eeD317b4c1abe86BA3'; // the live sale on Base, used where SALE_ADDRESS isn't set (previews)
 export const rateBps = (env) => { const r = Number(env.REF_RATE_BPS || 2500); return Number.isFinite(r) && r >= 0 && r <= 10000 ? BigInt(Math.round(r)) : 2500n; };
+// codes people can't pick for themselves, so nobody's link looks official
+const RESERVED = /^(BITCOMP|BCU|LATHE|LATHEINTELLIGENCE|ADMIN|OFFICIAL|SUPPORT|TEAM|HELP|STAFF|SALE)/;
+export const openSignup = (env) => env.REF_OPEN !== '0';
 export const admins = (env) => (env.REF_ADMINS ? env.REF_ADMINS.split(',') : ADMINS).map(norm).filter(Boolean);
 
 export const norm = (e) => String(e || '').trim().toLowerCase();
@@ -83,6 +87,7 @@ export async function createAcct(env, { email, name, code }, by) {
   if (!validCode(code)) throw Object.assign(new Error('Codes are 3 to 24 letters, numbers, - or _, starting with a letter or number.'), { status: 400 });
   const kv = KV(env);
   if (await kv.get('ref:acct:' + email)) throw Object.assign(new Error('That email already has a referral account.'), { status: 409 });
+  if (by === 'self' && RESERVED.test(code)) throw Object.assign(new Error('That code is reserved. Choose another.'), { status: 409 });
   const taken = await kv.get('ref:code:' + code);
   if (taken || (SEED.some((s) => s.code === code && s.email !== email))) throw Object.assign(new Error('That code is taken. Choose another.'), { status: 409 });
   const acct = { email, name, code, created: new Date().toISOString(), by, payout: null, wallets: [] };
@@ -120,7 +125,8 @@ export async function bind(env, wallet, code, { payoutWallet } = {}) {
   const kv = KV(env);
   if (await kv.get('ref:buyer:' + wallet)) return 'already linked';
   const email = await codeEmail(env, code); if (!email) return 'unknown code';
-  const acct = await getAcct(env, email); if (!acct || acct.disabled) return 'no account';
+  const acct = await getAcct(env, email); if (!acct) return 'no account';
+  if (acct.paused) return 'referrer paused';
   if (norm(acct.payout) === wallet) return 'own wallet';
   if (payoutWallet && norm(payoutWallet) === wallet) return 'payout wallet';
   const [until, credit] = await Promise.all([uint(env, env.SALE_ADDRESS, 'approvedUntil(address)', wallet), addrOf(env, env.SALE_ADDRESS, 'creditBuyer()')]);

@@ -3,9 +3,11 @@
 //   POST /api/ref/accounts  admins add a referrer: { name, email, code }
 //   POST /api/ref/payments  admins record a USDC payment to a referrer: { code, amount, tx?, note? }
 //   POST /api/ref/payments/remove  { code, id }
+//   POST /api/ref/join      anyone signed in with an email becomes a referrer: { name, code } (unless REF_OPEN is "0")
+//   POST /api/ref/accounts/pause  admins pause or resume a referrer: { code, paused }; a paused link links no new wallets
 // Every request carries the Privy identity token from the email sign-in (Authorization: Bearer ...); nobody has a
 // password. Admins are the emails in ADMINS (reflib.js) or REF_ADMINS.
-import { verifyIdentity, getAcct, putAcct, allAccts, createAcct, codeEmail, admins, getLedger, unbig, rateBps, currentWindow, uint, each, json, SITE, SALE } from './reflib.js';
+import { verifyIdentity, getAcct, putAcct, allAccts, createAcct, codeEmail, admins, openSignup, normCode, getLedger, unbig, rateBps, currentWindow, uint, each, json, SITE, SALE } from './reflib.js';
 
 async function who(request) {
   const h = request.headers.get('authorization') || '';
@@ -56,7 +58,8 @@ async function me(env, request) {
   const id = await who(request);
   const isAdmin = admins(env).includes(id.email);
   const acct = await getAcct(env, id.email);
-  if (!acct && !isAdmin) return json({ error: "This email doesn't have a referral account. Ask Bitcomp to set one up, or sign in with the email it was set up for.", email: id.email }, 403);
+  const join = !acct && openSignup(env) ? { email: id.email, suggested: suggest(id.email) } : null;
+  if (!acct && !isAdmin && !join) return json({ error: "This email doesn't have a referral account. Ask Bitcomp to set one up, or sign in with the email it was set up for.", email: id.email }, 403);
   const ledger = await getLedger(env);
   let mine = null;
   if (acct) {
@@ -72,11 +75,11 @@ async function me(env, request) {
       const idx = new Set((a.wallets || []).map((x) => x.w));
       const sub = live.open ? { ...live, ws: live.ws.filter((x) => idx.has(x)), paid: live.ws.map((x, i) => [x, live.paid[i]]).filter(([x]) => idx.has(x)).map(([, p]) => p) } : live;
       const v = await view(env, a, ledger, sub);
-      people.push({ name: a.name, email: a.email, code: a.code, link: v.link, payout: a.payout, created: a.created, totals: v.totals, payments: v.payments });
+      people.push({ name: a.name, email: a.email, code: a.code, link: v.link, payout: a.payout, created: a.created, by: a.by, paused: !!a.paused, totals: v.totals, payments: v.payments });
     }
     admin = { people, through: ledger.through };
   }
-  return json({ me: mine, admin, signedInAs: id.email });
+  return json({ me: mine, admin, join, signedInAs: id.email });
 }
 
 // Admins record a USDC payment they made to a referrer (or remove one recorded by mistake).
@@ -104,6 +107,30 @@ async function payments(env, request, remove) {
   return json({ ok: true });
 }
 
+// a starting suggestion for a new referrer's code, from their email: "maria.lopez@x.com" -> "MARIALOPEZ"
+const suggest = (email) => { const c = normCode(String(email).split('@')[0].replace(/[^A-Za-z0-9]/g, '')).slice(0, 16); return c.length >= 3 ? c : ''; };
+
+async function join(env, request) {
+  const id = await who(request);
+  if (!openSignup(env)) return json({ error: 'New referrers are added by Bitcomp. Write to hello@latheintelligence.com.' }, 403);
+  if (await getAcct(env, id.email)) return json({ error: 'You already have a referral link. Reload the page.' }, 409);
+  let d; try { d = await request.json(); } catch { return json({ error: "That didn't go through. Try again." }, 400); }
+  const a = await createAcct(env, { email: id.email, name: d.name, code: d.code }, 'self');
+  if (id.wallet) { a.payout = id.wallet; await putAcct(env, a); }
+  return json({ ok: true });
+}
+
+async function pause(env, request) {
+  const id = await who(request);
+  if (!admins(env).includes(id.email)) return json({ error: 'Only Bitcomp admins can pause referrers.' }, 403);
+  let d; try { d = await request.json(); } catch { return json({ error: "That didn't go through. Try again." }, 400); }
+  const email = await codeEmail(env, d.code);
+  const a = email && (await getAcct(env, email));
+  if (!a) return json({ error: 'Choose a referrer.' }, 400);
+  a.paused = !!d.paused; await putAcct(env, a);
+  return json({ ok: true, paused: a.paused });
+}
+
 async function addAccount(env, request) {
   const id = await who(request);
   if (!admins(env).includes(id.email)) return json({ error: 'Only Bitcomp admins can add referrers.' }, 403);
@@ -119,6 +146,8 @@ export async function onRequest({ request, env: given, params }) {
     if (!env.REGISTRATIONS) return json({ error: "Referrals aren't switched on here yet." }, 503);
     if (path === '/me' && request.method === 'GET') return await me(env, request);
     if (path === '/accounts' && request.method === 'POST') return await addAccount(env, request);
+    if (path === '/join' && request.method === 'POST') return await join(env, request);
+    if (path === '/accounts/pause' && request.method === 'POST') return await pause(env, request);
     if (path === '/payments' && request.method === 'POST') return await payments(env, request, false);
     if (path === '/payments/remove' && request.method === 'POST') return await payments(env, request, true);
     return json({ error: 'Not found.' }, 404);

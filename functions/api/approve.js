@@ -2099,6 +2099,7 @@ var shake256 = /* @__PURE__ */ genShake(31, 136, 256 / 8);
 
 // reflib.js
 var SEED = [{ email: "eusebio.coterillo@identite.us", name: "Eusebio Coterillo", code: "EUSEBIO" }];
+var RESERVED = /^(BITCOMP|BCU|LATHE|LATHEINTELLIGENCE|ADMIN|OFFICIAL|SUPPORT|TEAM|HELP|STAFF|SALE)/;
 var norm = (e) => String(e || "").trim().toLowerCase();
 var normCode = (c) => String(c || "").trim().toUpperCase();
 var validCode = (c) => /^[A-Z0-9][A-Z0-9_-]{2,23}$/.test(c);
@@ -2148,6 +2149,7 @@ async function createAcct(env, { email, name, code }, by) {
   if (!validCode(code)) throw Object.assign(new Error("Codes are 3 to 24 letters, numbers, - or _, starting with a letter or number."), { status: 400 });
   const kv = KV(env);
   if (await kv.get("ref:acct:" + email)) throw Object.assign(new Error("That email already has a referral account."), { status: 409 });
+  if (by === "self" && RESERVED.test(code)) throw Object.assign(new Error("That code is reserved. Choose another."), { status: 409 });
   const taken = await kv.get("ref:code:" + code);
   if (taken || SEED.some((s) => s.code === code && s.email !== email)) throw Object.assign(new Error("That code is taken. Choose another."), { status: 409 });
   const acct = { email, name, code, created: (/* @__PURE__ */ new Date()).toISOString(), by, payout: null, wallets: [] };
@@ -2187,7 +2189,8 @@ async function bind(env, wallet, code, { payoutWallet } = {}) {
   const email = await codeEmail(env, code);
   if (!email) return "unknown code";
   const acct = await getAcct(env, email);
-  if (!acct || acct.disabled) return "no account";
+  if (!acct) return "no account";
+  if (acct.paused) return "referrer paused";
   if (norm(acct.payout) === wallet) return "own wallet";
   if (payoutWallet && norm(payoutWallet) === wallet) return "payout wallet";
   const [until, credit] = await Promise.all([uint(env, env.SALE_ADDRESS, "approvedUntil(address)", wallet), addrOf(env, env.SALE_ADDRESS, "creditBuyer()")]);

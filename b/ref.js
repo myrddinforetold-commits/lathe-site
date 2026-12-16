@@ -42,13 +42,15 @@ function drawMine(m) {
 
 function drawAdmin(a) {
   $('admin').hidden = false;
-  $('people').innerHTML = a.people.length ? a.people.map((p) => `<tr><td>${esc(p.name)}<br><span class="note">${esc(p.email)}</span></td><td><code>${esc(p.link.replace('https://', ''))}</code></td><td class="n">${p.totals.wallets}</td><td class="n">${usd(p.totals.referred)}</td><td class="n">${usd(p.totals.earned)}</td><td class="n">${usd(p.totals.paid)}</td><td class="n">${usd(p.totals.owed)}</td><td>${p.payout ? scan('address', p.payout) + '<code>' + p.payout + '</code></a>' : '<span class="note">Hasn\'t signed in yet, so has no wallet</span>'}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No referrers yet.</td></tr>';
+  $('people').innerHTML = a.people.length ? a.people.map((p) => `<tr><td>${esc(p.name)}<br><span class="note">${esc(p.email)}</span></td><td><code>${esc(p.link.replace('https://', ''))}</code></td><td class="n">${p.totals.wallets}</td><td class="n">${usd(p.totals.referred)}</td><td class="n">${usd(p.totals.earned)}</td><td class="n">${usd(p.totals.paid)}</td><td class="n">${usd(p.totals.owed)}</td><td>${p.payout ? scan('address', p.payout) + '<code>' + p.payout + '</code></a>' : '<span class="note">Hasn\'t signed in yet, so has no wallet</span>'}</td><td>${p.paused ? '<span class="note">Paused</span> ' : ''}<button class="linkbtn" type="button" data-pause="${esc(p.code)}" data-to="${p.paused ? '0' : '1'}">${p.paused ? 'Resume' : 'Pause'}</button></td></tr>`).join('') : '<tr><td colspan="9" class="empty">No referrers yet.</td></tr>';
   const sel = $('payWho'), keep = sel.value;
   sel.innerHTML = a.people.map((p) => `<option value="${esc(p.code)}">${esc(p.name)} (${usd(p.totals.owed)} owed)</option>`).join('');
   if (keep) sel.value = keep;
   const all = a.people.flatMap((p) => p.payments.map((x) => ({ ...x, who: p.name, code: p.code }))).sort((x, y) => (x.at < y.at ? 1 : -1));
   $('allPayments').innerHTML = all.length ? all.map((x) => `<tr><td>${day(x.at)}</td><td>${esc(x.who)}</td><td class="n">${usd(x.amount)}</td><td>${txCell(x.tx)}</td><td><button class="linkbtn" type="button" data-rm="${esc(x.id)}" data-code="${esc(x.code)}">Remove</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No payments recorded yet.</td></tr>';
 }
+
+function joinPreview() { const c = ($('joinCode').value || '').trim().toUpperCase(); $('joinPreview').textContent = c ? 'Your link will be bitcomp.network/r/' + c : ''; }
 
 async function refresh() { const k = await api('me'); if (k.me) drawMine(k.me); if (k.admin) drawAdmin(k.admin); }
 
@@ -62,7 +64,10 @@ async function load(interactive) {
     const j = await api('me');
     try { localStorage.setItem(KEEP, '1'); } catch { /* fine */ }
     show(true);
-    if (j.me) drawMine(j.me); else { $('mine').hidden = true; $('name').textContent = 'Bitcomp admin'; $('email').textContent = j.signedInAs; }
+    $('join').hidden = !j.join;
+    if (j.me) drawMine(j.me);
+    else { $('mine').hidden = true; $('name').textContent = j.admin ? 'Bitcomp admin' : ''; $('email').textContent = j.signedInAs; }
+    if (j.join) { $('hello').textContent = 'Your referrals'; if (!$('joinCode').value) $('joinCode').value = j.join.suggested || ''; joinPreview(); }
     if (j.admin) drawAdmin(j.admin);
     say('outMsg', '');
   } catch (e) {
@@ -98,6 +103,23 @@ $('pay').addEventListener('submit', async (ev) => {
     ev.target.amount.value = ''; ev.target.tx.value = '';
     await refresh();
   } catch (e) { say('payMsg', e.message, true); }
+});
+$('joinCode').addEventListener('input', joinPreview);
+$('joinForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  say('joinMsg', 'Setting up your link…');
+  try {
+    await api('join', { method: 'POST', body: JSON.stringify({ name: f.get('name'), code: f.get('code') }) });
+    say('joinMsg', '');
+    $('join').hidden = true;
+    const j = await api('me'); if (j.me) drawMine(j.me); if (j.admin) drawAdmin(j.admin);
+  } catch (e) { say('joinMsg', e.message, true); }
+});
+$('people').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-pause]'); if (!b) return;
+  try { await api('accounts/pause', { method: 'POST', body: JSON.stringify({ code: b.dataset.pause, paused: b.dataset.to === '1' }) }); await refresh(); }
+  catch (e) { say('addMsg', e.message, true); }
 });
 $('allPayments').addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-rm]'); if (!b) return;

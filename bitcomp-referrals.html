@@ -1,26 +1,26 @@
 <!DOCTYPE html>
 <!--
   Bitcomp referrals: invite-only referrers sign in with their email (a code, no password) and see their link, the
-  wallets they brought, and what they have earned. Data: /api/ref/me (src/bitcomp/ref-api.src.js). Script: /b/ref.js?v=c75afa33b7.
+  wallets they brought, and what they have earned. Data: /api/ref/me (src/bitcomp/ref-api.src.js). Script: /b/ref.js?v=8402ee4aea.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Referrals | Bitcomp</title>
-<meta name="description" content="Bitcomp referrers earn 25% of every buy made by the wallets they bring to the BCU sale, paid in USDC. Invite-only.">
+<meta name="description" content="Bitcomp referrers earn 25% of every buy made by the wallets they bring to the BCU sale, paid in USDC. Sign in with your email to get your link.">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bitcomp">
 <meta property="og:url" content="https://bitcomp.network/referrals">
 <meta property="og:title" content="Earn 25% of every buy you bring to the BCU sale | Bitcomp">
-<meta property="og:description" content="Bitcomp referrers earn 25% of every buy made by the wallets they bring to the BCU sale, paid in USDC. Invite-only.">
+<meta property="og:description" content="Bitcomp referrers earn 25% of every buy made by the wallets they bring to the BCU sale, paid in USDC. Sign in with your email to get your link.">
 <meta property="og:image" content="https://bitcomp.network/bitcomp-referrals-og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Earn 25% of every buy you bring to the BCU sale | Bitcomp">
-<meta name="twitter:description" content="Bitcomp referrers earn 25% of every buy made by the wallets they bring to the BCU sale, paid in USDC. Invite-only.">
+<meta name="twitter:description" content="Bitcomp referrers earn 25% of every buy made by the wallets they bring to the BCU sale, paid in USDC. Sign in with your email to get your link.">
 <meta name="twitter:image" content="https://bitcomp.network/bitcomp-referrals-og.jpg">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/bitcomp-favicon.ico" sizes="48x48">
@@ -124,7 +124,7 @@ figcaption{position:relative;z-index:1;color:var(--dim);font-size:13px;margin-to
       <h1>Earn 25% of every buy you bring to the BCU sale.</h1>
       <p class="lead">Share your link. Anyone who opens it and buys BCU from a new wallet is yours for the whole sale, and you earn a quarter of every buy they make, paid in USDC. A $1,000 buy earns you $250.</p>
       <button class="btn" id="signIn" type="button">Sign in with email</button>
-      <p class="note signNote">Referral accounts are invite-only. Sign in with the email address your account was set up with and you'll get a code by email. There's no password.</p>
+      <p class="note signNote">Anyone can be a referrer. Sign in with your email to get your link; you'll get a code by email. There's no password.</p>
       <p class="msg" id="outMsg" role="status"></p>
     </div>
     <figure class="preview">
@@ -153,6 +153,17 @@ figcaption{position:relative;z-index:1;color:var(--dim);font-size:13px;margin-to
   <section id="in" hidden>
     <h1 id="hello">Your referrals</h1>
     <p class="who"><b id="name"></b><span id="email"></span><button type="button" id="signOut">Sign out</button></p>
+    <section id="join" hidden>
+      <h2 style="margin-top:8px">Get your referral link</h2>
+      <p class="note">Pick the name people will see and the code for your link. The code can't be changed later.</p>
+      <form class="add" id="joinForm">
+        <label>Your name<input name="name" required autocomplete="name"></label>
+        <label>Code for your link<input name="code" id="joinCode" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,23}" autocomplete="off"></label>
+        <button class="btn" type="submit">Get my link</button>
+      </form>
+      <p class="note" id="joinPreview"></p>
+      <p class="msg" id="joinMsg" role="status"></p>
+    </section>
     <div id="mine">
       <label for="link" class="note">Your link. Anyone who opens it and then buys from a new wallet is yours for the whole sale.</label>
       <div class="link" style="margin-top:8px"><input id="link" readonly><button class="btn" type="button" id="copy">Copy</button></div>
@@ -194,7 +205,7 @@ figcaption{position:relative;z-index:1;color:var(--dim);font-size:13px;margin-to
 
     <section class="admin" id="admin" hidden>
       <h2>Referrers</h2>
-      <p class="note">Only you and the other Bitcomp admins see this part. Referrers sign in with the email you add here; there's no password to send them.</p>
+      <p class="note">Only you and the other Bitcomp admins see this part. Anyone can sign up as a referrer; you can also add people here, and they sign in with that email (no password to send them). Pausing a referrer stops their link linking new wallets; what they've already earned still shows.</p>
       <form class="add" id="add">
         <label>Name<input name="name" required autocomplete="off"></label>
         <label>Email<input name="email" type="email" required autocomplete="off"></label>
@@ -203,7 +214,7 @@ figcaption{position:relative;z-index:1;color:var(--dim);font-size:13px;margin-to
       </form>
       <p class="msg" id="addMsg" role="status"></p>
       <div class="scroll"><table>
-        <thead><tr><th>Name</th><th>Link</th><th class="n">Wallets</th><th class="n">Their buys</th><th class="n">Earned</th><th class="n">Paid</th><th class="n">Owed</th><th>Pay to (USDC on Base)</th></tr></thead>
+        <thead><tr><th>Name</th><th>Link</th><th class="n">Wallets</th><th class="n">Their buys</th><th class="n">Earned</th><th class="n">Paid</th><th class="n">Owed</th><th>Pay to (USDC on Base)</th><th></th></tr></thead>
         <tbody id="people"></tbody>
       </table></div>
       <h2>Record a payment</h2>
@@ -222,6 +233,6 @@ figcaption{position:relative;z-index:1;color:var(--dim);font-size:13px;margin-to
     </section>
   </section>
 </main>
-<script type="module" src="/b/ref.js?v=c75afa33b7"></script>
+<script type="module" src="/b/ref.js?v=8402ee4aea"></script>
 </body>
 </html>
