@@ -6,11 +6,12 @@
 //   connect()      -> { info, provider }  an EIP-1193 provider for the buyer's Privy wallet, usable like any wallet
 //   fund(addr, $)  -> opens the card onramp for USDC on Base to that address
 //   logout()
+//   identity()     -> signs in (email) if needed and returns the Privy identity token, for the referrals page
 // Transactions the page sends through the provider go through Privy's own send, with gas sponsorship asked for,
 // so a buyer who only has USDC can still pay the network fee.
 import React, { useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PrivyProvider, usePrivy, useLogin, useWallets, useCreateWallet, useSendTransaction, useAddFunds, useFundWallet, useLogout } from '@privy-io/react-auth';
+import { PrivyProvider, usePrivy, useLogin, useWallets, useCreateWallet, useSendTransaction, useAddFunds, useFundWallet, useLogout, getIdentityToken } from '@privy-io/react-auth';
 import { base } from 'viem/chains';
 
 const APP_ID = 'cmxp1qeas00mr0hlhi6wkiphb';
@@ -48,11 +49,13 @@ let mounted = null;
 function mount() {
   if (mounted) return mounted;
   const host = document.createElement('div'); host.id = 'bcuPrivy'; document.body.appendChild(host);
+  // the referrals page sets window.__bcuPrivyOpts to sign in by email only, with its own wording
+  const o = window.__bcuPrivyOpts || {};
   createRoot(host).render(
     <PrivyProvider appId={APP_ID} config={{
       // wallets connect directly on the sale page; this sign-in is only for people without one
-      loginMethods: ['email', 'sms'],
-      appearance: { theme: 'dark', accentColor: '#F0C25A', landingHeader: 'Sign in to buy BCU', loginMessage: 'We create a wallet for you. No app or extension needed.', showWalletLoginFirst: false, walletChainType: 'ethereum-only' },
+      loginMethods: o.loginMethods || ['email', 'sms'],
+      appearance: { theme: 'dark', accentColor: '#F0C25A', landingHeader: o.header || 'Sign in to buy BCU', loginMessage: o.message || 'We create a wallet for you. No app or extension needed.', showWalletLoginFirst: false, walletChainType: 'ethereum-only' },
       embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' }, showWalletUIs: true },
       defaultChain: base,
       supportedChains: [base],
@@ -119,4 +122,20 @@ async function fund(address, amount) {
 
 async function logout() { await mount(); await live.fns.logout(); }
 
-window.__bcuPrivy = { connect, fund, logout };
+// Referrals page: sign in by email if not already, make sure the email wallet exists (it receives the BCU), and return
+// the identity token the server checks. With silent, it never opens the sign-in window and returns null if signed out.
+async function identity({ silent = false } = {}) {
+  await mount();
+  if (!live.authenticated) {
+    if (silent) return null;
+    await new Promise((resolve, reject) => { pendingLogin = { resolve, reject }; live.fns.login(); });
+    await until(() => live.authenticated, 10000, 'Sign-in did not finish. Try again.');
+  }
+  try { await until(embedded, 6000, 'no wallet'); } catch { try { await live.fns.createWallet(); await until(embedded, 15000, 'no wallet'); } catch { /* the page still works; payouts wait for a wallet */ } }
+  let t = null;
+  for (let i = 0; i < 8 && !t; i++) { t = await getIdentityToken(); if (!t) await sleep(500); }
+  if (!t) throw new Error("Signed in, but the sign-in service didn't confirm your email. Try again, or tell Bitcomp if it keeps happening.");
+  return t;
+}
+
+window.__bcuPrivy = { connect, fund, logout, identity };

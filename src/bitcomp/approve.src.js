@@ -4,6 +4,7 @@
 //   REGISTRAR_KEY (secret), SALE_ADDRESS, CHAIN_ID (8453), REGISTRATIONS (KV, already bound).
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { keccak_256 } from '@noble/hashes/sha3';
+import { bind } from './reflib.js';
 
 export const TERMS_VERSION = '2026-12-14';
 // Blocked: comprehensively sanctioned countries and regions. Confirmed by the issuer on 14 December 2026.
@@ -35,7 +36,7 @@ export async function onRequestGet({ env }) { // what the portal needs to show b
   return json({ open: !!(env.REGISTRAR_KEY && env.SALE_ADDRESS), termsVersion: TERMS_VERSION, sale: env.SALE_ADDRESS || null, chainId: Number(env.CHAIN_ID || 8453), blocked: [...Object.values(BLOCKED), 'Crimea, Donetsk and Luhansk regions'] });
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.REGISTRAR_KEY || !env.SALE_ADDRESS || !env.REGISTRATIONS) return json({ error: "Sign-off isn't open yet. Register and we'll email you when the sale opens." }, 503);
   let d;
   try { d = await request.json(); } catch { return json({ error: "That didn't go through. Try again." }, 400); }
@@ -61,5 +62,12 @@ export async function onRequestPost({ request, env }) {
   const sig = sign(env.REGISTRAR_KEY, digest(chainId, env.SALE_ADDRESS, wallet, expiry));
   const prev = await env.REGISTRATIONS.get(key, 'json');
   await env.REGISTRATIONS.put(key, JSON.stringify({ wallet, country, region, ipCountry, ipRegion, termsVersion: TERMS_VERSION, accepted: (prev && prev.accepted) || now, updated: now, expiry }));
+  // Referrals: a wallet accepting the terms for the first time, after opening a referral link (the bcu_ref cookie),
+  // is linked to that referrer (reflib.js). It runs after the answer is sent and can never hold up or fail the sign-off.
+  const ref = String(d.ref || (/(?:^|;\s*)bcu_ref=([A-Za-z0-9_-]{3,24})/.exec(request.headers.get('cookie') || '') || [])[1] || '');
+  if (!prev && ref) {
+    const linking = bind(env, wallet, ref, { payoutWallet: env.REF_PAYOUT_KEY ? addressOf(env.REF_PAYOUT_KEY) : null }).catch((e) => 'error: ' + e.message).then((r) => console.log('referral', ref, wallet, r));
+    if (waitUntil) waitUntil(linking); else await linking;
+  }
   return json({ ok: true, expiry, sig, sale: env.SALE_ADDRESS, chainId });
 }

@@ -2,7 +2,7 @@
 # for a few minutes never pairs it with a new page. Run after any build: python3 src/bitcomp/stamp-versions.py
 import hashlib, pathlib, re
 root = pathlib.Path(__file__).resolve().parents[2]
-for page in ["bitcomp-sale.html", "bitcomp-terminal.html", "bitcomp-deploy.html", "bitcomp-door.html"]:
+for page in ["bitcomp-sale.html", "bitcomp-terminal.html", "bitcomp-deploy.html", "bitcomp-door.html", "bitcomp-referrals.html"]:
     p = root / page
     if not p.exists(): continue
     s = p.read_text()

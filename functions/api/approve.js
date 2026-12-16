@@ -37,13 +37,13 @@ function output(out, instance) {
 }
 
 // ../../../bitcomp-contracts/node_modules/@noble/hashes/esm/crypto.js
-var crypto = typeof globalThis === "object" && "crypto" in globalThis ? globalThis.crypto : void 0;
+var crypto2 = typeof globalThis === "object" && "crypto" in globalThis ? globalThis.crypto : void 0;
 
 // ../../../bitcomp-contracts/node_modules/@noble/hashes/esm/utils.js
 var u8a = (a) => a instanceof Uint8Array;
 var u32 = (arr) => new Uint32Array(arr.buffer, arr.byteOffset, Math.floor(arr.byteLength / 4));
 var createView = (arr) => new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
-var rotr = (word2, shift) => word2 << 32 - shift | word2 >>> shift;
+var rotr = (word3, shift) => word3 << 32 - shift | word3 >>> shift;
 var isLE = new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68;
 if (!isLE)
   throw new Error("Non little-endian hardware is not supported");
@@ -52,12 +52,12 @@ function utf8ToBytes(str) {
     throw new Error(`utf8ToBytes expected string, got ${typeof str}`);
   return new Uint8Array(new TextEncoder().encode(str));
 }
-function toBytes(data) {
-  if (typeof data === "string")
-    data = utf8ToBytes(data);
-  if (!u8a(data))
-    throw new Error(`expected Uint8Array, got ${typeof data}`);
-  return data;
+function toBytes(data2) {
+  if (typeof data2 === "string")
+    data2 = utf8ToBytes(data2);
+  if (!u8a(data2))
+    throw new Error(`expected Uint8Array, got ${typeof data2}`);
+  return data2;
 }
 function concatBytes(...arrays) {
   const r = new Uint8Array(arrays.reduce((sum, a) => sum + a.length, 0));
@@ -94,8 +94,8 @@ function wrapXOFConstructorWithOpts(hashCons) {
   return hashC;
 }
 function randomBytes(bytesLength = 32) {
-  if (crypto && typeof crypto.getRandomValues === "function") {
-    return crypto.getRandomValues(new Uint8Array(bytesLength));
+  if (crypto2 && typeof crypto2.getRandomValues === "function") {
+    return crypto2.getRandomValues(new Uint8Array(bytesLength));
   }
   throw new Error("crypto.getRandomValues must be defined");
 }
@@ -127,20 +127,20 @@ var SHA2 = class extends Hash {
     this.buffer = new Uint8Array(blockLen);
     this.view = createView(this.buffer);
   }
-  update(data) {
+  update(data2) {
     exists(this);
     const { view, buffer, blockLen } = this;
-    data = toBytes(data);
-    const len = data.length;
+    data2 = toBytes(data2);
+    const len = data2.length;
     for (let pos = 0; pos < len; ) {
       const take = Math.min(blockLen - this.pos, len - pos);
       if (take === blockLen) {
-        const dataView = createView(data);
+        const dataView = createView(data2);
         for (; blockLen <= len - pos; pos += blockLen)
           this.process(dataView, pos);
         continue;
       }
-      buffer.set(data.subarray(pos, pos + take), this.pos);
+      buffer.set(data2.subarray(pos, pos + take), this.pos);
       this.pos += take;
       pos += take;
       if (this.pos === blockLen) {
@@ -148,7 +148,7 @@ var SHA2 = class extends Hash {
         this.pos = 0;
       }
     }
-    this.length += data.length;
+    this.length += data2.length;
     this.roundClean();
     return this;
   }
@@ -383,31 +383,31 @@ var hexes = /* @__PURE__ */ Array.from({ length: 256 }, (_, i) => i.toString(16)
 function bytesToHex(bytes2) {
   if (!u8a2(bytes2))
     throw new Error("Uint8Array expected");
-  let hex2 = "";
+  let hex3 = "";
   for (let i = 0; i < bytes2.length; i++) {
-    hex2 += hexes[bytes2[i]];
+    hex3 += hexes[bytes2[i]];
   }
-  return hex2;
+  return hex3;
 }
 function numberToHexUnpadded(num) {
-  const hex2 = num.toString(16);
-  return hex2.length & 1 ? `0${hex2}` : hex2;
+  const hex3 = num.toString(16);
+  return hex3.length & 1 ? `0${hex3}` : hex3;
 }
-function hexToNumber(hex2) {
-  if (typeof hex2 !== "string")
-    throw new Error("hex string expected, got " + typeof hex2);
-  return BigInt(hex2 === "" ? "0" : `0x${hex2}`);
+function hexToNumber(hex3) {
+  if (typeof hex3 !== "string")
+    throw new Error("hex string expected, got " + typeof hex3);
+  return BigInt(hex3 === "" ? "0" : `0x${hex3}`);
 }
-function hexToBytes(hex2) {
-  if (typeof hex2 !== "string")
-    throw new Error("hex string expected, got " + typeof hex2);
-  const len = hex2.length;
+function hexToBytes(hex3) {
+  if (typeof hex3 !== "string")
+    throw new Error("hex string expected, got " + typeof hex3);
+  const len = hex3.length;
   if (len % 2)
     throw new Error("padded hex string expected, got unpadded hex of length " + len);
   const array = new Uint8Array(len / 2);
   for (let i = 0; i < array.length; i++) {
     const j = i * 2;
-    const hexByte = hex2.slice(j, j + 2);
+    const hexByte = hex3.slice(j, j + 2);
     const byte = Number.parseInt(hexByte, 16);
     if (Number.isNaN(byte) || byte < 0)
       throw new Error("Invalid byte sequence");
@@ -432,16 +432,16 @@ function numberToBytesLE(n, len) {
 function numberToVarBytesBE(n) {
   return hexToBytes(numberToHexUnpadded(n));
 }
-function ensureBytes(title, hex2, expectedLength) {
+function ensureBytes(title, hex3, expectedLength) {
   let res;
-  if (typeof hex2 === "string") {
+  if (typeof hex3 === "string") {
     try {
-      res = hexToBytes(hex2);
+      res = hexToBytes(hex3);
     } catch (e) {
-      throw new Error(`${title} must be valid hex string, got "${hex2}". Cause: ${e}`);
+      throw new Error(`${title} must be valid hex string, got "${hex3}". Cause: ${e}`);
     }
-  } else if (u8a2(hex2)) {
-    res = Uint8Array.from(hex2);
+  } else if (u8a2(hex3)) {
+    res = Uint8Array.from(hex3);
   } else {
     throw new Error(`${title} must be hex string or Uint8Array`);
   }
@@ -487,7 +487,7 @@ var bitSet = (n, pos, value) => {
   return n | (value ? _1n : _0n) << BigInt(pos);
 };
 var bitMask = (n) => (_2n << BigInt(n - 1)) - _1n;
-var u8n = (data) => new Uint8Array(data);
+var u8n = (data2) => new Uint8Array(data2);
 var u8fr = (arr) => Uint8Array.from(arr);
 function createHmacDrbg(hashLen, qByteLen, hmacFn) {
   if (typeof hashLen !== "number" || hashLen < 2)
@@ -985,31 +985,31 @@ var DER = {
       super(m);
     }
   },
-  _parseInt(data) {
+  _parseInt(data2) {
     const { Err: E } = DER;
-    if (data.length < 2 || data[0] !== 2)
+    if (data2.length < 2 || data2[0] !== 2)
       throw new E("Invalid signature integer tag");
-    const len = data[1];
-    const res = data.subarray(2, len + 2);
+    const len = data2[1];
+    const res = data2.subarray(2, len + 2);
     if (!len || res.length !== len)
       throw new E("Invalid signature integer: wrong length");
     if (res[0] & 128)
       throw new E("Invalid signature integer: negative");
     if (res[0] === 0 && !(res[1] & 128))
       throw new E("Invalid signature integer: unnecessary leading zero");
-    return { d: b2n(res), l: data.subarray(len + 2) };
+    return { d: b2n(res), l: data2.subarray(len + 2) };
   },
-  toSig(hex2) {
+  toSig(hex3) {
     const { Err: E } = DER;
-    const data = typeof hex2 === "string" ? h2b(hex2) : hex2;
-    if (!(data instanceof Uint8Array))
+    const data2 = typeof hex3 === "string" ? h2b(hex3) : hex3;
+    if (!(data2 instanceof Uint8Array))
       throw new Error("ui8a expected");
-    let l = data.length;
-    if (l < 2 || data[0] != 48)
+    let l = data2.length;
+    if (l < 2 || data2[0] != 48)
       throw new E("Invalid signature tag");
-    if (data[1] !== l - 2)
+    if (data2[1] !== l - 2)
       throw new E("Invalid signature: incorrect length");
-    const { d: r, l: sBytes } = DER._parseInt(data.subarray(2));
+    const { d: r, l: sBytes } = DER._parseInt(data2.subarray(2));
     const { d: s, l: rBytesLeft } = DER._parseInt(sBytes);
     if (rBytesLeft.length)
       throw new E("Invalid signature: left bytes after parsing");
@@ -1018,8 +1018,8 @@ var DER = {
   hexFromSig(sig) {
     const slice = (s2) => Number.parseInt(s2[0], 16) & 8 ? "00" + s2 : s2;
     const h = (num) => {
-      const hex2 = num.toString(16);
-      return hex2.length & 1 ? `0${hex2}` : hex2;
+      const hex3 = num.toString(16);
+      return hex3.length & 1 ? `0${hex3}` : hex3;
     };
     const s = slice(h(sig.s));
     const r = slice(h(sig.r));
@@ -1133,8 +1133,8 @@ function weierstrassPoints(opts) {
      * Converts hash string or Uint8Array to Point.
      * @param hex short/long ECDSA hex
      */
-    static fromHex(hex2) {
-      const P = Point2.fromAffine(fromBytes(ensureBytes("pointHex", hex2)));
+    static fromHex(hex3) {
+      const P = Point2.fromAffine(fromBytes(ensureBytes("pointHex", hex3)));
       P.assertValidity();
       return P;
     }
@@ -1504,15 +1504,15 @@ function weierstrass(curveDef) {
       this.assertValidity();
     }
     // pair (bytes of r, bytes of s)
-    static fromCompact(hex2) {
+    static fromCompact(hex3) {
       const l = CURVE.nByteLength;
-      hex2 = ensureBytes("compactSignature", hex2, l * 2);
-      return new Signature(slcNum(hex2, 0, l), slcNum(hex2, l, 2 * l));
+      hex3 = ensureBytes("compactSignature", hex3, l * 2);
+      return new Signature(slcNum(hex3, 0, l), slcNum(hex3, l, 2 * l));
     }
     // DER encoded ECDSA signature
     // https://bitcoin.stackexchange.com/questions/57644/what-are-the-parts-of-a-bitcoin-transaction-input-script
-    static fromDER(hex2) {
-      const { r, s } = DER.toSig(ensureBytes("DER", hex2));
+    static fromDER(hex3) {
+      const { r, s } = DER.toSig(ensureBytes("DER", hex3));
       return new Signature(r, s);
     }
     assertValidity() {
@@ -2004,15 +2004,15 @@ var Keccak = class _Keccak extends Hash {
     this.posOut = 0;
     this.pos = 0;
   }
-  update(data) {
+  update(data2) {
     exists(this);
     const { blockLen, state } = this;
-    data = toBytes(data);
-    const len = data.length;
+    data2 = toBytes(data2);
+    const len = data2.length;
     for (let pos = 0; pos < len; ) {
       const take = Math.min(blockLen - this.pos, len - pos);
       for (let i = 0; i < take; i++)
-        state[this.pos++] ^= data[pos++];
+        state[this.pos++] ^= data2[pos++];
       if (this.pos === blockLen)
         this.keccak();
     }
@@ -2097,15 +2097,119 @@ var genShake = (suffix, blockLen, outputLen) => wrapXOFConstructorWithOpts((opts
 var shake128 = /* @__PURE__ */ genShake(31, 168, 128 / 8);
 var shake256 = /* @__PURE__ */ genShake(31, 136, 256 / 8);
 
+// reflib.js
+var SEED = [{ email: "eusebio.coterillo@identite.us", name: "Eusebio Coterillo", code: "EUSEBIO" }];
+var norm = (e) => String(e || "").trim().toLowerCase();
+var normCode = (c) => String(c || "").trim().toUpperCase();
+var validCode = (c) => /^[A-Z0-9][A-Z0-9_-]{2,23}$/.test(c);
+var validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
+var validAddr = (a) => /^0x[0-9a-fA-F]{40}$/.test(String(a || ""));
+var RPCS = ["https://base-rpc.publicnode.com", "https://base.drpc.org", "https://1rpc.io/base", "https://mainnet.base.org"];
+var enc = new TextEncoder();
+var hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+var sels = {};
+var sel = (sig) => sels[sig] ||= hex(keccak_256(enc.encode(sig)).slice(0, 4));
+var word = (v) => (typeof v === "string" && v.startsWith("0x") ? v.slice(2).toLowerCase() : BigInt(v).toString(16)).padStart(64, "0");
+var data = (sig, ...args) => "0x" + sel(sig) + args.map(word).join("");
+async function rpc(env, method, params) {
+  let last;
+  for (const url of env.BASE_RPC ? [env.BASE_RPC] : RPCS) {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      if (!r.ok) {
+        last = new Error(url + " answered " + r.status);
+        continue;
+      }
+      const j = await r.json();
+      if (j.error) {
+        last = new Error(j.error.message || "RPC error");
+        continue;
+      }
+      return j.result;
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last || new Error("no Base endpoint answered");
+}
+var call = (env, to, d) => rpc(env, "eth_call", [{ to, data: d }, "latest"]);
+var uint = async (env, to, sig, ...args) => BigInt(await call(env, to, data(sig, ...args)));
+var addrOf = async (env, to, sig, ...args) => "0x" + (await call(env, to, data(sig, ...args))).slice(-40).toLowerCase();
+var KV = (env) => {
+  if (!env.REGISTRATIONS) throw Object.assign(new Error("Storage is not switched on."), { status: 503 });
+  return env.REGISTRATIONS;
+};
+async function createAcct(env, { email, name, code }, by) {
+  email = norm(email);
+  code = normCode(code);
+  name = String(name || "").trim().slice(0, 80);
+  if (!validEmail(email)) throw Object.assign(new Error("Enter an email address in the form name@example.com."), { status: 400 });
+  if (!name) throw Object.assign(new Error("Enter the referrer's name."), { status: 400 });
+  if (!validCode(code)) throw Object.assign(new Error("Codes are 3 to 24 letters, numbers, - or _, starting with a letter or number."), { status: 400 });
+  const kv = KV(env);
+  if (await kv.get("ref:acct:" + email)) throw Object.assign(new Error("That email already has a referral account."), { status: 409 });
+  const taken = await kv.get("ref:code:" + code);
+  if (taken || SEED.some((s) => s.code === code && s.email !== email)) throw Object.assign(new Error("That code is taken. Choose another."), { status: 409 });
+  const acct = { email, name, code, created: (/* @__PURE__ */ new Date()).toISOString(), by, payout: null, wallets: [] };
+  await kv.put("ref:acct:" + email, JSON.stringify(acct));
+  await kv.put("ref:code:" + code, email);
+  const list = await kv.get("ref:accts", "json") || [];
+  if (!list.includes(email)) {
+    list.push(email);
+    await kv.put("ref:accts", JSON.stringify(list));
+  }
+  return acct;
+}
+async function getAcct(env, email) {
+  email = norm(email);
+  const a = await KV(env).get("ref:acct:" + email, "json");
+  if (a) return a;
+  const s = SEED.find((x) => x.email === email);
+  return s ? createAcct(env, s, "seed") : null;
+}
+async function putAcct(env, a) {
+  await KV(env).put("ref:acct:" + a.email, JSON.stringify(a));
+}
+async function codeEmail(env, code) {
+  code = normCode(code);
+  if (!validCode(code)) return null;
+  const e = await KV(env).get("ref:code:" + code);
+  if (e) return e;
+  const s = SEED.find((x) => x.code === code);
+  return s ? s.email : null;
+}
+async function bind(env, wallet, code, { payoutWallet } = {}) {
+  wallet = norm(wallet);
+  code = normCode(code);
+  if (!validAddr(wallet) || !validCode(code) || !env.SALE_ADDRESS) return "skipped";
+  const kv = KV(env);
+  if (await kv.get("ref:buyer:" + wallet)) return "already linked";
+  const email = await codeEmail(env, code);
+  if (!email) return "unknown code";
+  const acct = await getAcct(env, email);
+  if (!acct || acct.disabled) return "no account";
+  if (norm(acct.payout) === wallet) return "own wallet";
+  if (payoutWallet && norm(payoutWallet) === wallet) return "payout wallet";
+  const [until, credit] = await Promise.all([uint(env, env.SALE_ADDRESS, "approvedUntil(address)", wallet), addrOf(env, env.SALE_ADDRESS, "creditBuyer()")]);
+  if (until > 0n) return "has bought before";
+  if (credit === wallet) return "Lathe's buying wallet";
+  const at = (/* @__PURE__ */ new Date()).toISOString();
+  await kv.put("ref:buyer:" + wallet, JSON.stringify({ code: acct.code, email, at }));
+  const fresh = await kv.get("ref:acct:" + email, "json") || acct;
+  fresh.wallets = (fresh.wallets || []).filter((x) => x.w !== wallet).concat({ w: wallet, at });
+  await putAcct(env, fresh);
+  return "linked";
+}
+
 // approve.src.js
 var TERMS_VERSION = "2026-12-14";
 var BLOCKED = { CU: "Cuba", IR: "Iran", KP: "North Korea", SY: "Syria" };
 var BLOCKED_UA_REGIONS = { "43": "Crimea", "40": "Sevastopol", "14": "Donetsk region", "09": "Luhansk region" };
 var REFUSAL = "The BCU sale is not open to residents of your country or region.";
-var enc = new TextEncoder();
-var hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+var enc2 = new TextEncoder();
+var hex2 = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 var unhex = (h) => Uint8Array.from(h.replace(/^0x/, "").match(/.{2}/g).map((x) => parseInt(x, 16)));
-var word = (v) => unhex(BigInt(v).toString(16).padStart(64, "0"));
+var word2 = (v) => unhex(BigInt(v).toString(16).padStart(64, "0"));
 var cat = (...a) => {
   const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0));
   let i = 0;
@@ -2117,22 +2221,22 @@ var cat = (...a) => {
 };
 var k = (b) => keccak_256(b);
 function digest(chainId, sale, buyer, expiry) {
-  const domain = k(cat(k(enc.encode("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)")), k(enc.encode("BCU Sale")), k(enc.encode("1")), word(chainId), word(sale)));
-  const struct = k(cat(k(enc.encode("Approval(address buyer,uint64 expiry)")), word(buyer), word(expiry)));
+  const domain = k(cat(k(enc2.encode("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)")), k(enc2.encode("BCU Sale")), k(enc2.encode("1")), word2(chainId), word2(sale)));
+  const struct = k(cat(k(enc2.encode("Approval(address buyer,uint64 expiry)")), word2(buyer), word2(expiry)));
   return k(cat(Uint8Array.of(25, 1), domain, struct));
 }
 function sign(key, d) {
   const s = secp256k1.sign(d, unhex(key), { lowS: true });
-  return "0x" + hex(s.toCompactRawBytes()) + (27 + s.recovery).toString(16);
+  return "0x" + hex2(s.toCompactRawBytes()) + (27 + s.recovery).toString(16);
 }
 function addressOf(key) {
-  return "0x" + hex(k(secp256k1.getPublicKey(unhex(key), false).slice(1)).slice(12));
+  return "0x" + hex2(k(secp256k1.getPublicKey(unhex(key), false).slice(1)).slice(12));
 }
 var json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 async function onRequestGet({ env }) {
   return json({ open: !!(env.REGISTRAR_KEY && env.SALE_ADDRESS), termsVersion: TERMS_VERSION, sale: env.SALE_ADDRESS || null, chainId: Number(env.CHAIN_ID || 8453), blocked: [...Object.values(BLOCKED), "Crimea, Donetsk and Luhansk regions"] });
 }
-async function onRequestPost({ request, env }) {
+async function onRequestPost({ request, env, waitUntil }) {
   if (!env.REGISTRAR_KEY || !env.SALE_ADDRESS || !env.REGISTRATIONS) return json({ error: "Sign-off isn't open yet. Register and we'll email you when the sale opens." }, 503);
   let d;
   try {
@@ -2161,6 +2265,12 @@ async function onRequestPost({ request, env }) {
   const sig = sign(env.REGISTRAR_KEY, digest(chainId, env.SALE_ADDRESS, wallet, expiry));
   const prev = await env.REGISTRATIONS.get(key, "json");
   await env.REGISTRATIONS.put(key, JSON.stringify({ wallet, country, region, ipCountry, ipRegion, termsVersion: TERMS_VERSION, accepted: prev && prev.accepted || now, updated: now, expiry }));
+  const ref = String(d.ref || (/(?:^|;\s*)bcu_ref=([A-Za-z0-9_-]{3,24})/.exec(request.headers.get("cookie") || "") || [])[1] || "");
+  if (!prev && ref) {
+    const linking = bind(env, wallet, ref, { payoutWallet: env.REF_PAYOUT_KEY ? addressOf(env.REF_PAYOUT_KEY) : null }).catch((e) => "error: " + e.message).then((r) => console.log("referral", ref, wallet, r));
+    if (waitUntil) waitUntil(linking);
+    else await linking;
+  }
   return json({ ok: true, expiry, sig, sale: env.SALE_ADDRESS, chainId });
 }
 export {

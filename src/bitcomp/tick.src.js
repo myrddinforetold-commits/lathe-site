@@ -10,6 +10,7 @@
 // (default https://mainnet.base.org), MIN_BUY_USDC (50), MAX_BUY_USDC (200), MAX_OWED_USDC (25000000), BUYER_DRY_RUN ("1" sends nothing),
 // REGISTRATIONS (KV, already bound: holds the time and result of the last run).
 import { JsonRpcProvider, FetchRequest, Wallet, Contract, NonceManager } from 'ethers';
+import { refStep } from './refpay.js';
 
 const ABI = ['function currentWindow() view returns (bool open, uint256 w)', 'function nextToFinalize() view returns (uint256)', 'function WINDOW_COUNT() view returns (uint256)', 'function buysPaused() view returns (bool)', 'function creditOwed() view returns (uint256)', 'function buyOnCredit(uint256 amount)', 'function finalize(uint256 maxCount) returns (uint256)', 'function windowEnd(uint256) view returns (uint256)', 'function creditBuyer() view returns (address)', 'function startTime() view returns (uint64)'];
 const MIN_GAP = 5 * 60 - 30;
@@ -35,11 +36,23 @@ async function pickProvider(env, chainId) {
 }
 const within = (ms, p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('took longer than ' + ms / 1000 + ' s')), ms))]);
 
-// ctx.sent is set once a transaction has left, so a failed run is only retried on another endpoint if nothing was sent
+// Each run also does the referral payout wallet's work (refpay.js), after Lathe's part and only if there is time left.
+// It never changes what Lathe's part does, and its errors are reported beside Lathe's result, not instead of it.
 export async function run(env, now = Math.floor(Date.now() / 1000), at = null, ctx = {}) {
+  const began = Date.now();
+  const result = await lathe(env, now, at, ctx);
+  if (!env.REF_PAYOUT_KEY || !ctx.provider || result.action === 'error') return result;
+  if (Date.now() - began > 30000) return { ...result, referrals: { action: 'skipped', reason: "Lathe's part took most of this run" } };
+  try { result.referrals = await within(Math.max(5000, 80000 - (Date.now() - began)), refStep(env, ctx.provider, within)); }
+  catch (e) { result.referrals = { action: 'error', reason: String(e.shortMessage || e.message).slice(0, 200) }; }
+  return result;
+}
+
+// ctx.sent is set once a transaction has left, so a failed run is only retried on another endpoint if nothing was sent
+async function lathe(env, now, at, ctx) {
   if (!env.BUYER_KEY || !env.SALE_ADDRESS) return { action: 'idle', reason: 'not configured' };
   const { provider, url } = at ? { provider: rpc(at, Number(env.CHAIN_ID || 8453)), url: at } : await pickProvider(env, Number(env.CHAIN_ID || 8453));
-  ctx.url = url;
+  ctx.url = url; ctx.provider = provider;
   const wallet = new Wallet(env.BUYER_KEY, provider);
   const sale = new Contract(env.SALE_ADDRESS, ABI, new NonceManager(wallet)); // counts its own transactions, so two in one run never share a number
   const out = { wallet: wallet.address, via: url.replace('https://', '') };
