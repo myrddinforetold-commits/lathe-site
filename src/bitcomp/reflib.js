@@ -28,6 +28,7 @@ export const PRIVY_APP = 'cmxp1qeas00mr0hlhi6wkiphb';
 export const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 export const BCU = '0x5D68aEd75EA2A844126674f92A4Df85466aad7FD';
 export const SITE = 'https://bitcomp.network';
+export const SALE = '0xDBbaE6E34ACBDE33A97e01eeD317b4c1abe86BA3'; // the live sale on Base, used where SALE_ADDRESS isn't set (previews)
 export const rateBps = (env) => { const r = Number(env.REF_RATE_BPS || 2500); return Number.isFinite(r) && r >= 0 && r <= 10000 ? BigInt(Math.round(r)) : 2500n; };
 export const admins = (env) => (env.REF_ADMINS ? env.REF_ADMINS.split(',') : ADMINS).map(norm).filter(Boolean);
 

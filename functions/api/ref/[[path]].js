@@ -308,6 +308,7 @@ var ADMINS = ["info@latheintelligence.com", "haydn@latheintelligence.com"];
 var PRIVY_APP = "cmxp1qeas00mr0hlhi6wkiphb";
 var USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 var SITE = "https://bitcomp.network";
+var SALE = "0xDBbaE6E34ACBDE33A97e01eeD317b4c1abe86BA3";
 var rateBps = (env) => {
   const r = Number(env.REF_RATE_BPS || 2500);
   return Number.isFinite(r) && r >= 0 && r <= 1e4 ? BigInt(Math.round(r)) : 2500n;
@@ -2370,10 +2371,11 @@ async function addAccount(env, request) {
   const a = await createAcct(env, d, id.email);
   return json({ ok: true, account: { name: a.name, email: a.email, code: a.code, link: SITE + "/r/" + a.code } });
 }
-async function onRequest({ request, env, params }) {
+async function onRequest({ request, env: given, params }) {
   const path = "/" + [].concat(params.path || []).join("/");
+  const env = { ...given, SALE_ADDRESS: given.SALE_ADDRESS || SALE };
   try {
-    if (!env.REGISTRATIONS || !env.SALE_ADDRESS) return json({ error: "Referrals aren't switched on here yet." }, 503);
+    if (!env.REGISTRATIONS) return json({ error: "Referrals aren't switched on here yet." }, 503);
     if (path === "/me" && request.method === "GET") return await me(env, request);
     if (path === "/accounts" && request.method === "POST") return await addAccount(env, request);
     return json({ error: "Not found." }, 404);

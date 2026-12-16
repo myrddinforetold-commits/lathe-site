@@ -3,7 +3,7 @@
 //   POST /api/ref/accounts  admins add a referrer: { name, email, code }
 // Every request carries the Privy identity token from the email sign-in (Authorization: Bearer ...); nobody has a
 // password. Admins are the emails in ADMINS (reflib.js) or REF_ADMINS.
-import { verifyIdentity, getAcct, putAcct, allAccts, createAcct, admins, getLedger, pendingOf, unbig, rateBps, currentWindow, uint, rpc, each, json, SITE, USDC } from './reflib.js';
+import { verifyIdentity, getAcct, putAcct, allAccts, createAcct, admins, getLedger, pendingOf, unbig, rateBps, currentWindow, uint, rpc, each, json, SITE, USDC, SALE } from './reflib.js';
 import { addressOf } from './approve.src.js';
 
 async function who(request) {
@@ -97,10 +97,11 @@ async function addAccount(env, request) {
   return json({ ok: true, account: { name: a.name, email: a.email, code: a.code, link: SITE + '/r/' + a.code } });
 }
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest({ request, env: given, params }) {
   const path = '/' + [].concat(params.path || []).join('/');
+  const env = { ...given, SALE_ADDRESS: given.SALE_ADDRESS || SALE };
   try {
-    if (!env.REGISTRATIONS || !env.SALE_ADDRESS) return json({ error: "Referrals aren't switched on here yet." }, 503);
+    if (!env.REGISTRATIONS) return json({ error: "Referrals aren't switched on here yet." }, 503);
     if (path === '/me' && request.method === 'GET') return await me(env, request);
     if (path === '/accounts' && request.method === 'POST') return await addAccount(env, request);
     return json({ error: 'Not found.' }, 404);
