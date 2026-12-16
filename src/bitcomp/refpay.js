@@ -1,11 +1,14 @@
-// The referral payout wallet's work, run by /api/tick after Lathe's buy (see reflib.js for the whole scheme).
-// Each run does the bookkeeping for any rounds that have closed, then at most one transaction, in this order:
+// Referral bookkeeping and payouts, run by /api/tick after Lathe's buy (see reflib.js for the whole scheme).
+// Every run: works out, for each round that has closed, what each referrer's wallets paid and what that earned them
+// (the ledger, ref:ledger in KV). The referrals page reads it.
+// Payouts: REF_MODE "usdc" (the default) means Bitcomp pays referrers by hand in USDC and records each payment on the
+// referrals page; nothing here sends anything. REF_MODE "bcu" with REF_PAYOUT_KEY set turns on the payout wallet,
+// which then does at most one transaction per run, in this order:
 //   1. top up: buy, in the open round, what referrers are owed and the payout wallet hasn't bought yet
 //   2. claim the payout wallet's BCU from the oldest closed round that has referral BCU
 //   3. send one referrer their BCU from a claimed round
-// Settings: REF_PAYOUT_KEY (secret: the payout wallet's private key; nothing runs without it), REF_RATE_BPS (2500),
-// REF_DRY_RUN ("1": works everything out and reports it, sends nothing and saves nothing), REGISTRAR_KEY (signs the
-// payout wallet's own sale approval), SALE_ADDRESS.
+// Settings: REF_MODE, REF_PAYOUT_KEY (secret), REF_RATE_BPS (2500), REF_DRY_RUN ("1": works everything out and
+// reports it, sends nothing and saves nothing), REGISTRAR_KEY (signs the payout wallet's own sale approval), SALE_ADDRESS.
 import { Wallet, Contract } from 'ethers';
 import { allAccts, getLedger, pendingOf, settle, big, unbig, rateBps, each, USDC, BCU } from './reflib.js';
 import { digest, sign } from './approve.src.js';
@@ -14,18 +17,20 @@ const SALE_ABI = ['function contributed(uint256 window, address buyer) view retu
 const ERC20 = ['function balanceOf(address) view returns (uint256)', 'function allowance(address, address) view returns (uint256)', 'function approve(address, uint256) returns (bool)', 'function transfer(address, uint256) returns (bool)'];
 const MIN_TOPUP = 1_000_000n; // $1: smaller amounts wait for the next run
 const CATCH_UP = 4; // closed rounds worked out per run at most
+export const bcuMode = (env) => env.REF_MODE === 'bcu' && !!env.REF_PAYOUT_KEY;
 
 export async function refStep(env, provider, within) {
-  if (!env.REF_PAYOUT_KEY) return { referrals: 'off (no payout wallet set)' };
-  const kv = env.REGISTRATIONS, dry = env.REF_DRY_RUN === '1';
-  const payout = new Wallet(env.REF_PAYOUT_KEY, provider);
-  const me = payout.address.toLowerCase();
-  const sale = new Contract(env.SALE_ADDRESS, SALE_ABI, payout);
-  const usdc = new Contract(USDC, ERC20, payout), bcu = new Contract(env.BCU_ADDRESS || BCU, ERC20, payout);
-  const out = { payoutWallet: payout.address };
+  const kv = env.REGISTRATIONS, dry = env.REF_DRY_RUN === '1', paying = bcuMode(env);
+  if (!kv) return { action: 'idle', reason: 'no storage' };
   const accts = await allAccts(env);
   const byCode = Object.fromEntries(accts.map((a) => [a.code, a]));
   const linked = accts.flatMap((a) => (a.wallets || []).map((x) => ({ w: x.w, code: a.code })));
+  if (!linked.length && !paying) return { action: 'idle', reason: 'no referred wallets yet' };
+  const payout = paying ? new Wallet(env.REF_PAYOUT_KEY, provider) : null;
+  const me = payout ? payout.address.toLowerCase() : null;
+  const sale = new Contract(env.SALE_ADDRESS, SALE_ABI, payout || provider);
+  const usdc = payout && new Contract(USDC, ERC20, payout), bcu = payout && new Contract(env.BCU_ADDRESS || BCU, ERC20, payout);
+  const out = { mode: paying ? 'bcu' : 'usdc', payoutWallet: payout ? payout.address : null };
   const rate = rateBps(env);
   let ledger = await getLedger(env), changed = false;
 
@@ -34,16 +39,20 @@ export async function refStep(env, provider, within) {
   let u = ledger.through + 1;
   for (let n = 0; u < next && n < CATCH_UP; u++, n++) {
     const paid = await each(linked, (x) => sale.contributed(u, x.w));
-    const [done, totalIn, supply] = await Promise.all([sale.contributed(u, me), sale.totalIn(u), sale.supplyOf(u)]);
+    const [done, totalIn, supply] = await Promise.all([me ? sale.contributed(u, me) : 0n, sale.totalIn(u), sale.supplyOf(u)]);
     const rowsIn = {};
     linked.forEach((x, i) => { if (paid[i] > 0n) { const r = (rowsIn[x.code] ||= { wallets: {}, own: 0n }); r.wallets[x.w] = paid[i]; r.own += (paid[i] * rate) / 10000n; } });
-    const s = settle(pendingOf(ledger), rowsIn, done, totalIn, supply);
-    if (Object.keys(s.rows).length || done > 0n) ledger.windows[u] = big({ totalIn, supply, done, rows: s.rows });
-    ledger.pending = big(s.pending); ledger.through = u; changed = true;
+    if (paying) {
+      const s = settle(pendingOf(ledger), rowsIn, done, totalIn, supply);
+      if (Object.keys(s.rows).length || done > 0n) ledger.windows[u] = big({ totalIn, supply, done, rows: s.rows });
+      ledger.pending = big(s.pending);
+    } else if (Object.keys(rowsIn).length) ledger.windows[u] = big({ totalIn, supply, rows: rowsIn }); // USDC: what each referrer earned
+    ledger.through = u; changed = true;
   }
   const save = async () => { if (changed && !dry) { await kv.put('ref:ledger', JSON.stringify(ledger)); changed = false; } };
   await save(); // the bookkeeping is kept even if a transaction below fails
   out.through = ledger.through;
+  if (!paying) return { ...out, action: 'counted' };
 
   // 1. top up the open round
   const [open, cur] = await sale.currentWindow();

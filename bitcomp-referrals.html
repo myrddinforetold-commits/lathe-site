@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Bitcomp referrals: invite-only referrers sign in with their email (a code, no password) and see their link, the
-  wallets they brought, and what they have earned. Data: /api/ref/me (src/bitcomp/ref-api.src.js). Script: /b/ref.js?v=0730564866.
+  wallets they brought, and what they have earned. Data: /api/ref/me (src/bitcomp/ref-api.src.js). Script: /b/ref.js?v=c75afa33b7.
 -->
 <html lang="en">
 <head>
@@ -66,8 +66,10 @@ td.n,th.n{text-align:right}
 .admin{margin-top:72px;padding-top:8px;border-top:1px solid var(--line2)}
 form.add{display:grid;grid-template-columns:1.2fr 1.4fr 1fr auto;gap:10px;align-items:end;max-width:900px}
 form.add label{display:block;color:var(--dim);font-size:14px}
+form.add select{display:block;width:100%;height:46px;margin-top:6px;padding:0 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:400 16px var(--sans)}
 form.add input{display:block;width:100%;height:46px;margin-top:6px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:400 16px var(--sans)}
 .note{color:var(--dim);font-size:14px;max-width:70ch}
+.linkbtn{background:none;border:0;color:var(--dim);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 @media (max-width:760px){.stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){padding-left:0;border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}form.add{grid-template-columns:1fr}.top nav a.opt{display:none}}
 </style>
 </head>
@@ -79,7 +81,7 @@ form.add input{display:block;width:100%;height:46px;margin-top:6px;padding:0 12p
 <main>
   <section id="out">
     <h1>Your referrals</h1>
-    <p class="lead">Referrers earn 25% of every buy made by the wallets they bring to the BCU sale, paid in BCU at that round's price. Sign in with the email address your referral account was set up with. There's no password: you'll get a code by email.</p>
+    <p class="lead">Referrers earn 25% of every buy made by the wallets they bring to the BCU sale, paid in USDC. Sign in with the email address your referral account was set up with. There's no password: you'll get a code by email.</p>
     <button class="btn" id="signIn" type="button">Sign in with email</button>
     <p class="msg" id="outMsg" role="status"></p>
   </section>
@@ -93,15 +95,21 @@ form.add input{display:block;width:100%;height:46px;margin-top:6px;padding:0 12p
       <div class="stats">
         <div class="stat"><span>Wallets referred</span><strong id="sWallets">0</strong></div>
         <div class="stat"><span>Their buys</span><strong id="sReferred">$0</strong></div>
-        <div class="stat"><span>Your <span id="rate">25</span>%</span><strong id="sEarned">$0</strong></div>
-        <div class="stat"><span>BCU earned</span><strong id="sBcu">0</strong><small id="sBcuNote"></small></div>
+        <div class="stat"><span>You've earned (<span id="rate">25</span>%)</span><strong id="sEarned">$0</strong></div>
+        <div class="stat"><span>Paid to you</span><strong id="sPaid">$0</strong><small id="sOwed"></small></div>
       </div>
       <p class="payout" id="payout"></p>
 
       <h2>By round</h2>
       <div class="scroll"><table>
-        <thead><tr><th>Round</th><th class="n">Their buys</th><th class="n">Your share</th><th class="n">Round price</th><th class="n">BCU</th><th>Status</th></tr></thead>
+        <thead><tr><th>Round</th><th class="n">Their buys</th><th class="n">You earned</th><th>Round</th></tr></thead>
         <tbody id="rounds"></tbody>
+      </table></div>
+
+      <h2>Payments to you</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Date</th><th class="n">Amount</th><th>Transaction</th></tr></thead>
+        <tbody id="payments"></tbody>
       </table></div>
 
       <h2>Wallets you referred</h2>
@@ -114,9 +122,8 @@ form.add input{display:block;width:100%;height:46px;margin-top:6px;padding:0 12p
       <ol class="how">
         <li>Share your link. It works for 90 days on the device it's opened on.</li>
         <li>When someone who opened it accepts the purchase terms on the sale portal with a wallet that has never bought, that wallet is linked to you for the whole sale. If two referrers share a link with the same person, the last link they opened counts.</li>
-        <li>For every buy that wallet makes, you earn <span class="rateTxt">25</span>% of what it paid. Bitcomp buys that amount of BCU for you in the same round, so you get the same round price as the buyer.</li>
-        <li>A buy in the last few minutes of a round is bought for you in the next round instead, at that round's price.</li>
-        <li>After each round closes, your BCU is sent to your email wallet. You can send it on from there to any wallet you like.</li>
+        <li>For every buy that wallet makes, you earn <span class="rateTxt">25</span>% of what it paid, in USDC. It shows here as soon as the buy is made.</li>
+        <li>Bitcomp pays your earnings in USDC on Base to your email wallet as your referred buys come in. Each payment is listed here. You can send it on from there to any wallet you like.</li>
         <li>Wallets that bought before they opened your link, and your own wallet, don't count.</li>
       </ol>
     </div>
@@ -132,14 +139,25 @@ form.add input{display:block;width:100%;height:46px;margin-top:6px;padding:0 12p
       </form>
       <p class="msg" id="addMsg" role="status"></p>
       <div class="scroll"><table>
-        <thead><tr><th>Name</th><th>Link</th><th class="n">Wallets</th><th class="n">Their buys</th><th class="n">Earned</th><th class="n">BCU sent</th><th class="n">BCU due</th><th>Receives at</th></tr></thead>
+        <thead><tr><th>Name</th><th>Link</th><th class="n">Wallets</th><th class="n">Their buys</th><th class="n">Earned</th><th class="n">Paid</th><th class="n">Owed</th><th>Pay to (USDC on Base)</th></tr></thead>
         <tbody id="people"></tbody>
       </table></div>
-      <h2>Payout wallet</h2>
-      <p class="note" id="wallet"></p>
+      <h2>Record a payment</h2>
+      <p class="note">After you send a referrer USDC, record it here so it shows on their page and comes off what they're owed.</p>
+      <form class="add pay" id="pay">
+        <label>Referrer<select name="code" id="payWho" required></select></label>
+        <label>Amount (USDC)<input name="amount" inputmode="decimal" required autocomplete="off" placeholder="250"></label>
+        <label>Transaction (optional)<input name="tx" autocomplete="off" placeholder="0x…"></label>
+        <button class="btn" type="submit">Record payment</button>
+      </form>
+      <p class="msg" id="payMsg" role="status"></p>
+      <div class="scroll"><table>
+        <thead><tr><th>Date</th><th>Referrer</th><th class="n">Amount</th><th>Transaction</th><th></th></tr></thead>
+        <tbody id="allPayments"></tbody>
+      </table></div>
     </section>
   </section>
 </main>
-<script type="module" src="/b/ref.js?v=0730564866"></script>
+<script type="module" src="/b/ref.js?v=c75afa33b7"></script>
 </body>
 </html>

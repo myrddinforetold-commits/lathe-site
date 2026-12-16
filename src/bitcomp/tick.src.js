@@ -36,12 +36,12 @@ async function pickProvider(env, chainId) {
 }
 const within = (ms, p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('took longer than ' + ms / 1000 + ' s')), ms))]);
 
-// Each run also does the referral payout wallet's work (refpay.js), after Lathe's part and only if there is time left.
+// Each run also does the referral bookkeeping (refpay.js), after Lathe's part and only if there is time left.
 // It never changes what Lathe's part does, and its errors are reported beside Lathe's result, not instead of it.
 export async function run(env, now = Math.floor(Date.now() / 1000), at = null, ctx = {}) {
   const began = Date.now();
   const result = await lathe(env, now, at, ctx);
-  if (!env.REF_PAYOUT_KEY || !ctx.provider || result.action === 'error') return result;
+  if (!env.REGISTRATIONS || !ctx.provider || result.action === 'error') return result;
   if (Date.now() - began > 30000) return { ...result, referrals: { action: 'skipped', reason: "Lathe's part took most of this run" } };
   try { result.referrals = await within(Math.max(5000, 80000 - (Date.now() - began)), refStep(env, ctx.provider, within)); }
   catch (e) { result.referrals = { action: 'error', reason: String(e.shortMessage || e.message).slice(0, 200) }; }

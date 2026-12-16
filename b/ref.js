@@ -7,13 +7,11 @@ let privy = null;
 async function loadPrivy() { if (!privy) { await import(document.body.dataset.privy); privy = window.__bcuPrivy; } return privy; }
 
 const usd = (v) => '$' + (Number(BigInt(v)) / 1e6).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const bcu = (v) => { const n = Number(BigInt(v) / 10n ** 12n) / 1e6; return n.toLocaleString('en-US', { maximumFractionDigits: n < 100 ? 2 : 0 }); };
-const price = (p) => (p == null ? '–' : '$' + (p < 0.01 ? p.toPrecision(3) : p.toFixed(4)));
 const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
 const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const scan = (kind, x) => `<a href="https://basescan.org/${kind}/${x}" target="_blank" rel="noopener">`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const STATUS = { open: 'Round open: bought for you before it closes', claiming: 'Round closed: claiming', sending: 'Sending to your wallet', sent: 'Sent', carried: 'Moved to the next round', none: '–' };
+const txCell = (tx) => (tx ? scan('tx', tx) + '<code>' + short(tx) + '</code></a>' : '<span class="note">Not given</span>');
 
 function say(id, text, err) { const m = $(id); m.textContent = text || ''; m.classList.toggle('err', !!err); }
 function show(signedIn) { $('out').hidden = signedIn; $('in').hidden = !signedIn; }
@@ -27,28 +25,32 @@ async function api(path, opts = {}) {
 }
 
 function drawMine(m) {
-  $('hello').textContent = 'Your referrals';
+  $('mine').hidden = false;
   $('name').textContent = m.name; $('email').textContent = m.email;
   $('link').value = m.link;
   $('rate').textContent = m.ratePct; document.querySelectorAll('.rateTxt').forEach((e) => { e.textContent = m.ratePct; });
   $('sWallets').textContent = m.totals.wallets;
   $('sReferred').textContent = usd(m.totals.referred);
   $('sEarned').textContent = usd(m.totals.earned);
-  $('sBcu').textContent = bcu(BigInt(m.totals.bcuSent) + BigInt(m.totals.bcuDue));
-  $('sBcuNote').textContent = BigInt(m.totals.bcuDue) > 0n ? bcu(m.totals.bcuSent) + ' sent, ' + bcu(m.totals.bcuDue) + ' on its way' : '';
-  $('payout').innerHTML = m.payout ? `Your BCU is sent to your email wallet, ${scan('address', m.payout)}<code>${short(m.payout)}</code></a>.` : 'Your email wallet is still being set up. Sign out and in again if this doesn\'t change.';
-  $('rounds').innerHTML = m.rounds.length ? m.rounds.map((r) => `<tr><td>${r.round + 1}</td><td class="n">${usd(r.referred)}</td><td class="n">${usd(BigInt(r.earned) + BigInt(r.carried))}${BigInt(r.carried) > 0n ? '<br><span class="note">incl. ' + usd(r.carried) + ' from the round before</span>' : ''}</td><td class="n">${price(r.price)}</td><td class="n">${r.open ? '≈ ' : ''}${bcu(r.bcu)}</td><td class="status ${r.status}">${r.tx ? scan('tx', r.tx) + STATUS.sent + '</a>' : STATUS[r.status] || r.status}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">Nothing yet. Rounds appear here once a wallet you referred buys.</td></tr>';
+  $('sPaid').textContent = usd(m.totals.paid);
+  $('sOwed').textContent = BigInt(m.totals.owed) > 0n ? usd(m.totals.owed) + ' still to be paid' : '';
+  $('payout').innerHTML = m.payout ? `Bitcomp pays you in USDC on Base to your email wallet, ${scan('address', m.payout)}<code>${short(m.payout)}</code></a>.` : 'Your email wallet is still being set up. Sign out and in again if this doesn\'t change.';
+  $('rounds').innerHTML = m.rounds.length ? m.rounds.map((r) => `<tr><td>${r.round + 1}</td><td class="n">${usd(r.referred)}</td><td class="n">${usd(r.earned)}</td><td class="status ${r.open ? 'open' : ''}">${r.open ? 'Open' : 'Closed'}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">Nothing yet. Rounds appear here once a wallet you referred buys.</td></tr>';
+  $('payments').innerHTML = m.payments.length ? m.payments.map((p) => `<tr><td>${day(p.at)}</td><td class="n">${usd(p.amount)}</td><td>${txCell(p.tx)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">No payments yet.</td></tr>';
   $('wallets').innerHTML = m.wallets.length ? m.wallets.map((w) => `<tr><td>${scan('address', w.wallet)}<code>${short(w.wallet)}</code></a></td><td>${day(w.joined)}</td><td class="n">${usd(w.paid)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">No wallets yet. They appear when someone who opened your link accepts the purchase terms.</td></tr>';
 }
 
 function drawAdmin(a) {
   $('admin').hidden = false;
-  $('people').innerHTML = a.people.length ? a.people.map((p) => `<tr><td>${esc(p.name)}<br><span class="note">${esc(p.email)}</span></td><td><code>${esc(p.link.replace('https://', ''))}</code></td><td class="n">${p.totals.wallets}</td><td class="n">${usd(p.totals.referred)}</td><td class="n">${usd(p.totals.earned)}</td><td class="n">${bcu(p.totals.bcuSent)}</td><td class="n">${bcu(p.totals.bcuDue)}</td><td>${p.payout ? scan('address', p.payout) + '<code>' + short(p.payout) + '</code></a>' : '<span class="note">Hasn\'t signed in yet</span>'}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No referrers yet.</td></tr>';
-  const w = a.payoutWallet;
-  $('wallet').innerHTML = w
-    ? `${scan('address', w.address)}<code>${w.address}</code></a> holds ${usd(w.usdc)} USDC and ${(Number(BigInt(w.eth) / 10n ** 12n) / 1e6).toFixed(4)} ETH for fees. It buys each referrer's share in the round it was earned, then sends them their BCU once the round closes.${BigInt(a.carried) > 0n ? ' Owed from earlier rounds and not yet bought: ' + usd(a.carried) + '.' : ''}`
-    : 'The payout wallet isn\'t set up yet, so referrals are being counted but nothing is bought or sent. It starts once its private key is saved in Cloudflare as REF_PAYOUT_KEY and the wallet holds USDC and a little ETH on Base.';
+  $('people').innerHTML = a.people.length ? a.people.map((p) => `<tr><td>${esc(p.name)}<br><span class="note">${esc(p.email)}</span></td><td><code>${esc(p.link.replace('https://', ''))}</code></td><td class="n">${p.totals.wallets}</td><td class="n">${usd(p.totals.referred)}</td><td class="n">${usd(p.totals.earned)}</td><td class="n">${usd(p.totals.paid)}</td><td class="n">${usd(p.totals.owed)}</td><td>${p.payout ? scan('address', p.payout) + '<code>' + p.payout + '</code></a>' : '<span class="note">Hasn\'t signed in yet, so has no wallet</span>'}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No referrers yet.</td></tr>';
+  const sel = $('payWho'), keep = sel.value;
+  sel.innerHTML = a.people.map((p) => `<option value="${esc(p.code)}">${esc(p.name)} (${usd(p.totals.owed)} owed)</option>`).join('');
+  if (keep) sel.value = keep;
+  const all = a.people.flatMap((p) => p.payments.map((x) => ({ ...x, who: p.name, code: p.code }))).sort((x, y) => (x.at < y.at ? 1 : -1));
+  $('allPayments').innerHTML = all.length ? all.map((x) => `<tr><td>${day(x.at)}</td><td>${esc(x.who)}</td><td class="n">${usd(x.amount)}</td><td>${txCell(x.tx)}</td><td><button class="linkbtn" type="button" data-rm="${esc(x.id)}" data-code="${esc(x.code)}">Remove</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No payments recorded yet.</td></tr>';
 }
+
+async function refresh() { const k = await api('me'); if (k.me) drawMine(k.me); if (k.admin) drawAdmin(k.admin); }
 
 async function load(interactive) {
   say('outMsg', interactive ? 'Signing in…' : 'Loading…');
@@ -81,8 +83,27 @@ $('add').addEventListener('submit', async (ev) => {
     const j = await api('accounts', { method: 'POST', body: JSON.stringify({ name: f.get('name'), email: f.get('email'), code: f.get('code') }) });
     say('addMsg', `Added ${j.account.name}. Their link is ${j.account.link.replace('https://', '')}; they sign in at bitcomp.network/referrals with ${j.account.email}.`);
     ev.target.reset();
-    const k = await api('me'); if (k.admin) drawAdmin(k.admin);
+    await refresh();
   } catch (e) { say('addMsg', e.message, true); }
+});
+$('pay').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  const who = $('payWho').selectedOptions[0];
+  if (!confirm(`Record a payment of $${f.get('amount')} USDC to ${who ? who.textContent.replace(/ \(.*$/, '') : 'this referrer'}?`)) return;
+  say('payMsg', 'Recording…');
+  try {
+    await api('payments', { method: 'POST', body: JSON.stringify({ code: f.get('code'), amount: f.get('amount'), tx: f.get('tx') }) });
+    say('payMsg', 'Recorded. It now shows on their page.');
+    ev.target.amount.value = ''; ev.target.tx.value = '';
+    await refresh();
+  } catch (e) { say('payMsg', e.message, true); }
+});
+$('allPayments').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-rm]'); if (!b) return;
+  if (!confirm('Remove this payment record? It will count as owed again.')) return;
+  try { await api('payments/remove', { method: 'POST', body: JSON.stringify({ code: b.dataset.code, id: b.dataset.rm }) }); say('payMsg', 'Removed.'); await refresh(); }
+  catch (e) { say('payMsg', e.message, true); }
 });
 let keep = false; try { keep = localStorage.getItem(KEEP) === '1'; } catch { /* fine */ }
 if (keep) load(false);

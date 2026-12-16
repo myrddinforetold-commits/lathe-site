@@ -1,10 +1,11 @@
 // /api/ref/*: the referrals page's data. Bundled into functions/api/ref/[[path]].js by build-ref.mjs.
 //   GET  /api/ref/me        the signed-in referrer's link, referred wallets and earnings (and, for admins, everyone's)
 //   POST /api/ref/accounts  admins add a referrer: { name, email, code }
+//   POST /api/ref/payments  admins record a USDC payment to a referrer: { code, amount, tx?, note? }
+//   POST /api/ref/payments/remove  { code, id }
 // Every request carries the Privy identity token from the email sign-in (Authorization: Bearer ...); nobody has a
 // password. Admins are the emails in ADMINS (reflib.js) or REF_ADMINS.
-import { verifyIdentity, getAcct, putAcct, allAccts, createAcct, admins, getLedger, pendingOf, unbig, rateBps, currentWindow, uint, rpc, each, json, SITE, USDC, SALE } from './reflib.js';
-import { addressOf } from './approve.src.js';
+import { verifyIdentity, getAcct, putAcct, allAccts, createAcct, codeEmail, admins, getLedger, unbig, rateBps, currentWindow, uint, each, json, SITE, SALE } from './reflib.js';
 
 async function who(request) {
   const h = request.headers.get('authorization') || '';
@@ -15,7 +16,9 @@ async function who(request) {
   return id;
 }
 
-// One referrer's view: the closed rounds from the ledger, plus the open round worked out live.
+// One referrer's view, in USDC: what their wallets paid each round and the 25% that earned them (closed rounds from
+// the ledger kept by /api/tick, the open round live from the chain), less the payments Bitcomp has recorded.
+// (REF_MODE "bcu", the automatic BCU payout in refpay.js, isn't shown here; it is off.)
 async function view(env, acct, ledger, live) {
   const rate = rateBps(env);
   const rounds = [], wallets = {};
@@ -24,24 +27,20 @@ async function view(env, acct, ledger, live) {
     const r = win.rows && win.rows[acct.code]; if (!r) continue;
     let referred = 0n;
     for (const [a, v] of Object.entries(r.wallets || {})) { referred += unbig(v); if (wallets[a]) wallets[a].paid += unbig(v); }
-    const totalIn = unbig(win.totalIn), supply = unbig(win.supply);
-    rounds.push({ round: Number(w), open: false, referred, earned: unbig(r.own), carried: unbig(r.carried), funded: unbig(r.funded), bcu: unbig(r.bcu), price: supply > 0n ? Number(totalIn) / 1e6 / (Number(supply) / 1e18) : null,
-      status: unbig(r.bcu) === 0n ? (unbig(r.own) > 0n ? 'carried' : 'none') : r.tx ? 'sent' : win.claimed ? 'sending' : 'claiming', tx: r.tx && r.tx !== 'sent' ? r.tx : null, to: r.to || null });
+    rounds.push({ round: Number(w), open: false, referred, earned: unbig(r.own) });
   }
-  let pendingUsd = (pendingOf(ledger)[acct.code]) || 0n;
   if (live && live.open) {
     let referred = 0n;
     live.paid.forEach((p, i) => { if (p > 0n) { referred += p; const a = live.ws[i]; if (wallets[a]) wallets[a].paid += p; } });
-    const earned = (referred * rate) / 10000n;
-    const owed = earned + pendingUsd;
-    if (referred > 0n || pendingUsd > 0n) rounds.push({ round: live.w, open: true, referred, earned, carried: pendingUsd, funded: 0n, bcu: live.price ? BigInt(Math.floor((Number(owed) / 1e6 / live.price) * 1e6)) * 10n ** 12n : 0n, price: live.price, status: 'open' });
+    if (referred > 0n) rounds.push({ round: live.w, open: true, referred, earned: (referred * rate) / 10000n });
   }
   rounds.sort((a, b) => b.round - a.round);
-  const sum = (k) => rounds.reduce((n, r) => n + r[k], 0n);
+  const payments = (acct.payments || []).map((p) => ({ ...p, amount: unbig(p.amount) })).sort((a, b) => (a.at < b.at ? 1 : -1));
+  const earned = rounds.reduce((n, r) => n + r.earned, 0n), paid = payments.reduce((n, p) => n + p.amount, 0n);
   return {
     name: acct.name, email: acct.email, code: acct.code, link: SITE + '/r/' + acct.code, payout: acct.payout, ratePct: Number(rate) / 100,
-    totals: { wallets: Object.keys(wallets).length, referred: sum('referred'), earned: sum('earned'), bcuSent: rounds.filter((r) => r.status === 'sent').reduce((n, r) => n + r.bcu, 0n), bcuDue: rounds.filter((r) => r.status !== 'sent').reduce((n, r) => n + r.bcu, 0n) },
-    rounds, wallets: Object.values(wallets).sort((a, b) => (a.joined < b.joined ? 1 : -1)),
+    totals: { wallets: Object.keys(wallets).length, referred: rounds.reduce((n, r) => n + r.referred, 0n), earned, paid, owed: earned - paid },
+    rounds, payments, wallets: Object.values(wallets).sort((a, b) => (a.joined < b.joined ? 1 : -1)),
   };
 }
 
@@ -49,9 +48,8 @@ async function liveRound(env, ws) {
   const { open, w } = await currentWindow(env);
   if (!open) return { open: false, w };
   const S = env.SALE_ADDRESS;
-  const [totalIn, base, carry, paid] = await Promise.all([uint(env, S, 'totalIn(uint256)', w), uint(env, S, 'baseSupply(uint256)', w), uint(env, S, 'carry()'), each(ws, (a) => uint(env, S, 'contributed(uint256,address)', w, a))]);
-  const supply = base + carry;
-  return { open, w, ws, paid, price: totalIn > 0n && supply > 0n ? Number(totalIn) / 1e6 / (Number(supply) / 1e18) : null };
+  const paid = await each(ws, (a) => uint(env, S, 'contributed(uint256,address)', w, a));
+  return { open, w, ws, paid };
 }
 
 async function me(env, request) {
@@ -68,25 +66,42 @@ async function me(env, request) {
   let admin = null;
   if (isAdmin) {
     const accts = await allAccts(env);
-    const ws = accts.flatMap((a) => (a.wallets || []).map((x) => x.w));
-    const live = await liveRound(env, ws);
+    const live = await liveRound(env, accts.flatMap((a) => (a.wallets || []).map((x) => x.w)));
     const people = [];
     for (const a of accts) {
       const idx = new Set((a.wallets || []).map((x) => x.w));
       const sub = live.open ? { ...live, ws: live.ws.filter((x) => idx.has(x)), paid: live.ws.map((x, i) => [x, live.paid[i]]).filter(([x]) => idx.has(x)).map(([, p]) => p) } : live;
       const v = await view(env, a, ledger, sub);
-      people.push({ name: a.name, email: a.email, code: a.code, link: v.link, payout: a.payout, created: a.created, totals: v.totals });
+      people.push({ name: a.name, email: a.email, code: a.code, link: v.link, payout: a.payout, created: a.created, totals: v.totals, payments: v.payments });
     }
-    let wallet = null;
-    if (env.REF_PAYOUT_KEY) {
-      const addr = addressOf(env.REF_PAYOUT_KEY).toLowerCase();
-      const [usdc, eth] = await Promise.all([uint(env, USDC, 'balanceOf(address)', addr), rpc(env, 'eth_getBalance', [addr, 'latest']).then(BigInt)]);
-      wallet = { address: addr, usdc, eth };
-    }
-    let owed = 0n; for (const v of Object.values(pendingOf(ledger))) owed += v;
-    admin = { people, payoutWallet: wallet, carried: owed, through: ledger.through };
+    admin = { people, through: ledger.through };
   }
   return json({ me: mine, admin, signedInAs: id.email });
+}
+
+// Admins record a USDC payment they made to a referrer (or remove one recorded by mistake).
+async function payments(env, request, remove) {
+  const id = await who(request);
+  if (!admins(env).includes(id.email)) return json({ error: 'Only Bitcomp admins can record payments.' }, 403);
+  let d; try { d = await request.json(); } catch { return json({ error: "That didn't go through. Try again." }, 400); }
+  const email = await codeEmail(env, d.code);
+  const acct = email && (await getAcct(env, email));
+  if (!acct) return json({ error: 'Choose a referrer.' }, 400);
+  acct.payments = acct.payments || [];
+  if (remove) {
+    const before = acct.payments.length;
+    acct.payments = acct.payments.filter((p) => p.id !== d.id);
+    if (acct.payments.length === before) return json({ error: 'That payment was already removed.' }, 404);
+  } else {
+    const amt = String(d.amount || '').replace(/[$,\s]/g, '');
+    if (!/^\d+(\.\d{1,6})?$/.test(amt) || Number(amt) <= 0) return json({ error: 'Enter the amount paid in USDC, for example 250.' }, 400);
+    const [whole, frac = ''] = amt.split('.');
+    const tx = String(d.tx || '').trim();
+    if (tx && !/^0x[0-9a-fA-F]{64}$/.test(tx)) return json({ error: 'The transaction hash should start with 0x and have 64 characters after it, or leave it blank.' }, 400);
+    acct.payments.push({ id: crypto.randomUUID(), amount: (BigInt(whole) * 1_000_000n + BigInt((frac + '000000').slice(0, 6))).toString(), at: new Date().toISOString(), tx: tx || null, note: String(d.note || '').trim().slice(0, 120) || null, by: id.email });
+  }
+  await putAcct(env, acct);
+  return json({ ok: true });
 }
 
 async function addAccount(env, request) {
@@ -104,6 +119,8 @@ export async function onRequest({ request, env: given, params }) {
     if (!env.REGISTRATIONS) return json({ error: "Referrals aren't switched on here yet." }, 503);
     if (path === '/me' && request.method === 'GET') return await me(env, request);
     if (path === '/accounts' && request.method === 'POST') return await addAccount(env, request);
+    if (path === '/payments' && request.method === 'POST') return await payments(env, request, false);
+    if (path === '/payments/remove' && request.method === 'POST') return await payments(env, request, true);
     return json({ error: 'Not found.' }, 404);
   } catch (e) {
     console.log('ref api', path, e && e.stack);
