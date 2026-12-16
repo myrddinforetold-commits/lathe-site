@@ -3,6 +3,9 @@
 const $ = (id) => document.getElementById(id);
 window.__bcuPrivyOpts = { loginMethods: ['email'], header: 'Sign in to your referrals', message: 'Use the email address your referral account was set up with.' };
 const KEEP = 'bcu-ref-in';
+// Typical price to rent an RTX 4090, across the providers GetDeploying lists (getdeploying.com/gpus/nvidia-rtx-4090).
+// Fixed here: update it now and then.
+const GPU = { card: 'RTX 4090', perHour: 0.43, asOf: '16 Dec 2026' };
 let privy = null;
 async function loadPrivy() { if (!privy) { await import(document.body.dataset.privy); privy = window.__bcuPrivy; } return privy; }
 
@@ -24,7 +27,40 @@ async function api(path, opts = {}) {
   return j;
 }
 
+const SUBJECT = "Something I think you'd want to see: Bitcomp";
+function emailBody(m) {
+  const p = m.now && m.now.price;
+  const priceLine = p ? ` BCU is selling for about $${p < 0.001 ? p.toPrecision(2) : p < 1 ? p.toFixed(4) : p.toFixed(2)} so far in the current round. The final price for the round is set when it closes.` : '';
+  return `Hi [name],
+
+I wanted to share something I've been looking at. Think of it like Bitcoin, but BCU is the coin used to rent computing power to run AI. Bitcomp is building an open network that puts idle graphics cards to work on AI jobs, and BCU is on sale to the public now.
+
+To give you a sense of it: renting an ${GPU.card}, a top gaming graphics card, costs about $${GPU.perHour.toFixed(2)} an hour today.${priceLine}
+
+A few things stood out to me:
+
+- It already has a customer. Lathe Intelligence, an AI lab, has committed about $10 million to buying BCU over the year-long sale, to pay for the jobs it will run on the network.
+- Everyone pays the same price in each round. There's no private round and no BCU set aside for the team or investors.
+- If you have a gaming PC or a recent Mac, you can check for free whether it can join the network as a provider.
+
+The network hasn't launched yet; the sale comes first. Have a look and see what you think: ${m.link}
+
+The whitepaper explains how it all works: bitcomp.network/whitepaper
+
+Nothing here is investment advice. BCU's value depends on the network being used, so only put in what you can afford to lose.
+
+${m.name}`;
+}
+let current = null;
+function drawEmail(m) {
+  current = m;
+  const body = emailBody(m);
+  $('emailText').textContent = 'Subject: ' + SUBJECT + '\n\n' + body;
+  $('mailEmail').href = 'mailto:?subject=' + encodeURIComponent(SUBJECT) + '&body=' + encodeURIComponent(body);
+}
+
 function drawMine(m) {
+  drawEmail(m);
   $('mine').hidden = false;
   $('name').textContent = m.name; $('email').textContent = m.email;
   $('link').value = m.link;
@@ -103,6 +139,13 @@ $('pay').addEventListener('submit', async (ev) => {
     ev.target.amount.value = ''; ev.target.tx.value = '';
     await refresh();
   } catch (e) { say('payMsg', e.message, true); }
+});
+$('copyEmail').addEventListener('click', async () => {
+  if (!current) return;
+  try { const k = await api('me'); if (k.me) drawEmail(k.me); } catch { /* copy with the price already shown */ }
+  const text = 'Subject: ' + SUBJECT + '\n\n' + emailBody(current);
+  try { await navigator.clipboard.writeText(text); say('emailMsg', 'Copied. Paste it into a new email and put in their name.'); }
+  catch { $('emailText').closest('details').open = true; say('emailMsg', "Your browser didn't allow copying. Select the email below and copy it.", true); }
 });
 $('joinCode').addEventListener('input', joinPreview);
 $('joinForm').addEventListener('submit', async (ev) => {

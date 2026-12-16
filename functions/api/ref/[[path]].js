@@ -475,8 +475,9 @@ async function liveRound(env, ws) {
   const { open, w } = await currentWindow(env);
   if (!open) return { open: false, w };
   const S = env.SALE_ADDRESS;
-  const paid = await each(ws, (a) => uint(env, S, "contributed(uint256,address)", w, a));
-  return { open, w, ws, paid };
+  const [paid, totalIn, base, carry] = await Promise.all([each(ws, (a) => uint(env, S, "contributed(uint256,address)", w, a)), uint(env, S, "totalIn(uint256)", w), uint(env, S, "baseSupply(uint256)", w), uint(env, S, "carry()")]);
+  const price = totalIn > 0n ? Number(totalIn) / 1e6 / (Number(base + carry) / 1e18) : null;
+  return { open, w, ws, paid, price };
 }
 async function me(env, request) {
   const id = await who(request);
@@ -491,7 +492,9 @@ async function me(env, request) {
       acct.payout = id.wallet;
       await putAcct(env, acct);
     }
-    mine = await view(env, acct, ledger, await liveRound(env, (acct.wallets || []).map((x) => x.w)));
+    const live = await liveRound(env, (acct.wallets || []).map((x) => x.w));
+    mine = await view(env, acct, ledger, live);
+    mine.now = { round: live.w + 1, open: live.open, price: live.open ? live.price : null };
   }
   let admin = null;
   if (isAdmin) {
