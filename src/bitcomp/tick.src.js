@@ -22,10 +22,24 @@ const json = (body, status = 200) => new Response(typeof body === 'string' ? bod
 // Public Base endpoints, tried in order. Base's own endpoint limits requests per address, and Cloudflare's
 // servers share addresses with a lot of other traffic, so it is not the first choice here.
 const RPCS = ['https://base-rpc.publicnode.com', 'https://base.drpc.org', 'https://1rpc.io/base', 'https://mainnet.base.org'];
-function rpc(url, chainId) {
-  const req = new FetchRequest(url); req.timeout = 12000;
-  return new JsonRpcProvider(req, chainId, { staticNetwork: true, batchMaxCount: 1 });
+// Starts with the given endpoint and moves to the next one in the list whenever an endpoint refuses (a 403 or 429)
+// or doesn't answer. Sending the same signed transaction to a second endpoint is harmless: it has the same hash.
+class Fallback extends JsonRpcProvider {
+  constructor(urls, chainId) { super(new FetchRequest(urls[0]), chainId, { staticNetwork: true, batchMaxCount: 1 }); this.urls = urls; }
+  async _send(payload) {
+    let last;
+    for (const url of this.urls) {
+      try {
+        const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(12000) });
+        if (!r.ok) { last = new Error(url.replace('https://', '') + ': server response ' + r.status); continue; }
+        const j = await r.json();
+        return Array.isArray(j) ? j : [j];
+      } catch (e) { last = e; }
+    }
+    throw last;
+  }
 }
+function rpc(url, chainId) { return new Fallback([url, ...RPCS.filter((u) => u !== url)], chainId); }
 async function pickProvider(env, chainId) {
   const list = env.BASE_RPC ? [env.BASE_RPC] : RPCS, tried = [];
   for (const url of list) {
