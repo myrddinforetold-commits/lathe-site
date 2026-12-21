@@ -1192,11 +1192,16 @@ function newAgg(ctx, n) {
     n: 0, ctx, hs: new Int16Array(n), as: new Int16Array(n), ot: 0,
     py: new Float32Array(n * np), ry: new Float32Array(n * np), rcy: new Float32Array(n * np), rc: new Float32Array(n * np), td: new Uint8Array(n * np), np,
     tm: [{}, {}], plays: 0,
+    // running sums per player for the average box score, and each game's overtime flag (seeds are recomputed from seed0)
+    sum: Object.fromEntries(BOX_KEYS.map((key) => [key, new Float64Array(np)])), otk: new Uint8Array(n), seed0: 1,
   };
 }
+const BOX_KEYS = ['pa', 'pc', 'py', 'ptd', 'pint', 'sk', 'ra', 'ry', 'rtd', 'tg', 'rc', 'rcy', 'rctd'];
+export const manySeed = (seed0, k) => (seed0 * 100003 + k * 7919) >>> 0; // the seed simulateMany gives game k
 function addGame(A, S) {
   const k = A.n++, st = S.st, np = A.np;
-  A.hs[k] = S.sc[0]; A.as[k] = S.sc[1]; if (S.ot) A.ot++;
+  A.hs[k] = S.sc[0]; A.as[k] = S.sc[1]; if (S.ot) { A.ot++; A.otk[k] = 1; }
+  for (const key of BOX_KEYS) { const src = st[key], dst = A.sum[key]; for (let i = 0; i < np; i++) dst[i] += src[i]; }
   for (let i = 0; i < np; i++) {
     const o = k * np + i;
     A.py[o] = st.py[i]; A.ry[o] = st.ry[i]; A.rcy[o] = st.rcy[i]; A.rc[o] = st.rc[i]; A.td[o] = (st.rtd[i] + st.rctd[i]) > 0 ? 1 : 0;
@@ -1250,6 +1255,42 @@ function finishAgg(A) {
     };
   };
   const med = (arr) => quant(arr, [0.5])[0];
+  // average box score: per-player means over the n games (players with real volume only)
+  const avg_box = { [H]: { passing: [], rushing: [], receiving: [] }, [Aw]: { passing: [], rushing: [], receiving: [] } };
+  for (const p of ctx.all) {
+    const i = p.gi, m = (key) => A.sum[key][i] / Math.max(1, n), B = avg_box[p.team]; if (!B) continue;
+    const base = { id: p.id, name: p.name, short: p.short, pos: p.pos };
+    const td = players[p.id] ? players[p.id].td : null;
+    if (m('pa') >= 1) B.passing.push({ ...base, att: m('pa'), cmp: m('pc'), yds: m('py'), td: m('ptd'), int: m('pint'), sacks: m('sk') });
+    if (m('ra') >= 0.3) B.rushing.push({ ...base, car: m('ra'), yds: m('ry'), td: m('rtd'), any_td: td });
+    if (m('tg') >= 0.3) B.receiving.push({ ...base, tgt: m('tg'), rec: m('rc'), yds: m('rcy'), td: m('rctd'), any_td: td });
+  }
+  for (const t of [H, Aw]) { avg_box[t].passing.sort((x, y) => y.att - x.att); avg_box[t].rushing.sort((x, y) => y.yds - x.yds); avg_box[t].receiving.sort((x, y) => y.yds - x.yds); }
+  // example games to replay: nearest the typical score when the favourite wins, the typical underdog win, and a
+  // one-score finish. Targets come from this run; each example is found by replaying this run's seeds with the
+  // play-by-play recorded (recording draws extra random numbers for the wording), so simulateGame({ ...opts, seed })
+  // gives exactly the score shown.
+  const favHome = hw >= aw;
+  const kinds = [
+    ['typical', (h, a) => (favHome ? h > a : a > h)],
+    ['upset', (h, a) => (favHome ? a > h : h > a)],
+    ['close', (h, a, ot) => h !== a && (Math.abs(h - a) <= 3 || ot === 1)],
+  ];
+  const examples = []; const used = new Set();
+  for (const [kind, ok] of kinds) {
+    const ks = []; for (let k = 0; k < n; k++) if (ok(A.hs[k], A.as[k], A.otk[k])) ks.push(k);
+    if (!ks.length) continue;
+    const tgtH = med(ks.map((k) => A.hs[k])), tgtA = med(ks.map((k) => A.as[k]));
+    let best = null, bd = Infinity;
+    for (let k = 0; k < Math.min(n, 700); k++) { // a recorded game costs about 1 ms; stop once one is within about 2 points of the target
+      const seed = manySeed(A.seed0, k); if (used.has(seed)) continue;
+      const S = playGame(ctx, seed, true); const h = S.sc[0], a = S.sc[1];
+      if (!ok(h, a, S.ot ? 1 : 0)) continue;
+      const dd = (h - tgtH) ** 2 + (a - tgtA) ** 2;
+      if (dd < bd) { bd = dd; best = { kind, seed, home: h, away: a, ot: !!S.ot, share: +(ks.length / n).toFixed(4) }; if (dd <= 5) break; }
+    }
+    if (best) { examples.push(best); used.add(best.seed); }
+  }
   return {
     simulated: true, label: LABEL, n, teams: { home: H, away: Aw },
     home_win: +(hw / n).toFixed(4), away_win: +(aw / n).toFixed(4), tie: +(tie / n).toFixed(4), ot_rate: +(A.ot / n).toFixed(4),
@@ -1257,16 +1298,16 @@ function finishAgg(A) {
     sd: { home: +Math.sqrt(sh2 / n - (sh / n) ** 2).toFixed(2), away: +Math.sqrt(sa2 / n - (sa / n) ** 2).toFixed(2) },
     margin: { mean: +((sh - sa) / n).toFixed(2), hist: hist(mh) }, total: { mean: +((sh + sa) / n).toFixed(2), hist: hist(th) },
     market: mk ? { spread_home: mk.spread_home, total: mk.total, home_cover: +(hc / n).toFixed(4), away_cover: +(ac / n).toFixed(4), push_spread: +(ps / n).toFixed(4), over: +(ov / n).toFixed(4), under: +(un / n).toFixed(4), push_total: +(pt / n).toFixed(4) } : null,
-    players, team_rates: { home: rate(0), away: rate(1) },
+    players, team_rates: { home: rate(0), away: rate(1) }, avg_box, examples,
   };
 }
 
 export function simulateMany(n = 1000, opts = {}, onProgress) {
   const ctx = compile(opts);
   const A = newAgg(ctx, n);
-  const seed0 = opts.seed == null ? 1 : opts.seed;
+  const seed0 = opts.seed == null ? 1 : opts.seed; A.seed0 = seed0;
   for (let k = 0; k < n; k++) {
-    const S = playGame(ctx, (seed0 * 100003 + k * 7919) >>> 0, false);
+    const S = playGame(ctx, manySeed(seed0, k), false);
     addGame(A, S);
     if (onProgress && (k + 1) % 250 === 0) onProgress(k + 1, n);
   }
@@ -1276,12 +1317,12 @@ export function simulateMany(n = 1000, opts = {}, onProgress) {
 export function simulateManyAsync(n = 1000, opts = {}, onProgress) {
   const ctx = compile(opts);
   const A = newAgg(ctx, n);
-  const seed0 = opts.seed == null ? 1 : opts.seed;
+  const seed0 = opts.seed == null ? 1 : opts.seed; A.seed0 = seed0;
   let k = 0;
   return new Promise((resolve) => {
     const step = () => {
       const end = Math.min(n, k + 200);
-      for (; k < end; k++) addGame(A, playGame(ctx, (seed0 * 100003 + k * 7919) >>> 0, false));
+      for (; k < end; k++) addGame(A, playGame(ctx, manySeed(seed0, k), false));
       if (onProgress) onProgress(k, n);
       if (k < n) setTimeout(step, 0);
       else { const r = finishAgg(A); r.anchor = !!opts.anchor; r.seed = seed0; r.qb = { home: ctx.T[0].qb.id, away: ctx.T[1].qb.id }; resolve(r); }
@@ -1297,4 +1338,4 @@ export function getRoster() {
   return { home: f(PAR.home), away: f(PAR.away), assumptions: PAR.assumptions || [], market: PAR.market || null };
 }
 
-export default { COLS, setGameParams, setWPModel, simulateGame, simulateMany, simulateManyAsync, getRoster, homeWP, makeRng };
+export default { COLS, setGameParams, setWPModel, simulateGame, simulateMany, simulateManyAsync, getRoster, homeWP, makeRng, manySeed };

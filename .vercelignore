@@ -1,6 +1,7 @@
 functions
 _headers
+_redirects
+_routes.json
 cf-build.sh
 dist
 lab/
-src/lab/

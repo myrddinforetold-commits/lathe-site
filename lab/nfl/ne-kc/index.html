@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patriots at Chiefs, simulated snap by snap | Lathe Sports</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Play Patriots at Chiefs snap by snap, simulated from each team's 2026 play-by-play, or run it 10,000 times.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lathe Sports">
+<meta property="og:title" content="Patriots at Chiefs, simulated snap by snap">
+<meta property="og:description" content="Replay this game or play your own: all four quarters, or 10,000 games at once. Built on 2026 play-by-play data.">
+<meta property="og:url" content="https://lathesports.com/lab/nfl/ne-kc/">
+<meta property="og:image" content="https://lathesports.com/lab/nfl/og-ne-kc.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lathe Sports game simulator: Patriots at Chiefs, simulated snap by snap">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Patriots at Chiefs, simulated snap by snap">
+<meta name="twitter:description" content="Replay this game or play your own: all four quarters, or 10,000 games at once. Built on 2026 play-by-play data.">
+<meta name="twitter:image" content="https://lathesports.com/lab/nfl/og-ne-kc.jpg">
+<script>
+/* Link-card page for posts on X. Visitors go straight on to the game simulator; ?seed=…&o=… become the
+   game's address (#g-2026_15_NE_KC~seed~options) so the shared game replays exactly. */
+(function () {
+  var p = new URLSearchParams(location.search), s = p.get('seed'), o = p.get('o');
+  var h = '#g-2026_15_NE_KC';
+  if (s && /^\d{1,10}$/.test(s)) h += '~' + s + (o && /^[a-z0-9]{1,8}$/.test(o) ? '~' + o : '');
+  location.replace('/lab/nfl/' + h);
+})();
+</script>
+<meta http-equiv="refresh" content="1;url=/lab/nfl/#g-2026_15_NE_KC">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16181A;color:#F3F2EE;font:400 16px/1.5 system-ui,sans-serif}a{color:#A3B4F5}</style>
+</head>
+<body>
+<p><a href="/lab/nfl/#g-2026_15_NE_KC">Open the Patriots at Chiefs game simulator</a></p>
+</body>
+</html>

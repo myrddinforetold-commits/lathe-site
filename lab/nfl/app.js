@@ -302,6 +302,7 @@ const fmt = {
 function fig(text, cls = '') { return h('span', { class: `fig ${cls}`.trim(), text }); }
 function pick(o, keys, dflt = null) { if (!o) return dflt; for (const k of keys) { const v = o[k]; if (v !== undefined && v !== null) return v; } return dflt; }
 function teamName(t) { return TEAMS[t] || t || ''; }
+function teamShort(t) { const n = teamName(t); return n.split(' ').pop() || t; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function bucketOf(id) { let n = 0; for (const c of String(id)) n += c.charCodeAt(0); return n % 16; }
 function asList(x, keys = ['players', 'rows', 'games', 'items', 'data']) {
@@ -1671,6 +1672,7 @@ function askPanel(getCtx) {
 
 /* ------------------------------------------------------------------ view: game simulator */
 const GAME_ID = '2026_15_NE_KC';
+const SHARE_PAGE = 'https://lathesports.com/lab/nfl/ne-kc/'; // card page for X: link preview, then on to this game (ne-kc/index.html)
 const TEAM_FLAT = { KC: { bg: '#C8102E', fg: '#FFFFFF' }, NE: { bg: '#0B2545', fg: '#FFFFFF' } };
 // players on the field in team colours, per page theme (KC red with gold, NE navy with silver)
 const TEAM_DOTS = {
@@ -1718,6 +1720,15 @@ const GSTR = {
   noStats: 'None yet.',
   manyTitle: 'Simulate 10,000 games', manyNote: 'Runs the same engine 10,000 times with the options above. These are simulations from 2026 rates, not betting advice.',
   manyBtn: 'Simulate 10,000 games', manyRun: (p) => `Simulating, ${p}`, manyAgain: 'Run again',
+  shareBtn: 'Share result', shareBoxBtn: 'Share the final box score as an image', shareTitle: 'Share this result',
+  shareNative: 'Share image', shareCopy: 'Copy image', shareSave: 'Download image', shareX: 'Post on X', shareLink: 'Copy link', shareClose: 'Close',
+  shareMaking: 'Drawing the image…', shareFail: (m) => `The image could not be made: ${m}`,
+  shareCopied: 'Image copied.', shareLinkCopied: 'Link copied.', shareSaved: 'Image downloaded.',
+  shareXNote: 'Image copied. Paste it into your post on X.', shareXNoCopy: 'Download the image and attach it to your post on X.',
+  shareLinkNote: 'The link replays this exact game: same seed, same options.',
+  replayTitle: 'Replay a game from this run', replayNote: 'Each game plays snap by snap in the simulator above, with its own box score. The same seed always gives the same game.',
+  replayBtn: 'Replay this game',
+  avgBoxTitle: 'Average box score', avgBoxNote: (n) => `Each player's average over ${n} simulated games. Anytime TD is the share of games in which he scored a rushing or receiving touchdown.`,
   manyMain: 'Running on this page; it can take up to 20 seconds.',
   manyFail: (w) => `The 10,000-game run failed: ${w}`,
   assumeTitle: 'Assumptions', validTitle: 'How the engine has done',
@@ -1907,6 +1918,11 @@ function buildGamePage(main, opt) {
   if (GState.speed == null) GState.speed = reduceMotion.matches ? 'instant' : prefs.get('gspeed', 1);
   const qbs = qbChoices();
   if (GState.qb == null && qbs.length) GState.qb = qbs[0].id;
+  if (opt.flags != null) { // options carried in the address (#g-ID~seed~flags), so a shared link replays the same game
+    const f = String(opt.flags); const qi = /q(\d+)/.exec(f); const qb = qbs.length ? (qbs[qi ? +qi[1] : 0] || qbs[0]).id : GState.qb;
+    const next = { anchor: f.includes('a'), sit: f.includes('s'), qb };
+    if (next.anchor !== GState.anchor || next.sit !== GState.sit || next.qb !== GState.qb) { Object.assign(GState, next); GState.game = null; }
+  }
   const simulate = () => {
     GState.game = M.simulateGame(gameOpts());
     GState.idx = -1; GState.names = nameMap(GState.game);
@@ -1944,6 +1960,7 @@ function buildGamePage(main, opt) {
   const cap = h('p', { class: 'g-cap' });
   const btn = (text, cls, fn, extra = {}) => h('button', { class: `btn ${cls || ''}`.trim(), type: 'button', text, on: { click: fn }, ...extra });
   const nextBtn = btn(GSTR.next, 'btn-primary g-next', () => { setAuto(false); stepNext(); }, { 'aria-keyshortcuts': 'ArrowRight' });
+  const shareBtn = btn(GSTR.shareBtn, 'btn-primary g-next g-share-btn', () => openShare(), { hidden: true, 'aria-haspopup': 'dialog' });
   const autoBtn = btn(GSTR.auto, 'g-auto', () => toggleAuto(), { 'aria-pressed': 'false', 'aria-keyshortcuts': 'Space' });
   const replayBtn = btn(GSTR.replay, 'btn-quiet g-replay', () => { if (shown != null) show(shown, { replay: shown <= GState.idx }); });
   const speedCtl = segmented(GSTR.speed, [[1, '1×'], [2, '2×'], [4, '4×'], ['instant', GSTR.instant]], GState.speed, (v) => { GState.speed = v; prefs.set('gspeed', v); if (ctrlNow && ctrlNow.setSpeed && v !== 'instant') ctrlNow.setSpeed(v); });
@@ -1958,7 +1975,7 @@ function buildGamePage(main, opt) {
     h('label', { class: 'g-seed-l' }, h('span', { class: 'ctl-label', text: GSTR.seedLabel }), seedIn),
     btn(GSTR.replaySeed, 'btn-quiet', seedGo));
   const controls = h('div', { class: 'g-controls' },
-    h('div', { class: 'g-row' }, nextBtn, autoBtn, h('div', { class: 'g-speed' }, speedCtl), replayBtn),
+    h('div', { class: 'g-row' }, nextBtn, shareBtn, autoBtn, h('div', { class: 'g-speed' }, speedCtl), replayBtn),
     skips, seedRow, h('p', { class: 'g-keys', text: GSTR.keys }));
   const driveEl = h('div', { class: 'g-drive' });
   const qs = questionable();
@@ -1986,7 +2003,8 @@ function buildGamePage(main, opt) {
   const wpEl = h('div', { class: 'chart-wrap g-wp' });
   main.append(section(GSTR.wpTitle, GSTR.wpNote(teams.home), wpEl));
   const boxEl = h('div', { class: 'g-box' });
-  main.append(section(GSTR.boxTitle, GSTR.boxNote, boxEl));
+  const boxShare = h('div', { class: 'g-boxshare', hidden: true }, btn(GSTR.shareBoxBtn, '', () => openShare(), { 'aria-haspopup': 'dialog' }));
+  main.append(section(GSTR.boxTitle, GSTR.boxNote, boxShare, boxEl));
   const manySec = section(GSTR.manyTitle, GSTR.manyNote);
   main.append(manySec);
   const assumeSec = section(GSTR.assumeTitle, null);
@@ -1996,7 +2014,125 @@ function buildGamePage(main, opt) {
   let shown = null, ctrlNow = null, auto = false, timer = 0, watchdog = 0, token = 0;
   const plays = () => (GState.game && GState.game.plays) || [];
   const last = () => plays().length - 1;
-  onCleanup(() => { token++; clearTimeout(timer); clearTimeout(watchdog); auto = false; stopStage(); });
+  onCleanup(() => { token++; clearTimeout(timer); clearTimeout(watchdog); auto = false; stopStage(); closeShare(); });
+
+  // ---------------- address and share link: seed plus options, so a link replays the same game
+  function gameFlags() { const qi = qbs.findIndex((q) => q.id === GState.qb); return `${GState.anchor ? 'a' : ''}${GState.sit ? 's' : ''}${qi > 0 ? `q${qi}` : ''}`; }
+  function gameHash() { const f = gameFlags(); return `#g-${GAME_ID}~${GState.seed}${f ? `~${f}` : ''}`; }
+  function syncHash() { try { if (decodeURIComponent(location.hash) !== gameHash()) history.replaceState(null, '', gameHash()); } catch { /* ignore */ } }
+  function shareUrl() { const f = gameFlags(); return `${SHARE_PAGE}?seed=${GState.seed}${f ? `&o=${f}` : ''}`; }
+  syncHash();
+
+  // ---------------- share the final result as an image (js/share.js draws it)
+  function shareData() {
+    const ps = plays(); const end = last(); const fin = scoreArr(ps[end]); // [home, away]
+    const B = liveBox(ps, end, teams);
+    const full = new Map(teamPeople(GS.params).filter((x) => x.id && x.name).map((x) => [String(x.id), x.name]));
+    const nm = (p) => full.get(String(p.id)) || p.name;
+    const surname = (x) => { x = String(x || '').trim(); if (/^[A-Z][a-z]?\.\S/.test(x)) return x.replace(/^[^.]*\./, ''); const w = x.replace(/\s+(Jr\.?|Sr\.?|II|III|IV|V)$/, '').split(' '); return w.length > 1 ? w.slice(1).join(' ') : x; };
+    const side = (t) => {
+      const c = TEAM_FLAT[t] || { bg: '#5B616A', fg: '#FFFFFF' }; const T = B[t].team;
+      return { abbr: t, name: teamName(t), short: teamShort(t), bg: c.bg, fg: c.fg, score: t === teams.home ? fin[0] : fin[1], yds: fmt.int(T.yds), py: fmt.int(T.py), ry: fmt.int(T.ry), to: T.to };
+    };
+    const tdTxt = (k) => (k ? `, ${k} TD` : '');
+    const leaders = {};
+    for (const t of [teams.away, teams.home]) {
+      const T = B[t]; const top = (m, k, need) => [...m.values()].filter((p) => p[need]).sort((a, b) => b[k] - a[k])[0] || null;
+      const qb = top(T.passing, 'att', 'att'), ru = top(T.rushing, 'yds', 'car'), rc = top(T.receiving, 'yds', 'rec');
+      leaders[t] = {
+        passing: qb ? { name: nm(qb), line: `${qb.cmp}/${qb.att}, ${fmt.int(qb.yds)} yds${tdTxt(qb.td)}${qb.int ? `, ${qb.int} INT` : ''}` } : null,
+        rushing: ru ? { name: nm(ru), line: `${ru.car} car, ${fmt.int(ru.yds)} yds${tdTxt(ru.td)}` } : null,
+        receiving: rc ? { name: nm(rc), line: `${rc.rec} rec, ${fmt.int(rc.yds)} yds${tdTxt(rc.td)}` } : null,
+      };
+    }
+    // touchdowns: any play that put 6 on the board; returns name the returner from the play text
+    const tdm = { [teams.home]: new Map(), [teams.away]: new Map() };
+    let prev = [0, 0];
+    for (let i = 0; i <= end; i++) {
+      const r = ps[i]; const sc = scoreArr(r);
+      [[0, teams.home], [1, teams.away]].forEach(([k, t]) => {
+        if (sc[k] - prev[k] < 6) return;
+        let who = r.pos === t && r.player && (r.td || r.scoring === 'TD') ? surname(full.get(String(r.player)) || r.name) : null;
+        if (!who) { const mm = [...String(r.desc || '').matchAll(/([A-Z][A-Za-z'-]*\.[A-Z][A-Za-z'-]*(?:\.? [A-Z][A-Za-z'-]+)?) (?:for -?\d+ yards?,|returns for a) TOUCHDOWN/g)].pop(); who = mm ? surname(mm[1]) : 'Return'; }
+        tdm[t].set(who, (tdm[t].get(who) || 0) + 1);
+      });
+      prev = sc;
+    }
+    const tds = {}; for (const t of [teams.away, teams.home]) tds[t] = [...tdm[t]].map(([who, k]) => (k > 1 ? `${who} (${k})` : who));
+    // win probability against game time (10-minute overtime)
+    const el = (r) => (r.q <= 4 ? (r.q - 1) * 900 + (900 - r.clk) : 3600 + (r.q - 5) * 600 + (600 - Math.min(600, r.clk)));
+    const wp = []; const w0 = pregameWP(); if (isNum(w0)) wp.push([0, w0]);
+    for (let i = 0; i <= end; i++) { const r = ps[i]; if (isNum(r.wp) && isNum(r.q) && isNum(r.clk)) wp.push([el(r), r.wp]); }
+    const tEnd = wp.length ? wp[wp.length - 1][0] : 3600;
+    if (fin[0] !== fin[1]) wp.push([tEnd, fin[0] > fin[1] ? 1 : 0]);
+    const ot = ps.some((r) => r.q > 4);
+    const winner = fin[0] > fin[1] ? teams.home : fin[1] > fin[0] ? teams.away : null;
+    const qbName = (qbs.find((q) => q.id === GState.qb) || {}).name;
+    const optsTxt = [GState.anchor ? 'anchored to the market' : null, GState.sit ? 'questionable players sat' : null, qbs.length && GState.qb !== qbs[0].id && qbName ? `${qbName} at QB` : null].filter(Boolean);
+    return {
+      away: side(teams.away), home: side(teams.home), winner, ot, wp, tEnd,
+      status: winner ? (ot ? 'Final, overtime' : 'Final') : 'Final, tie',
+      venue: meta.stadium || '', kicker: `NFL ${meta.season || 2026}, week ${meta.week || 15}`,
+      leaders, tds, seedLine: `Seed ${GState.seed}${optsTxt.length ? `, ${optsTxt.join(', ')}` : ''}`,
+      url: SHARE_PAGE.replace(/^https:\/\//, '').replace(/\/$/, ''), credit: 'Data: nflverse, FTN Data via nflverse',
+    };
+  }
+  function postText(d) {
+    const W = d.winner === d.home.abbr ? d.home : d.away, L = W === d.home ? d.away : d.home;
+    const line = d.winner ? `${W.short} ${W.score}, ${L.short} ${L.score}${d.ot ? ' in overtime' : ''}` : `${d.home.short} ${d.home.score}, ${d.away.short} ${d.away.score}, a tie`;
+    return `${d.away.short} at ${d.home.short}, simulated snap by snap: ${line}. Replay this game or play your own:`;
+  }
+  let shareDlg = null, shareUrlObj = null;
+  function closeShare() { if (shareDlg) { try { shareDlg.close(); } catch { /* gone */ } shareDlg.remove(); shareDlg = null; } if (shareUrlObj) { URL.revokeObjectURL(shareUrlObj); shareUrlObj = null; } }
+  async function openShare() {
+    if (GState.idx < last()) return;
+    closeShare();
+    const d = shareData(); const url = shareUrl(); const text = postText(d);
+    const fileName = `lathe-sports-${teams.away}-${teams.home}-${GState.seed}.png`.toLowerCase();
+    const msg = h('p', { class: 'g-share-msg', 'aria-live': 'polite', text: GSTR.shareMaking });
+    const img = h('img', { class: 'g-share-img', alt: '', width: 1200, height: 1500, hidden: true });
+    const say = (t) => { msg.textContent = t; };
+    let blob = null, file = null;
+    const canClip = !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+    const copyImg = async () => { if (!blob || !canClip) return false; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); return true; } catch { return false; } };
+    const save = () => { if (!blob) return; const a = h('a', { href: shareUrlObj, download: fileName }); document.body.append(a); a.click(); a.remove(); say(GSTR.shareSaved); };
+    const nativeBtn = btn(GSTR.shareNative, 'btn-primary', async () => {
+      try { await navigator.share({ files: [file], text: `${text} ${url}` }); } catch (e) { if (e && e.name !== 'AbortError') say(String(e.message || e)); }
+    }, { hidden: true, disabled: true });
+    const copyBtn = btn(GSTR.shareCopy, '', async () => { say((await copyImg()) ? GSTR.shareCopied : GSTR.shareXNoCopy); }, { hidden: !canClip, disabled: true });
+    const saveBtn = btn(GSTR.shareSave, '', save, { disabled: true });
+    const xBtn = btn(GSTR.shareX, '', async () => {
+      const w = window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank', 'noopener');
+      say((await copyImg()) ? GSTR.shareXNote : GSTR.shareXNoCopy);
+      if (!w) say(`${msg.textContent} Your browser blocked the X window.`);
+    }, { disabled: true });
+    const linkIn = h('input', { class: 'sel g-share-url', type: 'text', readonly: true, value: url, 'aria-label': 'Link to this game' });
+    const linkBtn = btn(GSTR.shareLink, 'btn-quiet', async () => { try { await navigator.clipboard.writeText(url); say(GSTR.shareLinkCopied); } catch { linkIn.select(); } });
+    const closeBtn = btn(GSTR.shareClose, 'btn-quiet g-share-close', () => closeShare());
+    shareDlg = h('dialog', { class: 'g-share', 'aria-labelledby': 'g-share-h' },
+      h('div', { class: 'g-share-head' }, h('h2', { id: 'g-share-h', text: GSTR.shareTitle }), closeBtn),
+      h('div', { class: 'g-share-frame' }, img),
+      h('div', { class: 'g-share-actions' }, nativeBtn, copyBtn, saveBtn, xBtn),
+      h('div', { class: 'g-share-link' }, linkIn, linkBtn),
+      h('p', { class: 'sec-note small', text: GSTR.shareLinkNote }), msg);
+    shareDlg.addEventListener('close', () => closeShare());
+    shareDlg.addEventListener('click', (e) => { if (e.target === shareDlg) closeShare(); });
+    document.body.append(shareDlg);
+    try { shareDlg.showModal(); } catch { shareDlg.setAttribute('open', ''); }
+    try {
+      const S = await import('./js/share.js');
+      blob = await S.shareCardBlob(d);
+      if (!shareDlg) return;
+      shareUrlObj = URL.createObjectURL(blob);
+      img.src = shareUrlObj; img.alt = `Share image: ${d.away.name} ${d.away.score}, ${d.home.name} ${d.home.score}, ${d.status.toLowerCase()}, with win probability and game leaders.`; img.hidden = false;
+      file = new File([blob], fileName, { type: 'image/png' });
+      const canNative = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] }));
+      nativeBtn.hidden = !canNative;
+      for (const b of [nativeBtn, copyBtn, saveBtn, xBtn]) b.disabled = false;
+      say('');
+      window.__lathe.shareReady = (window.__lathe.shareReady || 0) + 1;
+    } catch (e) { reportSoft(e); say(GSTR.shareFail(e.message || e)); }
+  }
 
   function stopStage() {
     if (fieldEl.__lfSpecial) { try { fieldEl.__lfSpecial.destroy(); } catch (e) { reportSoft(e); } }
@@ -2112,9 +2248,9 @@ function buildGamePage(main, opt) {
     setAuto(false); token++; stopStage();
     GState.seed = seed; seedIn.value = String(seed);
     simulate(); resetAll();
-    try { history.replaceState(null, '', `#g-${GAME_ID}~${seed}`); } catch { /* ignore */ }
+    syncHash();
   }
-  function resim() { setAuto(false); token++; stopStage(); simulate(); resetAll(); renderMany(); }
+  function resim() { setAuto(false); token++; stopStage(); simulate(); resetAll(); renderMany(); syncHash(); }
   function resetAll() {
     shown = null; logList.replaceChildren(); logState.q.clear(); logState.d.clear(); logState.n = 0;
     repaint(); syncButtons();
@@ -2124,6 +2260,7 @@ function buildGamePage(main, opt) {
   function syncButtons() {
     const over = GState.idx >= last();
     nextBtn.disabled = over; for (const b of skips.querySelectorAll('button')) b.disabled = over;
+    nextBtn.hidden = over; shareBtn.hidden = !over; boxShare.hidden = !over;
     if (over) setAuto(false);
     autoBtn.disabled = over;
     logEmpty.hidden = GState.idx >= 0;
@@ -2376,7 +2513,63 @@ function buildGamePage(main, opt) {
   const manyProg = progressNote(GSTR.manyRun('0%')); manyProg.el.hidden = true;
   manySec.append(h('div', { class: 'g-many-top' }, manyBtn, manyProg.el), manyBody);
   const manyKey = () => JSON.stringify({ sit: GState.sit, qb: GState.qb, anchor: GState.anchor });
-  function renderMany() { manyBody.replaceChildren(); if (GState.many && GState.manyKey === manyKey()) { renderManyResults(manyBody, GState.many, meta, teams); manyBtn.textContent = GSTR.manyAgain; } else manyBtn.textContent = GSTR.manyBtn; }
+  function renderMany() {
+    manyBody.replaceChildren();
+    if (GState.many && GState.manyKey === manyKey()) {
+      renderManyResults(manyBody, GState.many, meta, teams);
+      const extra = [manyReplayEl(GState.many), avgBoxEl(GState.many)].filter(Boolean);
+      const facts = manyBody.querySelector('.g-facts');
+      if (facts) facts.after(...extra); else manyBody.prepend(...extra);
+      manyBtn.textContent = GSTR.manyAgain;
+    } else manyBtn.textContent = GSTR.manyBtn;
+  }
+  function manyReplayEl(R) {
+    const ex = Array.isArray(R.examples) ? R.examples.filter((e) => isNum(e.seed)) : [];
+    if (!ex.length) return null;
+    const favHome = !(isNum(R.away_win) && isNum(R.home_win)) || R.home_win >= R.away_win;
+    const fav = favHome ? teams.home : teams.away, dog = favHome ? teams.away : teams.home;
+    const lab = { typical: `A typical ${teamShort(fav)} win`, upset: `A ${teamShort(dog)} upset`, close: 'A one-score finish' };
+    const note = {
+      typical: (e) => `${teamShort(fav)} win ${fmt.pct(e.share, 0)} of the games; this one is near their usual score.`,
+      upset: (e) => `${teamShort(dog)} win ${fmt.pct(e.share, 0)} of the games; this one is near their usual winning score.`,
+      close: (e) => `${fmt.pct(e.share, 0)} of the games are decided by 3 points or fewer, or in overtime.`,
+    };
+    return h('div', { class: 'g-replays' },
+      h('h3', { class: 'sub-h', text: GSTR.replayTitle }), h('p', { class: 'sec-note small', text: GSTR.replayNote }),
+      h('div', { class: 'g-ex-list' }, ex.map((e) => h('div', { class: 'g-ex' },
+        h('p', { class: 'g-ex-k', text: lab[e.kind] || 'A game from this run' }),
+        h('p', { class: 'g-ex-s fig', text: `${teams.away} ${e.away}, ${teams.home} ${e.home}${e.ot ? ' (OT)' : ''}` }),
+        note[e.kind] && isNum(e.share) ? h('p', { class: 'g-ex-n', text: note[e.kind](e) }) : null,
+        btn(GSTR.replayBtn, 'btn-primary', () => replayExample(e.seed))))));
+  }
+  function replayExample(seed) {
+    newGame(seed);
+    board.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    setTimeout(() => { if (main.isConnected && !auto && GState.idx < last()) toggleAuto(); }, reduceMotion.matches ? 0 : 450);
+  }
+  function avgBoxEl(R) {
+    const AB = R.avg_box; if (!AB || !AB[teams.home] || !AB[teams.away]) return null;
+    const n = pick(R, ['n'], 10000); const TR = R.team_rates || {};
+    const full = new Map(teamPeople(GS.params).filter((x) => x.id && x.name).map((x) => [String(x.id), x.name]));
+    const nm = (p) => full.get(String(p.id)) || p.name || p.short;
+    const f1 = (v) => fmt.num(v, 1);
+    const tbl = (cap2, head, rows) => h('div', { class: 'scroll g-tblw' }, h('table', { class: 'tbl g-tbl' }, h('caption', { class: 'g-cap2', text: cap2 }),
+      h('thead', null, h('tr', null, head.map((c, i) => h('th', { scope: 'col', class: i ? 'num' : '', text: c })))),
+      h('tbody', null, rows.length ? rows.map((r) => h('tr', null, r.map((c, i) => (i ? h('td', { class: 'num fig', text: String(c) }) : h('th', { scope: 'row', text: c }))))) : h('tr', null, h('td', { colspan: head.length, class: 'g-none', text: GSTR.noStats })))));
+    const teamEl = (t, side) => {
+      const B = AB[t]; const r = TR[side] || {};
+      const to = (isNum(r.ints) ? r.ints : 0) + (isNum(r.fum_lost) ? r.fum_lost : 0);
+      return h('div', { class: 'g-boxteam', style: `--tc:${(TEAM_FLAT[t] || {}).bg || '#5B616A'}` },
+        h('h3', { class: 'g-boxh' }, h('span', { class: 'pbp-team', text: t }), ` ${teamName(t)}`),
+        isNum(r.points) ? h('p', { class: 'g-boxsum' }, `Averages ${f1(r.points)} points, ${fmt.int(r.yards)} total yards and ${f1(to)} turnovers a game`) : null,
+        tbl(GSTR.passing, ['Player', 'C/Att', 'Yds', 'TD', 'Int', 'Sacks'], B.passing.slice(0, 2).map((p) => [nm(p), `${f1(p.cmp)}/${f1(p.att)}`, fmt.int(p.yds), f1(p.td), f1(p.int), f1(p.sacks)])),
+        tbl(GSTR.rushing, ['Player', 'Car', 'Yds', 'TD', 'Anytime TD'], B.rushing.slice(0, 4).map((p) => [nm(p), f1(p.car), fmt.int(p.yds), f1(p.td), isNum(p.any_td) ? fmt.pct(p.any_td, 0) : '–'])),
+        tbl(GSTR.receiving, ['Player', 'Rec/Tgt', 'Yds', 'TD', 'Anytime TD'], B.receiving.slice(0, 7).map((p) => [nm(p), `${f1(p.rec)}/${f1(p.tgt)}`, fmt.int(p.yds), f1(p.td), isNum(p.any_td) ? fmt.pct(p.any_td, 0) : '–'])));
+    };
+    return h('div', { class: 'g-avgbox' },
+      h('h3', { class: 'sub-h', text: GSTR.avgBoxTitle }), h('p', { class: 'sec-note small', text: GSTR.avgBoxNote(fmt.int(n)) }),
+      h('div', { class: 'g-box' }, teamEl(teams.away, 'away'), teamEl(teams.home, 'home')));
+  }
   let manyRunning = false;
   async function runMany() {
     if (manyRunning) return; manyRunning = true;
@@ -2650,7 +2843,7 @@ function parseHash() {
   if (!raw || raw === 'week') return { v: 'week' };
   if (raw === 'about') return { v: 'about' };
   if (raw === 'defences' || raw === 'd-' || raw === 'd') return { v: 'defences' };
-  if (raw.startsWith('g-')) { const m = /^g-([^~]+)(?:~(\d+))?$/.exec(raw); return { v: 'game', id: m ? m[1] : raw.slice(2), seed: m && m[2] ? +m[2] : null }; }
+  if (raw.startsWith('g-')) { const m = /^g-([^~]+)(?:~(\d+))?(?:~([a-z0-9]*))?$/.exec(raw); return { v: 'game', id: m ? m[1] : raw.slice(2), seed: m && m[2] ? +m[2] : null, flags: m && m[2] ? (m[3] || '') : null }; }
   if (raw.startsWith('p-')) return { v: 'player', id: raw.slice(2) };
   if (raw.startsWith('d-')) return { v: 'defence', team: raw.slice(2).toUpperCase() };
   if (raw.startsWith('m-')) {
@@ -2680,7 +2873,7 @@ async function route() {
     else if (r.v === 'defences') viewDefences(box);
     else if (r.v === 'defence') viewDefence(box, r.team);
     else if (r.v === 'about') await viewAbout(box);
-    else if (r.v === 'game') await viewGame(box, { seed: r.seed });
+    else if (r.v === 'game') await viewGame(box, { seed: r.seed, flags: r.flags });
   } catch (e) {
     reportSoft(e);
     box.append(errorBox(`This page failed to draw: ${e.message}`));

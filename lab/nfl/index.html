@@ -5,6 +5,27 @@
 <title>Lathe Sports · NFL touchdown matchups</title>
 <meta name="claude:search" content="A private NFL analytics app that estimates each receiver's and running back's chance of scoring an anytime touchdown this week. It shows routes, separation, yards after catch, broken tackles and red-zone usage from public nflverse data, set against the coverage and scheme of the defence he faces. A Monte Carlo simulator replays his game from his real rates and converges to a touchdown percentage. A full-game simulator plays the Patriots at Chiefs game snap by snap through all four quarters from both teams' 2026 rates, with field animations, a live box score, win probability and a 10,000-game summary.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Play Patriots at Chiefs snap by snap, simulated from each team's 2026 play-by-play, or run it 10,000 times. Plus anytime touchdown chances for every receiver, tight end and running back this week.">
+<meta name="theme-color" content="#16181A">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lathe Sports">
+<meta property="og:title" content="Patriots at Chiefs, simulated snap by snap">
+<meta property="og:description" content="Play all four quarters yourself, or run the game 10,000 times. Built on 2026 play-by-play data.">
+<meta property="og:url" content="https://lathesports.com/lab/nfl/">
+<meta property="og:image" content="https://lathesports.com/lab/nfl/og-ne-kc.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lathe Sports game simulator: Patriots at Chiefs, simulated snap by snap">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Patriots at Chiefs, simulated snap by snap">
+<meta name="twitter:description" content="Play all four quarters yourself, or run the game 10,000 times. Built on 2026 play-by-play data.">
+<meta name="twitter:image" content="https://lathesports.com/lab/nfl/og-ne-kc.jpg">
+<script>/* this lab lives on lathesports.com; the other domains on the same site send visitors there */
+(function () { var h = location.hostname; if (/(^|\.)(bitcomp\.network|latheintelligence\.com)$/.test(h)) location.replace('https://lathesports.com' + location.pathname + location.search + location.hash); })();</script>
 <meta name="color-scheme" content="dark light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,9 +35,9 @@
 <body>
 <a class="skip" href="#view">Skip to content</a>
 <claude-header>
-  <a class="brand" href="#week" aria-label="Lathe Sports, this week">
-    <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 12h21" stroke="currentColor" stroke-width="1.5"/></svg>
-    <span>Lathe Sports</span>
+  <a class="brand" href="#week" aria-label="Lathe Sports NFL lab, this week">
+    <svg class="brand-mark" viewBox="30 18 56 64" aria-hidden="true"><path d="M30 48V18H44V34H86V48Z"/><path d="M30 48V18H44V34H86V48Z" transform="matrix(1 0 0 -1 0 100)"/></svg>
+    <span><b>Lathe</b><i>Sports</i></span><span class="brand-tag">NFL</span>
   </a>
   <nav class="topnav" aria-label="Main">
     <a href="#week" data-nav="week">This week</a>
@@ -35,6 +56,7 @@
   </section>
 </main>
 <footer class="foot">
+  <p><a class="foot-brand" href="https://lathesports.com/"><svg viewBox="30 18 56 64" aria-hidden="true"><path d="M30 48V18H44V34H86V48Z"/><path d="M30 48V18H44V34H86V48Z" transform="matrix(1 0 0 -1 0 100)"/></svg><span><b>Lathe</b><i>Sports</i></span></a></p>
   <p id="foot-credit">Data: nflverse (play-by-play, Next Gen Stats, PFR), FTN Data via nflverse (charting, participation 2023+). Probabilities are model estimates.</p>
 </footer>
 <script type="module" src="app.js"></script>
