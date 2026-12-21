@@ -1,7 +1,7 @@
 // Cloudflare Pages: latheintelligence.com, lathesports.com and bitcomp.network share this project.
 // Same job as middleware.js on Vercel: send www to the bare domain, and send each domain's home page,
 // robots.txt and sitemap to its own files before static files are served.
-// Private lab pages under /lab/nfl/ need a signed-in Lathe admin (src/lab/gate.js); /lab/ is their sign-in page.
+// Lab pages under /lab/nfl/ are unlisted (noindex) and open to anyone with the link (src/lab/gate.js).
 import { labGate } from '../src/lab/gate.js';
 const SITES = [
   [/(^|\.)lathesports\.com$/, { '/': '/sports', '/robots.txt': '/sports-robots.txt', '/sitemap.xml': '/sports-sitemap.xml' }],
