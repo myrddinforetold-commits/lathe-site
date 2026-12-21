@@ -99,7 +99,8 @@ function compile(opts) {
   const sit = new Set(opts.sit || []);
   const act = new Set(opts.activate || []); // reserve-list players (status RES) to activate
   const qbOpt = opts.qb || {};
-  const key = JSON.stringify([[...sit].sort(), [...act].sort(), qbOpt, !!opts.anchor, opts.z || null, !!opts.raw]);
+  const W = resolveWeather(opts.weather);
+  const key = JSON.stringify([[...sit].sort(), [...act].sort(), qbOpt, !!opts.anchor, opts.z || null, !!opts.raw, W.key]);
   if (_ctxCache.has(key)) return _ctxCache.get(key);
   const L = PAR.league;
   const all = [];
@@ -147,12 +148,14 @@ function compile(opts) {
   //  anchor mode:    z makes mean simulated points match the market implied team totals.
   //  opts.raw: no calibration (engine distributions only).  opts.z overrides.
   const Z = PAR.z || {};
-  let zz = opts.z || (opts.raw ? null : (opts.anchor ? Z.anchor : Z.pure)) || { home: 0, away: 0 };
+  // anchor mode: the market total already prices in the forecast, so with the forecast weather on, use the offsets
+  // calibrated with weather (Z.anchor_wx) and the market still sets the level; weather then changes only the shape.
+  let zz = opts.z || (opts.raw ? null : (opts.anchor ? ((W.on && Z.anchor_wx) || Z.anchor) : Z.pure)) || { home: 0, away: 0 };
   T[0].z = zz.home || 0; T[1].z = zz.away || 0;
   if (!opts.z && !opts.raw && !opts.anchor && Z.alt) {
     for (const t of T) { const dflt = (t.ti === 0 ? PAR.home : PAR.away).qbs[0].id; if (t.qb.id !== dflt && Z.alt[t.qb.id] != null) t.z = Z.alt[t.qb.id]; }
   }
-  const ctx = { L, T, all, key, market: PAR.market || null, game: PAR.game || {} };
+  const ctx = { L, T, all, key, market: PAR.market || null, game: PAR.game || {}, W };
   // pre-split defenders by group for tackler names
   for (const t of T) {
     t.dg = { CB: [], S: [], LB: [], EDGE: [], DL: [] };
@@ -160,6 +163,52 @@ function compile(opts) {
   }
   _ctxCache.set(key, ctx);
   return ctx;
+}
+
+/* ------------------------------------------------------------- weather --- */
+// Fitted on 2016-2025 nflverse play-by-play, outdoor and open-roof games (1,793 games with weather; reports/weather.md).
+// Wind is the game's sustained wind in mph as in nflverse (the game-day report), not gusts. Each effect is a hinge:
+// nothing up to 8 mph, then linear per mph above (wx = wind - 8). Cold means below 25 F. Coefficients are shrunk
+// towards zero by b^2/(b^2+se^2). Effects the data did not clearly support (sacks, interceptions, yards per carry,
+// yards after catch, kickoffs, air-yard length, punt distance in wind) are left out.
+export const WX_FIT = {
+  knot: 8,
+  fg: -0.0156,        // FG make, logit per mph above 8 (raw -0.0203, se 0.0112; 6,812 attempts)
+  xp: -0.0288,        // extra point make, logit per mph (raw -0.0327, se 0.0119; 8,222 tries)
+  fgChoice: -0.0383,  // 4th down in FG range: logit of choosing the kick, per mph per 10 yards beyond a 40-yard kick (raw -0.0407, se 0.0102)
+  cmp: -0.0101,       // completion | air-yard bucket, logit per mph (raw -0.0104, se 0.0018; 121,152 throws)
+  cmpDeep: -0.0059,   // extra on throws of 20+ air yards (raw -0.0086, se 0.0057)
+  pass: -0.0106,      // dropback rate in neutral game states, logit per mph (raw -0.0109, se 0.0020; 90,087 plays)
+  coldCmp: -0.078,    // completion below 25 F (raw -0.091, se 0.037)
+  coldPass: -0.065,   // dropback rate below 25 F (raw -0.082, se 0.042)
+  coldPunt: -2.28,    // punt gross yards below 25 F (raw -2.36, se 0.44)
+};
+const WX_OFF = { on: false, key: 'off', fg: 0, xp: 0, fgChoice: 0, cmp: 0, cmpDeep: 0, pass: 0, puntRy: 0, info: { on: false } };
+// opts.weather: undefined -> the game's forecast (params.weather); false -> off; { wind, gust, temp, precip } -> those inputs
+function resolveWeather(o) {
+  const base = (PAR && PAR.weather) || null;
+  const off = { ...WX_OFF, info: { on: false, forecast: base } }; // the forecast stays available to show when it is switched off
+  if (o === false || (o && o.on === false)) return off;
+  const src = o && typeof o === 'object' ? { ...(base || {}), ...o } : base;
+  if (!src || !Number.isFinite(+src.wind)) return off;
+  const wind = +src.wind, temp = Number.isFinite(+src.temp) ? +src.temp : null;
+  const wx = Math.max(0, wind - WX_FIT.knot), cold = temp != null && temp < 25 ? 1 : 0;
+  const W = {
+    on: true, key: `w${wind}|t${temp}`,
+    fg: WX_FIT.fg * wx, xp: WX_FIT.xp * wx, fgChoice: WX_FIT.fgChoice * wx,
+    cmp: WX_FIT.cmp * wx + WX_FIT.coldCmp * cold, cmpDeep: WX_FIT.cmpDeep * wx, pass: WX_FIT.pass * wx + WX_FIT.coldPass * cold,
+    puntRy: WX_FIT.coldPunt * cold,
+  };
+  const pp = (lo, p0) => +(100 * (sigm(logit(p0) + lo) - p0)).toFixed(1); // percentage-point change at a typical base rate
+  W.info = {
+    on: true, wind, gust: Number.isFinite(+src.gust) ? +src.gust : null, temp, precip: Number.isFinite(+src.precip) ? +src.precip : null,
+    dir: src.dir || null, label: src.label || null, source: src.source || null, as_of: src.as_of || null,
+    effects: { // change v a calm game, at typical rates
+      fg_40yd_pp: pp(W.fg, 0.89), fg_50yd_pp: pp(W.fg, 0.74), xp_pp: pp(W.xp, 0.94), completion_pp: pp(W.cmp, 0.64), deep_completion_pp: pp(W.cmp + W.cmpDeep, 0.36),
+      dropback_rate_pp: pp(W.pass, 0.54), fg_try_53yd_pp: pp(W.fgChoice * 1.3, 0.42), punt_gross_yds: +W.puntRy.toFixed(1),
+    },
+  };
+  return W;
 }
 
 /* ------------------------------------------------------------- helpers ---- */
@@ -420,7 +469,7 @@ function kickoff(S) {
 
 function fgProb(S, ti, yl) {
   const c = S.L.fg_coef, z = (yl + 18 - 40) / 10;
-  return sigm(c[0] + c[1] * z + c[2] * z * z + (S.T[ti].k.fg_lo || 0));
+  return sigm(c[0] + c[1] * z + c[2] * z * z + (S.T[ti].k.fg_lo || 0) + S.ctx.W.fg);
 }
 function fieldGoal(S) {
   const ti = S.pos, O = S.T[ti], D = S.T[1 - ti], rng = S.rng;
@@ -470,7 +519,7 @@ function punt(S) {
   // receiving team yardline_100
   const E = L.punt_edges; let b = 0; while (b < E.length - 2 && S.yl > E[b + 1]) b++;
   let q = L.punt_recv_q[b]; for (let k = 1; !q && k < 6; k++) q = L.punt_recv_q[b - k] || L.punt_recv_q[b + k];
-  let ry = Math.round(qs(q, rng()));
+  let ry = Math.round(qs(q, rng()) + S.ctx.W.puntRy); // weather: shorter punts in the cold (receiving team starts nearer the kicker's goal)
   ry = clamp(ry, 1, 99);
   const net = ry + S.yl - 100;
   let res, txt;
@@ -512,7 +561,7 @@ function pat(S) {
     if (S.rec) rec(S, { q: S.q, clk, pos: O.team, d: null, tg: 2, yl: 2, type: '2PT', qb: O.qb.id, player: who.id, name: who.short, ppos: who.pos, yds: ok ? 2 : 0, res: ok ? 'GOOD' : 'NOGOOD', td: 0, to: 0, pen: null, scoring: ok ? '2PT' : null, desc: `(${fmtClock(clk)}) ${txt}`, spec: null });
   } else {
     S.tm[ti].xpa++;
-    const ok = rng() < sigm(logit(L.xp_rate) + (O.k.xp_lo || 0));
+    const ok = rng() < sigm(logit(L.xp_rate) + (O.k.xp_lo || 0) + S.ctx.W.xp);
     if (ok) { S.tm[ti].xpm++; score(S, ti, 1, 'XP', 'extra point'); }
     if (S.rec) rec(S, { q: S.q, clk, pos: O.team, d: null, tg: null, yl: 15, type: 'XP', qb: null, player: O.k.id, name: O.k.short, ppos: 'K', yds: 33, res: ok ? 'GOOD' : 'NOGOOD', td: 0, to: 0, pen: null, scoring: ok ? 'XP' : null, desc: `(${fmtClock(clk)}) ${O.k.short} extra point is ${ok ? 'GOOD' : 'No Good, wide ' + (rng() < 0.5 ? 'right' : 'left')}.`, spec: null });
   }
@@ -563,6 +612,7 @@ function passProb(S, O) {
     + c.big_trail * (q >= 3 && sd <= -14) + c.big_lead * (q >= 3 && sd >= 14)
     + (c.tg1 || 0) * (tg === 1) + (c.tg1_d34 || 0) * (tg === 1 && d >= 3) + (c.short_d34 || 0) * (tg <= 3 && d >= 3) + (c.ltg || 0) * Math.log(tg);
   x += O.off.proe || 0;
+  x += S.ctx.W.pass; // weather: fewer dropbacks in wind and cold
   return sigm(x);
 }
 
@@ -675,6 +725,13 @@ function fourthDecision(S, sd, g) {
   // team aggressiveness (logit shift on go vs not)
   const lo = O.off.fourth_lo || 0;
   if (lo) { const ng = sigm(logit(clamp(pg, 0.005, 0.995)) + lo); const r = (1 - ng) / Math.max(1e-6, pf + pp); pf *= r; pp *= r; pg = ng; }
+  // weather: in wind, teams try fewer long kicks (the shift grows with distance beyond 40 yards); the share moves to go/punt
+  const wch = S.ctx.W.fgChoice * Math.max(0, (fgDist - 40) / 10);
+  if (wch && pf > 0) {
+    const tot = pg + pf + pp, nf = sigm(logit(clamp(pf / tot, 0.001, 0.999)) + wch) * tot, cut = pf - nf;
+    if (pg + pp > 0) { const k = cut / (pg + pp); pg += pg * k; pp += pp * k; } else if (yl > 40) pp += cut; else pg += cut;
+    pf = nf;
+  }
   // never punt inside the opponent's 35; FG beyond ~60 yards only as a last resort
   if (yl <= 35 && pp > 0) { if (fgDist <= 55) pf += pp; else pg += pp; pp = 0; }
   if (fgDist > 60 || fgp < 0.2) { pp += pf * (yl > 40 ? 1 : 0); pg += pf * (yl > 40 ? 0 : 1); pf = 0; }
@@ -944,7 +1001,8 @@ function passPlay(S, O, D) {
   const ab = ayBin(ay);
   const pInt = L.int_bin[ab] * (qb.int_mult || 1) * (D.def.int_mult || 1) * Math.exp(-0.3 * z);
   const base = ez ? L.cp_ez_bin[ab] : L.cp_bin[ab];
-  const pc = sigm(logit(base) + ((qb.cpoe || 0) + (D.def.cpoe || 0)) / 100 / Math.max(0.12, base * (1 - base)) + (r.catch_lo || 0) + 0.25 * z);
+  const pc = sigm(logit(base) + ((qb.cpoe || 0) + (D.def.cpoe || 0)) / 100 / Math.max(0.12, base * (1 - base)) + (r.catch_lo || 0) + 0.25 * z
+    + S.ctx.W.cmp + (ay >= 20 ? S.ctx.W.cmpDeep : 0)); // weather: lower completion in wind, more so deep, and in the cold
   const pen = inPlayPenalty(S, O, D, 'pass');
   const u2 = rng();
   st.pa[qb.gi]++; st.tg[r.gi]++;
@@ -1181,7 +1239,7 @@ export function simulateGame(opts = {}) {
     simulated: true, label: LABEL, seed, teams: { home: H, away: A },
     final: { home: S.sc[0], away: S.sc[1] }, winner: S.sc[0] > S.sc[1] ? H : S.sc[0] < S.sc[1] ? A : null, ot: !!S.ot,
     plays: S.plays, drives: S.drives, scoring: S.scoring, box: boxScore(S),
-    qb: { home: ctx.T[0].qb.id, away: ctx.T[1].qb.id }, anchor: !!opts.anchor,
+    qb: { home: ctx.T[0].qb.id, away: ctx.T[1].qb.id }, anchor: !!opts.anchor, weather: ctx.W.info,
   };
 }
 
@@ -1311,7 +1369,7 @@ export function simulateMany(n = 1000, opts = {}, onProgress) {
     addGame(A, S);
     if (onProgress && (k + 1) % 250 === 0) onProgress(k + 1, n);
   }
-  const r = finishAgg(A); r.anchor = !!opts.anchor; r.seed = seed0; r.qb = { home: ctx.T[0].qb.id, away: ctx.T[1].qb.id };
+  const r = finishAgg(A); r.anchor = !!opts.anchor; r.seed = seed0; r.qb = { home: ctx.T[0].qb.id, away: ctx.T[1].qb.id }; r.weather = ctx.W.info;
   return r;
 }
 export function simulateManyAsync(n = 1000, opts = {}, onProgress) {
@@ -1325,7 +1383,7 @@ export function simulateManyAsync(n = 1000, opts = {}, onProgress) {
       for (; k < end; k++) addGame(A, playGame(ctx, manySeed(seed0, k), false));
       if (onProgress) onProgress(k, n);
       if (k < n) setTimeout(step, 0);
-      else { const r = finishAgg(A); r.anchor = !!opts.anchor; r.seed = seed0; r.qb = { home: ctx.T[0].qb.id, away: ctx.T[1].qb.id }; resolve(r); }
+      else { const r = finishAgg(A); r.anchor = !!opts.anchor; r.seed = seed0; r.qb = { home: ctx.T[0].qb.id, away: ctx.T[1].qb.id }; r.weather = ctx.W.info; resolve(r); }
     };
     step();
   });
@@ -1338,4 +1396,4 @@ export function getRoster() {
   return { home: f(PAR.home), away: f(PAR.away), assumptions: PAR.assumptions || [], market: PAR.market || null };
 }
 
-export default { COLS, setGameParams, setWPModel, simulateGame, simulateMany, simulateManyAsync, getRoster, homeWP, makeRng, manySeed };
+export default { COLS, setGameParams, setWPModel, simulateGame, simulateMany, simulateManyAsync, getRoster, homeWP, makeRng, manySeed, WX_FIT };

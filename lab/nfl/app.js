@@ -182,7 +182,7 @@ const STRINGS = {
   gapsLines: (w) => `Betting lines for week ${w} are not posted yet, so those games use team strength without a line.`,
   techNotes: 'Technical notes from the data build',
   estimatesTitle: 'Estimates, not guarantees',
-  estimatesText: 'Every probability here is a model estimate built from past play. Injuries, game plans, weather and late news are not in the data. A 40% chance means he does not score six times in ten. Bet only what you can afford to lose.',
+  estimatesText: 'Every probability here is a model estimate built from past play. Injuries, game plans and late news are not in the touchdown estimates; tonight’s forecast wind is in the game simulator. A 40% chance means he does not score six times in ten. Bet only what you can afford to lose.',
   calPred: 'Predicted', calObs: 'Actual', brier: 'Brier score', logloss: 'Log loss', baseline: 'naive baseline',
   // ask
   askTitle: 'Ask about this player',
@@ -302,6 +302,7 @@ const fmt = {
 function fig(text, cls = '') { return h('span', { class: `fig ${cls}`.trim(), text }); }
 function pick(o, keys, dflt = null) { if (!o) return dflt; for (const k of keys) { const v = o[k]; if (v !== undefined && v !== null) return v; } return dflt; }
 function teamName(t) { return TEAMS[t] || t || ''; }
+function windShort(w) { return `wind ${w.wind} mph${w.gust ? `, gusts ${w.gust}` : ''}`; }
 function teamShort(t) { const n = teamName(t); return n.split(' ').pop() || t; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function bucketOf(id) { let n = 0; for (const c of String(id)) n += c.charCodeAt(0); return n % 16; }
@@ -1711,7 +1712,7 @@ const GSTR = {
   keys: 'Keys: space plays or pauses, right arrow steps one play. The same seed and options always give the same game.',
   optsTitle: 'Engine options', optsNote: 'Changing an option replays the same seed from kickoff.',
   sitQ: (n) => `Sit questionable players (${n})`, sitQNone: 'Sit questionable players',
-  neQb: 'NE quarterback', anchor: 'Anchor to market',
+  neQb: 'NE quarterback', anchor: 'Anchor to market', windOn: (w) => `Tonight's forecast (${w})`, windNote: 'Wind lowers completion rates (more on deep throws), extra-point and field-goal accuracy, and how often teams pass or try long field goals. Sizes fitted on 2016-2025 outdoor games. Untick for calm conditions.',
   anchorNote: (h, a) => `Anchor to market is off by default. On, it scales both offences so the average simulated score matches the betting market's implied totals${h != null ? ` (KC ${h}, NE ${a})` : ''}; off, it is pure 2026 data.`,
   pregame: 'Pregame', final: 'Final', finalOT: 'Final/OT', half: 'Half',
   kickoff: 'Kickoff', pat: 'Extra point', two: 'Two-point try',
@@ -1744,7 +1745,7 @@ const GSTR = {
 };
 const GS = { p: null, mod: null, params: null, wp: null, sp: null };
 // game state survives re-renders (theme switch, leaving and coming back)
-const GState = { seed: null, sit: false, qb: null, anchor: false, game: null, idx: -1, speed: null, many: null, manyKey: null, names: null };
+const GState = { seed: null, sit: false, qb: null, anchor: false, calm: false, game: null, idx: -1, speed: null, many: null, manyKey: null, names: null };
 
 function loadGame() {
   if (!GS.p) {
@@ -1896,7 +1897,8 @@ function viewGame(main, opt = {}) {
     if (killed) return;
     loading.el.remove();
     const m = gameMeta();
-    head.firstChild.append(h('p', { class: 'g-meta' }, [kickoffText(m), m.stadium, isNum(m.spread_line) ? `Market ${m.home} −${fmt.num(Math.abs(m.spread_line), 1)}, total ${fmt.num(m.total_line, 1)}` : null].filter(Boolean).join(' · ')));
+    const wx = GS.params && GS.params.weather;
+    head.firstChild.append(h('p', { class: 'g-meta' }, [kickoffText(m), m.stadium, wx && wx.label ? `Forecast ${windShort(wx)}, ${wx.temp}°F` : null, isNum(m.spread_line) ? `Market ${m.home} −${fmt.num(Math.abs(m.spread_line), 1)}, total ${fmt.num(m.total_line, 1)}` : null].filter(Boolean).join(' · ')));
     buildGamePage(main, opt);
   }).catch((e) => {
     if (killed) return;
@@ -1913,6 +1915,7 @@ function qbChoices() {
 function gameOpts() {
   const sit = GState.sit ? questionable().map((q) => q.id) : [];
   const o = { seed: GState.seed, sit, anchor: !!GState.anchor };
+  if (GState.calm) o.weather = false;
   if (GState.qb) o.qb = { [gameMeta().away]: GState.qb };
   return o;
 }
@@ -1928,8 +1931,8 @@ function buildGamePage(main, opt) {
   if (GState.qb == null && qbs.length) GState.qb = qbs[0].id;
   if (opt.flags != null) { // options carried in the address (#g-ID~seed~flags), so a shared link replays the same game
     const f = String(opt.flags); const qi = /q(\d+)/.exec(f); const qb = qbs.length ? (qbs[qi ? +qi[1] : 0] || qbs[0]).id : GState.qb;
-    const next = { anchor: f.includes('a'), sit: f.includes('s'), qb };
-    if (next.anchor !== GState.anchor || next.sit !== GState.sit || next.qb !== GState.qb) { Object.assign(GState, next); GState.game = null; }
+    const next = { anchor: f.includes('a'), sit: f.includes('s'), calm: f.includes('c'), qb };
+    if (next.anchor !== GState.anchor || next.sit !== GState.sit || next.calm !== GState.calm || next.qb !== GState.qb) { Object.assign(GState, next); GState.game = null; }
   }
   const simulate = () => {
     GState.game = M.simulateGame(gameOpts());
@@ -1994,7 +1997,9 @@ function buildGamePage(main, opt) {
     h('div', { class: 'g-opts-row' },
       qbs.length > 1 ? selectCtl(GSTR.neQb, qbs.map((q) => [q.id, `${q.name}${/^Q/i.test(q.status || '') ? ' (questionable)' : ''}`]), GState.qb, (v) => { GState.qb = v; resim(); }) : null,
       h('div', { class: 'ctl ctl-check' }, checkCtl(qs.length ? GSTR.sitQ(qs.length) : GSTR.sitQNone, GState.sit, (v) => { GState.sit = v; resim(); })),
-      h('div', { class: 'ctl ctl-check' }, checkCtl(GSTR.anchor, GState.anchor, (v) => { GState.anchor = v; resim(); }))),
+      h('div', { class: 'ctl ctl-check' }, checkCtl(GSTR.anchor, GState.anchor, (v) => { GState.anchor = v; resim(); })),
+      P.weather && P.weather.label ? h('div', { class: 'ctl ctl-check' }, checkCtl(GSTR.windOn(windShort(P.weather)), !GState.calm, (v) => { GState.calm = !v; resim(); })) : null),
+    P.weather && P.weather.label ? h('p', { class: 'sec-note small', text: GSTR.windNote }) : null,
     qs.length ? h('p', { class: 'sec-note small', text: `Questionable, playing unless sat: ${qs.map((q) => `${q.name} (${q.team}${q.pos ? ` ${q.pos}` : ''})`).join(', ')}.` }) : null,
     h('p', { class: 'sec-note small', text: GSTR.anchorNote(meta.home_implied, meta.away_implied) }),
     h('p', { class: 'sec-note small', text: GSTR.optsNote }));
@@ -2041,7 +2046,7 @@ function buildGamePage(main, opt) {
   onCleanup(() => { token++; clearTimeout(timer); clearTimeout(watchdog); auto = false; stopStage(); closeShare(); });
 
   // ---------------- address and share link: seed plus options, so a link replays the same game
-  function gameFlags() { const qi = qbs.findIndex((q) => q.id === GState.qb); return `${GState.anchor ? 'a' : ''}${GState.sit ? 's' : ''}${qi > 0 ? `q${qi}` : ''}`; }
+  function gameFlags() { const qi = qbs.findIndex((q) => q.id === GState.qb); return `${GState.anchor ? 'a' : ''}${GState.sit ? 's' : ''}${GState.calm ? 'c' : ''}${qi > 0 ? `q${qi}` : ''}`; }
   function gameHash() { const f = gameFlags(); return `#g-${GAME_ID}~${GState.seed}${f ? `~${f}` : ''}`; }
   function syncHash() {
     try {
@@ -2097,11 +2102,11 @@ function buildGamePage(main, opt) {
     const ot = ps.some((r) => r.q > 4);
     const winner = fin[0] > fin[1] ? teams.home : fin[1] > fin[0] ? teams.away : null;
     const qbName = (qbs.find((q) => q.id === GState.qb) || {}).name;
-    const optsTxt = [GState.anchor ? 'anchored to the market' : null, GState.sit ? 'questionable players sat' : null, qbs.length && GState.qb !== qbs[0].id && qbName ? `${qbName} at QB` : null].filter(Boolean);
+    const optsTxt = [GState.calm ? 'no wind' : null, GState.anchor ? 'anchored to the market' : null, GState.sit ? 'questionable players sat' : null, qbs.length && GState.qb !== qbs[0].id && qbName ? `${qbName} at QB` : null].filter(Boolean);
     return {
       away: side(teams.away), home: side(teams.home), winner, ot, wp, tEnd,
       status: winner ? (ot ? 'Final, overtime' : 'Final') : 'Final, tie',
-      venue: meta.stadium || '', kicker: `NFL ${meta.season || 2026}, week ${meta.week || 15}`,
+      venue: `${(meta.stadium || '').replace(/^GEHA Field at /, '')}${GS.params && GS.params.weather ? (GState.calm ? ', calm' : `, ${windShort(GS.params.weather)}`) : ''}`, kicker: `NFL ${meta.season || 2026}, week ${meta.week || 15}`,
       leaders, tds, seedLine: `Seed ${GState.seed}${optsTxt.length ? `, ${optsTxt.join(', ')}` : ''}`,
       url: 'lathesports.com/nfl', credit: 'Data: nflverse, FTN Data via nflverse',
     };
@@ -2544,7 +2549,7 @@ function buildGamePage(main, opt) {
   const manyBtn = btn(GSTR.manyBtn, 'btn-primary g-many-btn', () => runMany());
   const manyProg = progressNote(GSTR.manyRun('0%')); manyProg.el.hidden = true;
   manySec.append(h('div', { class: 'g-many-top' }, manyBtn, manyProg.el), manyBody);
-  const manyKey = () => JSON.stringify({ sit: GState.sit, qb: GState.qb, anchor: GState.anchor });
+  const manyKey = () => JSON.stringify({ sit: GState.sit, qb: GState.qb, anchor: GState.anchor, calm: GState.calm });
   function renderMany() {
     manyBody.replaceChildren();
     if (GState.many && GState.manyKey === manyKey()) {
