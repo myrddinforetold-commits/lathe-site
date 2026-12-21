@@ -647,7 +647,7 @@ th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { color:
 .g-share-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--rule); position: sticky; top: 0; background: var(--bg); z-index: 1; }
 .g-share-head h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .g-share-frame { padding: 16px 20px 0; }
-.g-share-img { display: block; width: 100%; height: auto; max-height: 56dvh; object-fit: contain; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); }
+.g-share-img { display: block; width: 100%; height: auto; max-height: 56dvh; object-fit: contain; border: 1px solid var(--rule); border-radius: 4px; background: var(--graphite); }
 .g-share-actions, .g-share-link { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 20px 0; }
 .g-share-actions .btn { flex: 1 1 120px; }
 .g-share-url { flex: 1 1 220px; min-width: 0; font-family: var(--mono); font-size: 13px; }

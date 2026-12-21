@@ -3,10 +3,13 @@
 // onto a 1200 x 1500 canvas (4:5, which X and most feeds show uncropped) and returns it as a PNG blob.
 // Plain data in, no app state: app.js builds the data with shareData() in buildGamePage.
 
+// dark, like the app itself: page, panels, ink, secondary ink, dim ink, rules, accent; the winning score in the
+// scoreboard's gold
 const C = {
-  paper: '#F3F2EE', white: '#FFFFFF', graphite: '#16181A', steel: '#5B616A', steelL: '#A9AEB5',
-  rule: '#DAD9D3', ruleStrong: '#B7B9BC', blue: '#1E3FAE',
+  paper: '#16181A', white: '#1D2023', graphite: '#F3F2EE', steel: '#A9AEB5', steelL: '#6E747C',
+  rule: '#2C3035', ruleStrong: '#3A3E44', blue: '#A3B4F5',
 };
+const BAND = '#0E0F11', GOLD = '#E8C15A';
 export const SHARE_W = 1200;
 export const SHARE_H = 1500;
 const W = SHARE_W, H = SHARE_H, PAD = 64;
@@ -72,6 +75,14 @@ function rrect(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
+// very dark team colours (navy) disappear on a dark panel: lighten them for the chart fill
+function lift(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex;
+  const n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; if (lum > 0.18) return hex;
+  const k = 0.45, mix = (c) => Math.round(c + (255 - c) * k);
+  return '#' + [mix(r), mix(g), mix(b)].map((c) => c.toString(16).padStart(2, '0')).join('');
+}
 function hexA(hex, a) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return `rgba(91,97,106,${a})`;
   const n = parseInt(m[1], 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
@@ -94,10 +105,11 @@ export function drawShareCard(canvas, d) {
   ctx.fillStyle = C.paper; ctx.fillRect(0, 0, W, H);
 
   // ---- band: lockup, and a plain statement that this is a simulation
-  ctx.fillStyle = C.graphite; ctx.fillRect(0, 0, W, 112);
-  drawLockup(ctx, PAD, 56, 40, C.paper, C.steelL);
-  text(ctx, 'Simulated game', W - PAD, 50, { f: font(500, 26), color: C.paper, align: 'right' });
-  text(ctx, d.kicker || '', W - PAD, 84, { f: font(400, 20, MONO), color: C.steelL, align: 'right' });
+  ctx.fillStyle = BAND; ctx.fillRect(0, 0, W, 112);
+  ctx.fillStyle = C.rule; ctx.fillRect(0, 111, W, 1);
+  drawLockup(ctx, PAD, 56, 40, C.graphite, C.steel);
+  text(ctx, 'Simulated game', W - PAD, 50, { f: font(500, 26), color: C.graphite, align: 'right' });
+  text(ctx, d.kicker || '', W - PAD, 84, { f: font(400, 20, MONO), color: C.steel, align: 'right' });
 
   // ---- status line
   let y = 172;
@@ -118,7 +130,7 @@ export function drawShareCard(canvas, d) {
     const sub = `${t.yds} yards (${t.py} passing, ${t.ry} rushing), ${t.to} turnover${t.to === 1 ? '' : 's'}`;
     text(ctx, sub, nx, y + 98, { f: font(400, 24), color: C.steel, maxW: nameMax });
     const win = d.winner === t.abbr;
-    text(ctx, String(t.score), scoreR, y + rowH / 2 + 4, { f: font(600, 88), color: win || !d.winner ? C.graphite : C.steelL, align: 'right', base: 'middle' });
+    text(ctx, String(t.score), scoreR, y + rowH / 2 + 4, { f: font(600, 88), color: win ? GOLD : (!d.winner ? C.graphite : C.steelL), align: 'right', base: 'middle' });
     if (win) { // pointer at the winner's score
       const tx = W - PAD - 34, ty = y + rowH / 2;
       ctx.fillStyle = C.blue; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + 18, ty - 13); ctx.lineTo(tx + 18, ty + 13); ctx.closePath(); ctx.fill();
@@ -156,7 +168,7 @@ export function drawShareCard(canvas, d) {
       for (const [t, p] of pts) ctx.lineTo(X(t), Y(p));
       ctx.lineTo(X(pts[pts.length - 1][0]), Y(0.5)); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); ctx.restore();
     };
-    band(true, hexA(d.home.bg, 0.22)); band(false, hexA(d.away.bg, 0.22));
+    band(true, hexA(lift(d.home.bg), 0.42)); band(false, hexA(lift(d.away.bg), 0.42));
     ctx.setLineDash([6, 6]); ctx.strokeStyle = C.ruleStrong; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(cx0, Y(0.5)); ctx.lineTo(cx1, Y(0.5)); ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = C.graphite; ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
