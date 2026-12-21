@@ -6,3 +6,5 @@
   Cache-Control: public, max-age=300, must-revalidate
 /lab/*
   X-Robots-Tag: noindex, nofollow
+/nfl/*
+  X-Robots-Tag: noindex, nofollow

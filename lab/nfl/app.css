@@ -663,3 +663,34 @@ th[aria-sort="ascending"] .th-sort, th[aria-sort="descending"] .th-sort { color:
 .g-ex-n { margin: 0 0 6px; color: var(--ink-2); font-size: 13px; flex: 1; }
 .g-ex .btn { align-self: flex-start; }
 .g-avgbox .g-box { margin-top: 12px; }
+
+/* ---- game stage: the score stays pinned at the top and the main controls at the bottom while the field is in view */
+.g-stagewrap { position: relative; }
+.g-stagewrap > .sb { position: sticky; top: 53px; z-index: 12; margin-bottom: 14px; box-shadow: 0 10px 18px -12px rgba(0, 0, 0, .6); }
+.g-log { top: 150px; }
+.pbp-scroll { max-height: calc(100vh - 260px); }
+.g-stage { position: relative; }
+.g-stage:has(.lf-head) .g-cap { display: none; } /* the field's own header already shows the play */
+.g-foot { padding-top: 6px; }
+.g-bar { position: sticky; bottom: 0; z-index: 11; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--rule); }
+.g-bar .g-next, .g-bar .g-share-btn, .g-bar .g-auto { flex: 1 1 140px; }
+.g-bar .g-speed { flex: 0 0 auto; margin-left: auto; }
+.g-bar .g-next { font-weight: 600; }
+.g-under { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; }
+.g-controls { margin-top: 10px; }
+.g-head h1 { text-wrap: balance; }
+
+/* public version (lathesports.com/nfl): only the game simulation */
+.is-public .topnav a:not([data-nav="game"]) { display: none; }
+.is-public .topnav a[data-nav="game"] { color: var(--ink); }
+
+@media (max-width: 760px) {
+  claude-header { position: static; }
+  .g-stagewrap > .sb { top: 0; margin-left: -16px; margin-right: -16px; border-radius: 0; border-left: 0; border-right: 0; }
+  .g-bar { gap: 6px; padding-top: 8px; }
+  .g-bar .btn { padding: 0 10px; min-height: 46px; }
+  .g-bar .g-next, .g-bar .g-share-btn, .g-bar .g-auto { flex: 1 1 0; min-width: 0; }
+  .g-bar .g-speed .segbtn { padding: 0 7px; min-width: 34px; min-height: 46px; font-size: 13px; }
+  .g-head .lede { font-size: 15px; }
+  .g-head h1 { font-size: 30px; }
+}

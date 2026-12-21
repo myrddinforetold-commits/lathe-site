@@ -15,7 +15,7 @@
 <meta property="og:site_name" content="Lathe Sports">
 <meta property="og:title" content="Patriots at Chiefs, simulated snap by snap">
 <meta property="og:description" content="Play all four quarters yourself, or run the game 10,000 times. Built on 2026 play-by-play data.">
-<meta property="og:url" content="https://lathesports.com/lab/nfl/">
+<meta property="og:url" content="https://lathesports.com/nfl/">
 <meta property="og:image" content="https://lathesports.com/lab/nfl/og-ne-kc.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,8 +24,9 @@
 <meta name="twitter:title" content="Patriots at Chiefs, simulated snap by snap">
 <meta name="twitter:description" content="Play all four quarters yourself, or run the game 10,000 times. Built on 2026 play-by-play data.">
 <meta name="twitter:image" content="https://lathesports.com/lab/nfl/og-ne-kc.jpg">
-<script>/* this lab lives on lathesports.com; the other domains on the same site send visitors there */
-(function () { var h = location.hostname; if (/(^|\.)(bitcomp\.network|latheintelligence\.com)$/.test(h)) location.replace('https://lathesports.com' + location.pathname + location.search + location.hash); })();</script>
+<script>/* this lab lives on lathesports.com; the other domains on the same site send visitors there.
+   /nfl is the public version: the game simulation only */
+(function () { if (/^\/nfl(\/|$)/.test(location.pathname)) document.documentElement.className += ' is-public'; var h = location.hostname; if (/(^|\.)(bitcomp\.network|latheintelligence\.com)$/.test(h)) location.replace('https://lathesports.com' + location.pathname + location.search + location.hash); })();</script>
 <meta name="color-scheme" content="dark light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +42,7 @@
   </a>
   <nav class="topnav" aria-label="Main">
     <a href="#week" data-nav="week">This week</a>
-    <a href="#g-2026_15_NE_KC" data-nav="game">Game sim</a>
+    <a href="#g-2026_15_NE_KC" data-nav="game">Game Simulation</a>
     <a href="#d-" data-nav="d" id="nav-def">Defences</a>
     <a href="#about" data-nav="about">About</a>
   </nav>

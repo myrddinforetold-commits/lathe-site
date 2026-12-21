@@ -1672,7 +1672,15 @@ function askPanel(getCtx) {
 
 /* ------------------------------------------------------------------ view: game simulator */
 const GAME_ID = '2026_15_NE_KC';
-const SHARE_PAGE = 'https://lathesports.com/lab/nfl/ne-kc/'; // card page for X: link preview, then on to this game (ne-kc/index.html)
+// lathesports.com/nfl is the public version: the game simulation only (the full lab stays at /lab/nfl/)
+const PUBLIC = /^\/nfl(\/|$)/.test(location.pathname);
+const SHARE_PAGE = 'https://lathesports.com/nfl/';
+// a shared game arrives as /nfl/?g=<seed in base 36>&o=<options>; read once, then the address is tidied to /nfl/
+let urlGame = null;
+try {
+  const q = new URLSearchParams(location.search); const g = q.get('g'); const o = q.get('o') || '';
+  if (g && /^[0-9a-z]{1,8}$/.test(g)) urlGame = { seed: parseInt(g, 36), flags: /^[a-z0-9]{0,8}$/.test(o) ? o : '' };
+} catch { /* ignore */ }
 const TEAM_FLAT = { KC: { bg: '#C8102E', fg: '#FFFFFF' }, NE: { bg: '#0B2545', fg: '#FFFFFF' } };
 // players on the field in team colours, per page theme (KC red with gold, NE navy with silver)
 const TEAM_DOTS = {
@@ -1687,7 +1695,7 @@ function teamTheme(off, def) {
   return { base: t, off: o.fill, offRing: o.ring, ol: o.ol, offTrail: hexA(o.fill, 0.6), def: d.fill, defRing: d.ring, zoneFill: hexA(d.fill, 0.07), zoneStroke: hexA(d.fill, 0.5), manLink: hexA(d.fill, 0.6) };
 }
 const GSTR = {
-  crumb: 'Game simulator',
+  crumb: 'Game Simulation',
   title: (a, h) => `${teamName(a).split(' ').pop()} at ${teamName(h).split(' ').pop()}, simulated snap by snap`,
   lede: 'Every play of tonight\'s game drawn from both teams\' 2026 rates: play calling, who gets the ball, yards, turnovers, kicks and the clock. Step through it, let it run, or simulate it 10,000 times.',
   simTag: 'Simulated from 2026 rates. Not a broadcast, footage, tracking or a prediction.',
@@ -1953,7 +1961,8 @@ function buildGamePage(main, opt) {
     h('div', { class: 'sb-teams' }, teamBlock(teams.away, 'away'), teamBlock(teams.home, 'home')),
     h('div', { class: 'sb-status' }, h('span', { class: 'sb-time' }, sbQ, sbClk), h('span', { class: 'sb-sit' }, sbDD, sbSpot), h('span', { class: 'sb-wpw' }, sbWp, sbWpBar)));
   const sbLive = h('p', { class: 'sr', 'aria-live': 'polite' });
-  main.append(board, sbLive);
+  const stagewrap = h('div', { class: 'g-stagewrap' }, board, sbLive);
+  main.append(stagewrap);
 
   // ---------------- stage, controls, log
   const fieldEl = h('div', { class: 'g-field field' });
@@ -1974,8 +1983,9 @@ function buildGamePage(main, opt) {
     btn(GSTR.newGame, '', () => newGame(Math.floor(Math.random() * 900000) + 100000)),
     h('label', { class: 'g-seed-l' }, h('span', { class: 'ctl-label', text: GSTR.seedLabel }), seedIn),
     btn(GSTR.replaySeed, 'btn-quiet', seedGo));
+  const bar = h('div', { class: 'g-bar', role: 'group', 'aria-label': 'Play controls' }, nextBtn, shareBtn, autoBtn, h('div', { class: 'g-speed' }, speedCtl));
   const controls = h('div', { class: 'g-controls' },
-    h('div', { class: 'g-row' }, nextBtn, shareBtn, autoBtn, h('div', { class: 'g-speed' }, speedCtl), replayBtn),
+    h('div', { class: 'g-row' }, replayBtn),
     skips, seedRow, h('p', { class: 'g-keys', text: GSTR.keys }));
   const driveEl = h('div', { class: 'g-drive' });
   const qs = questionable();
@@ -1997,8 +2007,22 @@ function buildGamePage(main, opt) {
   const colorKey = h('p', { class: 'g-key' },
     ...[teams.away, teams.home].map((t) => h('span', { class: 'g-key-t' }, keySw(t, 'o'), keySw(t, 'd'), h('span', { text: t }))),
     h('span', { class: 'g-key-n', text: 'Circles have the ball, triangles defend; the player with the blue halo is the target or ball carrier.' }));
-  const left = h('div', { class: 'g-left' }, h('figure', { class: 'stage g-stage' }, fieldEl, h('figcaption', { class: 'g-foot' }, colorKey, cap, h('p', { class: 'g-tag', text: GSTR.simTag }))), controls, driveEl);
-  main.append(h('div', { class: 'g-main' }, left, logBox), optsBox);
+  const left = h('div', { class: 'g-left' },
+    h('figure', { class: 'stage g-stage' }, fieldEl, h('figcaption', { class: 'g-foot' }, cap)),
+    bar,
+    h('div', { class: 'g-under' }, colorKey, h('p', { class: 'g-tag', text: GSTR.simTag })),
+    controls, driveEl);
+  stagewrap.append(h('div', { class: 'g-main' }, left, logBox));
+  main.append(optsBox);
+  // the first play brings the score, field and controls into view together
+  let framed = false;
+  const frameStage = () => {
+    if (framed) return; framed = true;
+    const r = stagewrap.getBoundingClientRect(); const hdr = document.querySelector('claude-header');
+    const top = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0;
+    if (Math.abs(r.top - top) > 24) window.scrollTo({ top: window.scrollY + r.top - top - 8, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  };
+  for (const b of [nextBtn, autoBtn]) b.addEventListener('click', frameStage);
 
   const wpEl = h('div', { class: 'chart-wrap g-wp' });
   main.append(section(GSTR.wpTitle, GSTR.wpNote(teams.home), wpEl));
@@ -2019,8 +2043,13 @@ function buildGamePage(main, opt) {
   // ---------------- address and share link: seed plus options, so a link replays the same game
   function gameFlags() { const qi = qbs.findIndex((q) => q.id === GState.qb); return `${GState.anchor ? 'a' : ''}${GState.sit ? 's' : ''}${qi > 0 ? `q${qi}` : ''}`; }
   function gameHash() { const f = gameFlags(); return `#g-${GAME_ID}~${GState.seed}${f ? `~${f}` : ''}`; }
-  function syncHash() { try { if (decodeURIComponent(location.hash) !== gameHash()) history.replaceState(null, '', gameHash()); } catch { /* ignore */ } }
-  function shareUrl() { const f = gameFlags(); return `${SHARE_PAGE}?seed=${GState.seed}${f ? `&o=${f}` : ''}`; }
+  function syncHash() {
+    try {
+      if (PUBLIC) { if (location.search || location.hash) history.replaceState(null, '', location.pathname); return; } // keep the public address short
+      if (location.search || decodeURIComponent(location.hash) !== gameHash()) history.replaceState(null, '', location.pathname + gameHash());
+    } catch { /* ignore */ }
+  }
+  function shareUrl() { const f = gameFlags(); return `${SHARE_PAGE}?g=${Number(GState.seed).toString(36)}${f ? `&o=${f}` : ''}`; }
   syncHash();
 
   // ---------------- share the final result as an image (js/share.js draws it)
@@ -2074,7 +2103,7 @@ function buildGamePage(main, opt) {
       status: winner ? (ot ? 'Final, overtime' : 'Final') : 'Final, tie',
       venue: meta.stadium || '', kicker: `NFL ${meta.season || 2026}, week ${meta.week || 15}`,
       leaders, tds, seedLine: `Seed ${GState.seed}${optsTxt.length ? `, ${optsTxt.join(', ')}` : ''}`,
-      url: SHARE_PAGE.replace(/^https:\/\//, '').replace(/\/$/, ''), credit: 'Data: nflverse, FTN Data via nflverse',
+      url: 'lathesports.com/nfl', credit: 'Data: nflverse, FTN Data via nflverse',
     };
   }
   function postText(d) {
@@ -2147,7 +2176,10 @@ function buildGamePage(main, opt) {
     const wide = (fieldEl.clientWidth || 360) >= 700;
     // one frame for the whole game: the away team defends the left end zone (bottom on phones), the home team the right (top)
     const flip = r.pos === teams.home;
-    const look = { theme: teamTheme(r.pos, r.pos === teams.home ? teams.away : teams.home), aspect: wide ? 0.56 : 1.18, maxHeight: wide ? 560 : 520, simulated: true, controls: false, speed: Math.min(4, speed), autoplay: !instant, reducedMotion: instant ? true : undefined, flip };
+    const hdr = document.querySelector('claude-header');
+    const pinned = (hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0) + board.offsetHeight + bar.offsetHeight;
+    const room = Math.round(window.innerHeight - pinned - (wide ? 84 : 104));
+    const look = { theme: teamTheme(r.pos, r.pos === teams.home ? teams.away : teams.home), aspect: wide ? 0.56 : 1.18, maxHeight: Math.max(wide ? 300 : 260, Math.min(wide ? 560 : 520, room)), simulated: true, controls: false, speed: Math.min(4, speed), autoplay: !instant, reducedMotion: instant ? true : undefined, flip };
     const label = `Simulated · ${r.pos} ball`;
     const t = ptype(r);
     let c = null;
@@ -2766,7 +2798,7 @@ function renderManyResults(el, R, meta, teams) {
   });
   const sel = { cat: 'td' };
   const host = h('div');
-  const nameCell = (r) => h('th', { scope: 'row' }, store.P.has(r.id) ? link(`#p-${r.id}`, r.name) : r.name, r.pos ? h('span', { class: 'g-pos', text: ` ${r.pos}` }) : null);
+  const nameCell = (r) => h('th', { scope: 'row' }, store.P.has(r.id) && !PUBLIC ? link(`#p-${r.id}`, r.name) : r.name, r.pos ? h('span', { class: 'g-pos', text: ` ${r.pos}` }) : null);
   const draw = () => {
     host.replaceChildren();
     if (sel.cat === 'td') {
@@ -2840,6 +2872,11 @@ function weekGameCard() {
 /* ------------------------------------------------------------------ router */
 function parseHash() {
   const raw = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  if (urlGame && !raw.startsWith('g-')) { const u = urlGame; urlGame = null; return { v: 'game', id: GAME_ID, seed: u.seed, flags: u.flags }; }
+  if (PUBLIC) { // the public version only shows the game
+    const m = /^g-([^~]+)(?:~(\d+))?(?:~([a-z0-9]*))?$/.exec(raw);
+    return { v: 'game', id: GAME_ID, seed: m && m[2] ? +m[2] : null, flags: m && m[2] ? (m[3] || '') : null };
+  }
   if (!raw || raw === 'week') return { v: 'week' };
   if (raw === 'about') return { v: 'about' };
   if (raw === 'defences' || raw === 'd-' || raw === 'd') return { v: 'defences' };
@@ -2880,7 +2917,7 @@ async function route() {
     window.__lathe.ready = 'error';
   }
   const t = { week: 'This week', player: store.P.get(r.id)?.name, matchup: store.P.get(r.id)?.name ? `${store.P.get(r.id).name} matchup` : 'Matchup', defences: 'Defences', defence: `${r.team} defence`, about: 'About', game: 'Patriots at Chiefs game simulator' }[r.v];
-  document.title = `${t ? t + ' | ' : ''}Lathe Sports · NFL touchdown matchups`;
+  document.title = PUBLIC ? 'Patriots at Chiefs, simulated snap by snap | Lathe Sports' : `${t ? t + ' | ' : ''}Lathe Sports · NFL touchdown matchups`;
   if (!firstRoute) { main.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   firstRoute = false;
 }
@@ -2894,6 +2931,7 @@ async function boot() {
   applyTheme(prefs.get('theme', 'dark'));
   $('#theme-toggle').addEventListener('click', () => { const t = theme() === 'light' ? 'dark' : 'light'; prefs.set('theme', t); applyTheme(t); route(); });
   $('#nav-def').setAttribute('href', '#defences');
+  if (PUBLIC) { const br = $('.brand'); if (br) { br.setAttribute('href', 'https://lathesports.com/'); br.setAttribute('aria-label', 'Lathe Sports home'); } }
   getSampler();
   await loadCore();
   computePosMedians();

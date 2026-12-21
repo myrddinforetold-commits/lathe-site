@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="Lathe Sports">
 <meta property="og:title" content="Patriots at Chiefs, simulated snap by snap">
 <meta property="og:description" content="Replay this game or play your own: all four quarters, or 10,000 games at once. Built on 2026 play-by-play data.">
-<meta property="og:url" content="https://lathesports.com/lab/nfl/ne-kc/">
+<meta property="og:url" content="https://lathesports.com/nfl/">
 <meta property="og:image" content="https://lathesports.com/lab/nfl/og-ne-kc.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -22,19 +22,17 @@
 <meta name="twitter:description" content="Replay this game or play your own: all four quarters, or 10,000 games at once. Built on 2026 play-by-play data.">
 <meta name="twitter:image" content="https://lathesports.com/lab/nfl/og-ne-kc.jpg">
 <script>
-/* Link-card page for posts on X. Visitors go straight on to the game simulator; ?seed=…&o=… become the
-   game's address (#g-2026_15_NE_KC~seed~options) so the shared game replays exactly. */
+/* Older share links (/lab/nfl/ne-kc/?seed=…&o=…) go on to the public game page with the same game. */
 (function () {
-  var p = new URLSearchParams(location.search), s = p.get('seed'), o = p.get('o');
-  var h = '#g-2026_15_NE_KC';
-  if (s && /^\d{1,10}$/.test(s)) h += '~' + s + (o && /^[a-z0-9]{1,8}$/.test(o) ? '~' + o : '');
-  location.replace('/lab/nfl/' + h);
+  var p = new URLSearchParams(location.search), s = p.get('seed'), o = p.get('o'), q = '';
+  if (s && /^\d{1,10}$/.test(s)) q = '?g=' + Number(s).toString(36) + (o && /^[a-z0-9]{1,8}$/.test(o) ? '&o=' + o : '');
+  location.replace('/nfl/' + q);
 })();
 </script>
-<meta http-equiv="refresh" content="1;url=/lab/nfl/#g-2026_15_NE_KC">
+<meta http-equiv="refresh" content="1;url=/nfl/">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16181A;color:#F3F2EE;font:400 16px/1.5 system-ui,sans-serif}a{color:#A3B4F5}</style>
 </head>
 <body>
-<p><a href="/lab/nfl/#g-2026_15_NE_KC">Open the Patriots at Chiefs game simulator</a></p>
+<p><a href="/nfl/">Open the Patriots at Chiefs game simulator</a></p>
 </body>
 </html>
