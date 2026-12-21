@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lathe lab · Sign in</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16181A;--ink:#F3F2EE;--dim:#A9AEB5;--rule:#3A3E44;--blue:#1E3FAE}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;padding:24px}
+main{width:100%;max-width:420px}
+h1{font-size:32px;line-height:1.1;font-weight:600;margin:0 0 12px}
+p{color:var(--dim);margin:0 0 24px}
+button{font:inherit;font-weight:500;min-height:48px;width:100%;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button[disabled]{opacity:.6;cursor:default}
+#msg{min-height:1.5em;margin-top:16px;color:var(--dim)}
+#msg.err{color:#ff8a80}
+small{display:block;margin-top:32px;color:var(--dim);border-top:1px solid var(--rule);padding-top:16px}
+</style>
+</head>
+<body data-privy="/b/privy.js?v=abd112fa3a">
+<main>
+  <h1>Lathe lab</h1>
+  <p>Private tools for the Lathe team. Sign in with your Lathe email address to continue.</p>
+  <button id="go" type="button">Sign in with email</button>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <small>Lathe Sports · private, not indexed</small>
+</main>
+<script type="module">
+{
+  window.__bcuPrivyOpts = { loginMethods: ['email'], header: 'Sign in to the Lathe lab', message: 'Use your Lathe email address.' };
+  const btn = document.getElementById('go'), msg = document.getElementById('msg');
+  const q = new URLSearchParams(location.search).get('next') || '';
+  const next = /^\/lab\/nfl(\/|$)/.test(q) ? q : '/lab/nfl/';
+  let privy = null;
+  const load = async () => { if (!privy) { await import(document.body.dataset.privy); privy = window.__bcuPrivy; } return privy; };
+  const say = (t, err) => { msg.textContent = t; msg.className = err ? 'err' : ''; };
+  async function enter(token) {
+    const r = await fetch('/api/lab/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Sign-in was refused.');
+    say('Signed in as ' + j.email + '. Opening the lab…');
+    location.replace(next);
+  }
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; say('Opening sign-in…');
+    try { const p = await load(); const t = await p.identity(); await enter(t); }
+    catch (e) { say(e && e.message ? e.message : 'Sign-in did not go through. Try again.', true); btn.disabled = false; }
+  });
+  // Already signed in with Privy on this site: continue without asking again.
+  (async () => {
+    try { const p = await load(); const t = await p.identity({ silent: true }); if (t) { btn.disabled = true; say('Checking your sign-in…'); await enter(t); } }
+    catch (e) { if (e && e.message) say(e.message, true); btn.disabled = false; }
+  })();
+}
+</script>
+</body>
+</html>
