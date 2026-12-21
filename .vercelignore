@@ -2,3 +2,6 @@ functions
 _headers
 cf-build.sh
 dist
+lab/
+src/lab/
+functions/api/lab/
