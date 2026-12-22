@@ -25,7 +25,9 @@
 /* Older share links (/lab/nfl/ne-kc/?seed=…&o=…) go on to the public game page with the same game. */
 (function () {
   var p = new URLSearchParams(location.search), s = p.get('seed'), o = p.get('o'), q = '';
-  if (s && /^\d{1,10}$/.test(s)) q = '?g=' + Number(s).toString(36) + (o && /^[a-z0-9]{1,8}$/.test(o) ? '&o=' + o : '');
+  q = '?game=ne-kc';
+  if (s && /^\d{1,10}$/.test(s)) q += '&g=' + Number(s).toString(36) + (o && /^[a-z0-9]{1,8}$/.test(o) ? '&o=' + o : '');
+  else if (p.get('g') && /^[0-9a-z]{1,8}$/.test(p.get('g'))) q += '&g=' + p.get('g') + (o && /^[a-z0-9]{1,8}$/.test(o) ? '&o=' + o : '');
   location.replace('/nfl/' + q);
 })();
 </script>

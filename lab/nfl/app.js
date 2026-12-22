@@ -1672,33 +1672,69 @@ function askPanel(getCtx) {
 }
 
 /* ------------------------------------------------------------------ view: game simulator */
-const GAME_ID = '2026_15_NE_KC';
-// lathesports.com/nfl is the public version: the game simulation only (the full lab stays at /lab/nfl/)
+// the game on screen (set by the router); week 15's NE at KC stays reachable for links already shared
+const FIRST_GAME = '2026_15_NE_KC';
+let GAME_ID = FIRST_GAME;
+const WEEK_FILE = 'data/games/week16.json';
+let WEEK = null; // { season, week, games: [...] } from WEEK_FILE
+const slugOf = (id) => { const m = /^\d{4}_\d{1,2}_([A-Z]{2,3})_([A-Z]{2,3})$/.exec(id || ''); return m ? `${m[1]}-${m[2]}`.toLowerCase() : null; };
+function gameIdOfSlug(slug) {
+  const s = String(slug || '').toLowerCase(); if (s === slugOf(FIRST_GAME)) return FIRST_GAME;
+  const g = WEEK && Array.isArray(WEEK.games) ? WEEK.games.find((x) => slugOf(x.id) === s) : null; return g ? g.id : null;
+}
+// lathesports.com/nfl is the public version: this week's game simulations only (the full lab stays at /lab/nfl/)
 const PUBLIC = /^\/nfl(\/|$)/.test(location.pathname);
 const SHARE_PAGE = 'https://lathesports.com/nfl/';
-// a shared game arrives as /nfl/?g=<seed in base 36>&o=<options>; read once, then the address is tidied to /nfl/
+// a shared game arrives as /nfl/?game=<away-home>&g=<seed in base 36>&o=<options> (from its card page /nfl/<away-home>);
+// read once, then the address is tidied to /nfl/#<away-home>
 let urlGame = null;
 try {
-  const q = new URLSearchParams(location.search); const g = q.get('g'); const o = q.get('o') || '';
-  if (g && /^[0-9a-z]{1,8}$/.test(g)) urlGame = { seed: parseInt(g, 36), flags: /^[a-z0-9]{0,8}$/.test(o) ? o : '' };
+  const q = new URLSearchParams(location.search); const g = q.get('g'); const o = q.get('o') || ''; const slug = (q.get('game') || '').toLowerCase();
+  const seed = g && /^[0-9a-z]{1,8}$/.test(g) ? parseInt(g, 36) : null;
+  if (seed != null || /^[a-z]{2,3}-[a-z]{2,3}$/.test(slug)) urlGame = { slug: /^[a-z]{2,3}-[a-z]{2,3}$/.test(slug) ? slug : null, seed, flags: seed != null && /^[a-z0-9]{0,8}$/.test(o) ? o : null };
 } catch { /* ignore */ }
-const TEAM_FLAT = { KC: { bg: '#C8102E', fg: '#FFFFFF' }, NE: { bg: '#0B2545', fg: '#FFFFFF' } };
-// players on the field in team colours, per page theme (KC red with gold, NE navy with silver)
-const TEAM_DOTS = {
-  KC: { dark: { fill: '#E31837', ring: '#FFB81C', ol: '#B3142C' }, light: { fill: '#E31837', ring: '#FFB81C', ol: '#B3142C' } },
-  NE: { dark: { fill: '#B0B7BC', ring: '#002244', ol: '#8C949B' }, light: { fill: '#002244', ring: '#B0B7BC', ol: '#1F3A5F' } },
+const TEAM_COLORS = {
+  ARI: ['#97233F', '#FFB612'], ATL: ['#A71930', '#A5ACAF'], BAL: ['#241773', '#9E7C0C'], BUF: ['#00338D', '#C60C30'],
+  CAR: ['#0085CA', '#BFC0BF'], CHI: ['#0B162A', '#C83803'], CIN: ['#FB4F14', '#000000'], CLE: ['#311D00', '#FF3C00'],
+  DAL: ['#003594', '#869397'], DEN: ['#FB4F14', '#002244'], DET: ['#0076B6', '#B0B7BC'], GB: ['#203731', '#FFB612'],
+  HOU: ['#03202F', '#A71930'], IND: ['#002C5F', '#A2AAAD'], JAX: ['#006778', '#D7A22A'], KC: ['#E31837', '#FFB81C'],
+  LA: ['#003594', '#FFA300'], LAC: ['#0080C6', '#FFC20E'], LV: ['#000000', '#A5ACAF'], MIA: ['#008E97', '#FC4C02'],
+  MIN: ['#4F2683', '#FFC62F'], NE: ['#002244', '#B0B7BC'], NO: ['#101820', '#D3BC8D'], NYG: ['#0B2265', '#A71930'],
+  NYJ: ['#125740', '#FFFFFF'], PHI: ['#004C54', '#A5ACAF'], PIT: ['#FFB612', '#101820'], SEA: ['#002244', '#69BE28'],
+  SF: ['#AA0000', '#B3995D'], TB: ['#D50A0A', '#B1BABF'], TEN: ['#0C2340', '#4B92DB'], WAS: ['#5A1414', '#FFB612'],
 };
+const lumOf = (hex) => { const n = parseInt(String(hex).slice(1), 16); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join(''); }
+// scoreboard flag: primary with white text, except light or black primaries
+const TEAM_FLAT = Object.fromEntries(Object.entries(TEAM_COLORS).map(([t, [p, s2]]) => {
+  if (t === 'KC') return [t, { bg: '#C8102E', fg: '#FFFFFF' }];
+  if (t === 'NE') return [t, { bg: '#0B2545', fg: '#FFFFFF' }];
+  if (t === 'LV') return [t, { bg: s2, fg: '#000000' }];
+  return [t, lumOf(p) > 0.45 ? { bg: p, fg: '#101820' } : { bg: p, fg: '#FFFFFF' }];
+}));
+// players on the field in team colours, per page theme: a dark primary would vanish on the dark field, so the
+// secondary colour fills the dots there (NE silver, CHI orange); the kept KC and NE choices came first
+const TEAM_DOTS = Object.fromEntries(Object.entries(TEAM_COLORS).map(([t, [p, s2]]) => {
+  const darkFill = lumOf(p) < 0.05 ? s2 : p, darkRing = darkFill === p ? s2 : p;
+  const lightFill = lumOf(p) > 0.6 ? s2 : p, lightRing = lightFill === p ? s2 : p;
+  return [t, { dark: { fill: darkFill, ring: darkRing, ol: shade(darkFill, 0.78) }, light: { fill: lightFill, ring: lightRing, ol: shade(lightFill, 0.78) } }];
+}));
+TEAM_DOTS.KC = { dark: { fill: '#E31837', ring: '#FFB81C', ol: '#B3142C' }, light: { fill: '#E31837', ring: '#FFB81C', ol: '#B3142C' } };
+TEAM_DOTS.NE = { dark: { fill: '#B0B7BC', ring: '#002244', ol: '#8C949B' }, light: { fill: '#002244', ring: '#B0B7BC', ol: '#1F3A5F' } };
+// two teams whose dots look alike: the defence switches to its other colour
+function rgbDist(a, b) { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); const d = [16, 8, 0].map((sh) => ((x >> sh) & 255) - ((y >> sh) & 255)); return Math.sqrt(d[0] * d[0] * 2 + d[1] * d[1] * 4 + d[2] * d[2] * 3); }
 // field.js / special.js theme override: offence (team with the ball, or kicking) and defence in their own colours
 function teamTheme(off, def) {
-  const t = theme(); const o = TEAM_DOTS[off] && TEAM_DOTS[off][t], d = TEAM_DOTS[def] && TEAM_DOTS[def][t];
+  const t = theme(); const o = TEAM_DOTS[off] && TEAM_DOTS[off][t]; let d = TEAM_DOTS[def] && TEAM_DOTS[def][t];
   if (!o || !d) return t;
+  if (rgbDist(o.fill, d.fill) < 160) { const alt = { fill: d.ring, ring: d.fill, ol: shade(d.ring, 0.78) }; if (rgbDist(o.fill, alt.fill) > rgbDist(o.fill, d.fill)) d = alt; }
   return { base: t, off: o.fill, offRing: o.ring, ol: o.ol, offTrail: hexA(o.fill, 0.6), def: d.fill, defRing: d.ring, zoneFill: hexA(d.fill, 0.07), zoneStroke: hexA(d.fill, 0.5), manLink: hexA(d.fill, 0.6) };
 }
 const GSTR = {
   crumb: 'Game Simulation',
   title: (a, h) => `${teamName(a).split(' ').pop()} at ${teamName(h).split(' ').pop()}, simulated snap by snap`,
-  lede: 'Every play of tonight\'s game drawn from both teams\' 2026 rates: play calling, who gets the ball, yards, turnovers, kicks and the clock. Step through it, let it run, or simulate it 10,000 times.',
+  lede: 'Every play drawn from both teams\' 2026 rates: play calling, who gets the ball, yards, turnovers, kicks and the clock. Step through it, let it run, or simulate it 10,000 times.',
   simTag: 'Simulated from 2026 rates. Not a broadcast, footage, tracking or a prediction.',
   loading: 'Loading the game engine',
   loadFail: (why) => `The game engine did not load (${why}). The rest of the app still works.`,
@@ -1712,8 +1748,8 @@ const GSTR = {
   keys: 'Keys: space plays or pauses, right arrow steps one play. The same seed and options always give the same game.',
   optsTitle: 'Engine options', optsNote: 'Changing an option replays the same seed from kickoff.',
   sitQ: (n) => `Sit questionable players (${n})`, sitQNone: 'Sit questionable players',
-  neQb: 'NE quarterback', anchor: 'Anchor to market', windOn: (w) => `Tonight's forecast (${w})`, windNote: 'Wind lowers completion rates (more on deep throws), extra-point and field-goal accuracy, and how often teams pass or try long field goals. Sizes fitted on 2016-2025 outdoor games. Untick for calm conditions.',
-  anchorNote: (h, a) => `Anchor to market is off by default. On, it scales both offences so the average simulated score matches the betting market's implied totals${h != null ? ` (KC ${h}, NE ${a})` : ''}; off, it is pure 2026 data.`,
+  neQb: (t) => `${t} quarterback`, anchor: 'Anchor to market', windOn: (w) => `Forecast weather (${w})`, windNote: 'Wind lowers completion rates (more on deep throws), extra-point and field-goal accuracy, and how often teams pass or try long field goals. Sizes fitted on 2016-2025 outdoor games. Untick for calm conditions.',
+  anchorNote: (h, a, H, A) => `Anchor to market is off by default. On, it scales both offences so the average simulated score matches the betting market's implied totals${h != null ? ` (${H} ${h}, ${A} ${a})` : ''}; off, it is pure 2026 data.`,
   pregame: 'Pregame', final: 'Final', finalOT: 'Final/OT', half: 'Half',
   kickoff: 'Kickoff', pat: 'Extra point', two: 'Two-point try',
   ballOn: 'Ball on', winProb: (t) => `${t} win`, to: 'Timeouts left',
@@ -1745,7 +1781,16 @@ const GSTR = {
 };
 const GS = { p: null, mod: null, params: null, wp: null, sp: null };
 // game state survives re-renders (theme switch, leaving and coming back)
-const GState = { seed: null, sit: false, qb: null, anchor: false, calm: false, game: null, idx: -1, speed: null, many: null, manyKey: null, names: null };
+const freshGState = () => ({ seed: null, sit: false, qb: null, anchor: false, calm: false, game: null, idx: -1, speed: null, many: null, manyKey: null, names: null });
+let GState = freshGState();
+const GStates = {};
+function setGame(id) {
+  if (!id || id === GAME_ID) return;
+  GStates[GAME_ID] = GState; GAME_ID = id;
+  GState = GStates[id] || freshGState();
+  if (GStates[FIRST_GAME] && GStates[FIRST_GAME].speed != null && GState.speed == null) GState.speed = GStates[FIRST_GAME].speed;
+  GS.p = null; GS.params = null; // the engine module and win-probability model stay; this game's parameters load next
+}
 
 function loadGame() {
   if (!GS.p) {
@@ -1898,7 +1943,7 @@ function viewGame(main, opt = {}) {
     loading.el.remove();
     const m = gameMeta();
     const wx = GS.params && GS.params.weather;
-    head.firstChild.append(h('p', { class: 'g-meta' }, [kickoffText(m), m.stadium, wx && wx.label ? `Forecast ${windShort(wx)}, ${wx.temp}°F` : null, isNum(m.spread_line) ? `Market ${m.home} −${fmt.num(Math.abs(m.spread_line), 1)}, total ${fmt.num(m.total_line, 1)}` : null].filter(Boolean).join(' · ')));
+    head.firstChild.append(h('p', { class: 'g-meta' }, [kickoffText(m), m.stadium, wx && wx.label ? `Forecast ${windShort(wx)}, ${wx.temp}°F` : null, isNum(m.spread_line) ? `Market ${m.spread_line >= 0 ? m.home : m.away} −${fmt.num(Math.abs(m.spread_line), 1)}, total ${fmt.num(m.total_line, 1)}` : null].filter(Boolean).join(' · ')));
     buildGamePage(main, opt);
   }).catch((e) => {
     if (killed) return;
@@ -1995,13 +2040,13 @@ function buildGamePage(main, opt) {
   const optsBox = h('div', { class: 'g-opts' },
     h('h3', { text: GSTR.optsTitle }),
     h('div', { class: 'g-opts-row' },
-      qbs.length > 1 ? selectCtl(GSTR.neQb, qbs.map((q) => [q.id, `${q.name}${/^Q/i.test(q.status || '') ? ' (questionable)' : ''}`]), GState.qb, (v) => { GState.qb = v; resim(); }) : null,
+      qbs.length > 1 ? selectCtl(GSTR.neQb(teams.away), qbs.map((q) => [q.id, `${q.name}${/^Q/i.test(q.status || '') ? ' (questionable)' : ''}`]), GState.qb, (v) => { GState.qb = v; resim(); }) : null,
       h('div', { class: 'ctl ctl-check' }, checkCtl(qs.length ? GSTR.sitQ(qs.length) : GSTR.sitQNone, GState.sit, (v) => { GState.sit = v; resim(); })),
       h('div', { class: 'ctl ctl-check' }, checkCtl(GSTR.anchor, GState.anchor, (v) => { GState.anchor = v; resim(); })),
       P.weather && P.weather.label ? h('div', { class: 'ctl ctl-check' }, checkCtl(GSTR.windOn(windShort(P.weather)), !GState.calm, (v) => { GState.calm = !v; resim(); })) : null),
     P.weather && P.weather.label ? h('p', { class: 'sec-note small', text: GSTR.windNote }) : null,
     qs.length ? h('p', { class: 'sec-note small', text: `Questionable, playing unless sat: ${qs.map((q) => `${q.name} (${q.team}${q.pos ? ` ${q.pos}` : ''})`).join(', ')}.` }) : null,
-    h('p', { class: 'sec-note small', text: GSTR.anchorNote(meta.home_implied, meta.away_implied) }),
+    h('p', { class: 'sec-note small', text: GSTR.anchorNote(meta.home_implied, meta.away_implied, teams.home, teams.away) }),
     h('p', { class: 'sec-note small', text: GSTR.optsNote }));
   const logList = h('ol', { class: 'pbp', 'aria-label': GSTR.logTitle });
   const logEmpty = h('p', { class: 'pbp-empty', text: GSTR.logEmpty });
@@ -2050,11 +2095,11 @@ function buildGamePage(main, opt) {
   function gameHash() { const f = gameFlags(); return `#g-${GAME_ID}~${GState.seed}${f ? `~${f}` : ''}`; }
   function syncHash() {
     try {
-      if (PUBLIC) { if (location.search || location.hash) history.replaceState(null, '', location.pathname); return; } // keep the public address short
+      if (PUBLIC) { const want = `#${slugOf(GAME_ID)}`; if (location.search || location.hash !== want) history.replaceState(null, '', location.pathname + want); return; } // keep the public address short
       if (location.search || decodeURIComponent(location.hash) !== gameHash()) history.replaceState(null, '', location.pathname + gameHash());
     } catch { /* ignore */ }
   }
-  function shareUrl() { const f = gameFlags(); return `${SHARE_PAGE}?g=${Number(GState.seed).toString(36)}${f ? `&o=${f}` : ''}`; }
+  function shareUrl() { const f = gameFlags(); return `${SHARE_PAGE}${slugOf(GAME_ID)}?g=${Number(GState.seed).toString(36)}${f ? `&o=${f}` : ''}`; }
   syncHash();
 
   // ---------------- share the final result as an image (js/share.js draws it)
@@ -2755,7 +2800,8 @@ function renderManyResults(el, R, meta, teams) {
   const hw = pick(R, ['home_win', 'home_win_pct', 'p_home_win']);
   const tie = pick(R, ['tie', 'ties', 'p_tie']);
   const mean = R.mean || { home: R.mean_home, away: R.mean_away }; const med = R.median || { home: R.median_home, away: R.median_away };
-  const spread = Math.abs(isNum(meta.spread_line) ? meta.spread_line : 10.5); const total = isNum(meta.total_line) ? meta.total_line : 36.5;
+  const sp = isNum(meta.spread_line) ? meta.spread_line : 10.5; const total = isNum(meta.total_line) ? meta.total_line : 36.5;
+  const spread = sp === 0 ? '0' : `${sp > 0 ? '−' : '+'}${Math.abs(sp)}`; // spread_line is the home side's: positive means the home team is favoured
   const mk = R.market || {};
   const cover = pick(mk, ['home_cover']) ?? pick(R, ['cover_home', 'home_cover', 'cover']);
   const over = pick(mk, ['over']) ?? pick(R, ['over', 'over_rate', 'p_over']);
@@ -2763,7 +2809,7 @@ function renderManyResults(el, R, meta, teams) {
     h('div', { class: 'fact fact-big' }, h('dt', { text: `${teamName(H)} win` }), h('dd', null, fig(fmt.pct(hw, 1), 'fig-xl'))),
     h('div', { class: 'fact' }, h('dt', { text: 'Mean score' }), h('dd', null, fig(`${A} ${fmt.num(side(mean, 'away'), 1)}, ${H} ${fmt.num(side(mean, 'home'), 1)}`))),
     h('div', { class: 'fact' }, h('dt', { text: 'Median score' }), h('dd', null, fig(`${A} ${fmt.num(side(med, 'away'), 0)}, ${H} ${fmt.num(side(med, 'home'), 0)}`))),
-    h('div', { class: 'fact' }, h('dt', { text: `${H} covers −${spread}` }), h('dd', null, fig(fmt.pct(cover, 1)))),
+    h('div', { class: 'fact' }, h('dt', { text: `${H} covers ${spread}` }), h('dd', null, fig(fmt.pct(cover, 1)))),
     h('div', { class: 'fact' }, h('dt', { text: `Over ${total}` }), h('dd', null, fig(fmt.pct(over, 1)))),
     isNum(tie) && tie > 0 ? h('div', { class: 'fact' }, h('dt', { text: 'Tie after overtime' }), h('dd', null, fig(fmt.pct(tie, 1)))) : null);
   const hOf = (x) => (x && !Array.isArray(x) && (x.hist || x.histogram)) || x;
@@ -2859,29 +2905,87 @@ function renderAssumptions(sec, P, M) {
 }
 
 function weekGameCard() {
-  const g = store.schedule.find((x) => x.game_id === GAME_ID);
+  const first = WEEK && WEEK.games && WEEK.games[0];
+  const g = first ? { away: first.away, home: first.home } : store.schedule.find((x) => x.game_id === GAME_ID);
   if (!g) return null;
-  const k = kickoffDate(g); if (k && Date.now() > k.getTime() + 6 * 3600 * 1000) return null;
   const c = (t) => (TEAM_FLAT[t] || {}).bg || '#5B616A';
-  return h('a', { class: 'gcard', href: `#g-${GAME_ID}` },
+  return h('a', { class: 'gcard', href: '#games' },
     h('span', { class: 'gcard-teams', 'aria-hidden': 'true' },
       h('span', { class: 'gcard-t', style: `--tc:${c(g.away)}`, text: g.away }),
       h('span', { class: 'gcard-t', style: `--tc:${c(g.home)}`, text: g.home })),
     h('span', { class: 'gcard-body' },
       h('span', { class: 'gcard-k', text: GSTR.weekCardKicker }),
-      h('span', { class: 'gcard-h', text: GSTR.weekCardTitle(g.away, g.home, kickoffText(g)) }),
+      h('span', { class: 'gcard-h', text: WEEK ? `All ${WEEK.games.length} week-${WEEK.week} games, simulated snap by snap` : GSTR.weekCardTitle(g.away, g.home, kickoffText(g)) }),
       h('span', { class: 'gcard-p', text: GSTR.weekCardBody })),
     h('span', { class: 'btn btn-primary gcard-btn', text: GSTR.weekCardBtn }));
+}
+
+/* ------------------------------------------------------------------ view: this week's game simulations */
+const SSTR = {
+  crumb: (w) => `Game Simulation · NFL 2026 week ${w}`,
+  title: (w) => `Every week-${w} game, simulated snap by snap`,
+  lede: 'Pick a game and play it yourself, one snap at a time, or run it 10,000 times. Every play is drawn from both teams’ 2026 play-by-play, with forecast weather for outdoor games.',
+  none: 'This week’s games are not loaded yet. Try again in a minute.',
+  play: 'Play this game', indoor: 'Indoors', roofClosed: 'Roof closed', noForecast: 'Forecast to come', notModelled: 'not modelled', started: 'Kicked off',
+  win: (t, p) => `${t} win ${p} of 10,000 sims`,
+  typical: (a) => `Typical score ${a}`,
+  market: (t, sp, tot) => `Market ${t} −${sp}, total ${tot}`,
+  fine: 'Simulations from 2026 rates, not predictions or betting advice. Injuries and forecasts are refreshed before each game.',
+};
+function viewSlate(main) {
+  const W = WEEK;
+  main.append(h('header', { class: 'page-head g-head' },
+    h('div', null, h('p', { class: 'crumb', text: SSTR.crumb(W ? W.week : '') }), h('h1', { text: SSTR.title(W ? W.week : '') }), h('p', { class: 'lede', text: SSTR.lede }))));
+  const games = W && Array.isArray(W.games) ? W.games : [];
+  if (!games.length) { main.append(errorBox(SSTR.none)); window.__lathe.ready = 'games'; return; }
+  const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  const days = new Map();
+  for (const g of games) { const d = kickoffDate(g); const k = d ? dayFmt.format(d) : 'Date to be confirmed'; if (!days.has(k)) days.set(k, []); days.get(k).push(g); }
+  const flag = (t) => h('span', { class: 'sl-flag', style: `--tc:${(TEAM_FLAT[t] || {}).bg || '#5B616A'};--tf:${(TEAM_FLAT[t] || {}).fg || '#FFFFFF'}`, text: t });
+  for (const [day, list] of days) {
+    main.append(h('h2', { class: 'sl-day', text: day }));
+    main.append(h('div', { class: 'sl-grid' }, list.map((g) => {
+      const d = kickoffDate(g); const S = g.sim || {}; const M = g.market || {};
+      const favHome = !(isNum(S.away_win) && isNum(S.home_win)) || S.home_win >= S.away_win;
+      const fav = favHome ? g.home : g.away; const fp = favHome ? S.home_win : S.away_win;
+      const ty = S.typical; const tyTxt = ty && isNum(ty.home) ? (ty.home >= ty.away ? `${g.home} ${ty.home}, ${g.away} ${ty.away}` : `${g.away} ${ty.away}, ${g.home} ${ty.home}`) : null;
+      const sp = isNum(M.spread_home) ? M.spread_home : null; // positive: home favoured by sp
+      const mk = sp != null && isNum(M.total) ? SSTR.market(sp >= 0 ? g.home : g.away, fmt.num(Math.abs(sp), 1), fmt.num(M.total, 1)) : null;
+      const roof = String(g.roof || '').toLowerCase(); const precip = g.weather && /[^,;.]*(rain|snow|sleet)[^,;.]*/i.exec(g.weather.label || '');
+      const wx = g.weather && (g.weather.label || isNum(g.weather.wind)) ? `Forecast ${windShort(g.weather)}${isNum(g.weather.temp) ? `, ${g.weather.temp}°F` : ''}${precip ? `, ${precip[0].trim()} (${SSTR.notModelled})` : ''}`
+        : roof === 'dome' || roof === 'closed' ? SSTR.indoor : roof === 'retractable' ? SSTR.roofClosed : roof === 'outdoors' || roof === 'open' ? SSTR.noForecast : null;
+      const notes = (g.notes || []).filter((t) => !/^(indoors\.?|forecast:|outdoor game, no forecast|retractable roof|rain and snow are not modelled)/i.test(String(t).trim()));
+      const started = d && Date.now() > d.getTime();
+      return h('a', { class: 'sl-card', href: `#${slugOf(g.id)}` },
+        h('span', { class: 'sl-top' }, flag(g.away), flag(g.home),
+          h('span', { class: 'sl-name', text: `${teamShort(g.away)} at ${teamShort(g.home)}` }),
+          started ? h('span', { class: 'sl-badge', text: SSTR.started }) : null),
+        h('span', { class: 'sl-when', text: [d ? timeFmt.format(d) : null, g.stadium].filter(Boolean).join(' · ') }),
+        isNum(fp) ? h('span', { class: 'sl-big', text: SSTR.win(fav, fmt.pct(fp, 0)) }) : null,
+        tyTxt ? h('span', { class: 'sl-line', text: SSTR.typical(tyTxt) }) : null,
+        h('span', { class: 'sl-meta', text: [mk, wx].filter(Boolean).join(' · ') }),
+        notes.length ? h('span', { class: 'sl-note', text: notes.slice(0, 2).join('. ') }) : null,
+        h('span', { class: 'btn btn-primary sl-btn', text: SSTR.play }));
+    })));
+  }
+  main.append(h('p', { class: 'fine g-credit', text: SSTR.fine }));
+  window.__lathe.ready = 'games';
 }
 
 /* ------------------------------------------------------------------ router */
 function parseHash() {
   const raw = decodeURIComponent((location.hash || '').replace(/^#/, ''));
-  if (urlGame && !raw.startsWith('g-')) { const u = urlGame; urlGame = null; return { v: 'game', id: GAME_ID, seed: u.seed, flags: u.flags }; }
-  if (PUBLIC) { // the public version only shows the game
-    const m = /^g-([^~]+)(?:~(\d+))?(?:~([a-z0-9]*))?$/.exec(raw);
-    return { v: 'game', id: GAME_ID, seed: m && m[2] ? +m[2] : null, flags: m && m[2] ? (m[3] || '') : null };
+  if (urlGame) {
+    const u = urlGame; urlGame = null;
+    const id = u.slug ? gameIdOfSlug(u.slug) : FIRST_GAME; // a seed without a game is an older NE at KC link
+    if (id) return { v: 'game', id, seed: u.seed, flags: u.flags };
   }
+  const gm = /^g-([^~]+)(?:~(\d+))?(?:~([a-z0-9]*))?$/.exec(raw);
+  if (gm) return { v: 'game', id: gm[1], seed: gm[2] ? +gm[2] : null, flags: gm[2] ? (gm[3] || '') : null };
+  const sm = /^([a-z]{2,3}-[a-z]{2,3})(?:~(\d+)(?:~([a-z0-9]*))?)?$/.exec(raw);
+  if (sm && gameIdOfSlug(sm[1])) return { v: 'game', id: gameIdOfSlug(sm[1]), seed: sm[2] ? +sm[2] : null, flags: sm[2] ? (sm[3] || '') : null };
+  if (PUBLIC || raw === 'games') return { v: 'games' };
   if (!raw || raw === 'week') return { v: 'week' };
   if (raw === 'about') return { v: 'about' };
   if (raw === 'defences' || raw === 'd-' || raw === 'd') return { v: 'defences' };
@@ -2903,7 +3007,7 @@ async function route() {
   const main = $('#view');
   const r = parseHash();
   document.querySelectorAll('.topnav a').forEach((a) => {
-    const on = (a.dataset.nav === 'game' && r.v === 'game') || (a.dataset.nav === 'week' && (r.v === 'week')) || (a.dataset.nav === 'd' && (r.v === 'defences' || r.v === 'defence')) || (a.dataset.nav === 'about' && r.v === 'about');
+    const on = (a.dataset.nav === 'game' && (r.v === 'game' || r.v === 'games')) || (a.dataset.nav === 'week' && (r.v === 'week')) || (a.dataset.nav === 'd' && (r.v === 'defences' || r.v === 'defence')) || (a.dataset.nav === 'about' && r.v === 'about');
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   main.replaceChildren();
@@ -2915,14 +3019,18 @@ async function route() {
     else if (r.v === 'defences') viewDefences(box);
     else if (r.v === 'defence') viewDefence(box, r.team);
     else if (r.v === 'about') await viewAbout(box);
-    else if (r.v === 'game') await viewGame(box, { seed: r.seed, flags: r.flags });
+    else if (r.v === 'games') viewSlate(box);
+    else if (r.v === 'game') { setGame(r.id); await viewGame(box, { seed: r.seed, flags: r.flags }); }
   } catch (e) {
     reportSoft(e);
     box.append(errorBox(`This page failed to draw: ${e.message}`));
     window.__lathe.ready = 'error';
   }
   const t = { week: 'This week', player: store.P.get(r.id)?.name, matchup: store.P.get(r.id)?.name ? `${store.P.get(r.id).name} matchup` : 'Matchup', defences: 'Defences', defence: `${r.team} defence`, about: 'About', game: 'Patriots at Chiefs game simulator' }[r.v];
-  document.title = PUBLIC ? 'Patriots at Chiefs, simulated snap by snap | Lathe Sports' : `${t ? t + ' | ' : ''}Lathe Sports · NFL touchdown matchups`;
+  const gm = r.v === 'game' ? /_([A-Z]{2,3})_([A-Z]{2,3})$/.exec(GAME_ID) : null;
+  const gTitle = gm ? `${teamShort(gm[1])} at ${teamShort(gm[2])}, simulated snap by snap` : null;
+  const sTitle = `NFL week ${(WEEK && WEEK.week) || ''}: every game, simulated snap by snap`;
+  document.title = PUBLIC ? `${gTitle || sTitle} | Lathe Sports` : `${gTitle || (r.v === 'games' ? sTitle : t) ? `${gTitle || (r.v === 'games' ? sTitle : t)} | ` : ''}Lathe Sports · NFL touchdown matchups`;
   if (!firstRoute) { main.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   firstRoute = false;
 }
@@ -2939,6 +3047,7 @@ async function boot() {
   if (PUBLIC) { const br = $('.brand'); if (br) { br.setAttribute('href', 'https://lathesports.com/'); br.setAttribute('aria-label', 'Lathe Sports home'); } }
   getSampler();
   await loadCore();
+  try { WEEK = await fetchJSON(WEEK_FILE); } catch (e) { reportSoft(e); WEEK = null; }
   computePosMedians();
   const fatal = ['players'].filter((k) => store.errors[k]);
   if (fatal.length) {
