@@ -182,8 +182,30 @@ export const WX_FIT = {
   coldCmp: -0.078,    // completion below 25 F (raw -0.091, se 0.037)
   coldPass: -0.065,   // dropback rate below 25 F (raw -0.082, se 0.042)
   coldPunt: -2.28,    // punt gross yards below 25 F (raw -2.36, se 0.44)
+  // Rain and snow (added 25 Dec 2026): from the game-day weather text, 117 rain and 26 snow games of 1,793, holding wind
+  // and cold fixed (pipeline/w/w6_precip.py). Effects with no clear support (rain: INTs, sacks, fumbles, yards per carry,
+  // XP; snow: YAC, yards per carry, INTs) are left out. In rain games teams also passed ~27 fewer yards each and the
+  // games went 5.7 points under the dry average (4.0 under the market total).
+  rainCmp: -0.107,    // completion | air-yard bucket, logit (raw -0.112, se 0.026)
+  rainPass: -0.147,   // dropback rate in neutral states, logit (raw -0.152, se 0.027)
+  rainYac: -0.38,     // yards after catch per completion (raw -0.40, se 0.10)
+  rainFg: -0.185,     // FG make, logit (raw -0.241, se 0.132)
+  rainPunt: -0.43,    // punt gross yards (raw -0.55, se 0.28)
+  snowCmp: -0.201,    // completion, logit (raw -0.214, se 0.054)
+  snowPass: -0.149,   // dropback rate, logit (raw -0.167, se 0.058)
+  snowSack: 0.214,    // sack rate, logit (raw 0.243, se 0.089)
+  snowFg: -0.377,     // FG make, logit (raw -0.524, se 0.327)
+  snowPunt: -1.60,    // punt gross yards (raw -1.79, se 0.61)
 };
-const WX_OFF = { on: false, key: 'off', fg: 0, xp: 0, fgChoice: 0, cmp: 0, cmpDeep: 0, pass: 0, puntRy: 0, info: { on: false } };
+// Wet or dry is drawn per simulated game from the forecast's chance of precipitation, using a hash of the game's seed
+// (not the play-by-play random stream), so dry games replay exactly as they did before rain was modelled.
+function wetDraw(seed) {
+  let x = (seed ^ 0x9e3779b9) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0; x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0; x = (x ^ (x >>> 16)) >>> 0;
+  return x / 4294967296;
+}
+const WX_ZERO = { fg: 0, xp: 0, fgChoice: 0, cmp: 0, cmpDeep: 0, pass: 0, puntRy: 0, sack: 0, yac: 0, wet: false };
+const WX_OFF = { on: false, key: 'off', ...WX_ZERO, p: 0, dry: WX_ZERO, wetW: WX_ZERO, info: { on: false } };
 // opts.weather: undefined -> the game's forecast (params.weather); false -> off; { wind, gust, temp, precip } -> those inputs
 function resolveWeather(o) {
   const base = (PAR && PAR.weather) || null;
@@ -193,12 +215,23 @@ function resolveWeather(o) {
   if (!src || !Number.isFinite(+src.wind)) return off;
   const wind = +src.wind, temp = Number.isFinite(+src.temp) ? +src.temp : null;
   const wx = Math.max(0, wind - WX_FIT.knot), cold = temp != null && temp < 25 ? 1 : 0;
-  const W = {
-    on: true, key: `w${wind}|t${temp}`,
+  // chance of precipitation during the game (forecast %, 0-100) and its type (snow if the label says so)
+  const pPct = Number.isFinite(+src.precip) ? Math.max(0, Math.min(100, +src.precip)) : 0;
+  const ptype = /snow|flurr|sleet|wintry/i.test(src.label || '') || src.ptype === 'snow' ? 'snow' : 'rain';
+  const p = pPct / 100;
+  const dry = {
     fg: WX_FIT.fg * wx, xp: WX_FIT.xp * wx, fgChoice: WX_FIT.fgChoice * wx,
     cmp: WX_FIT.cmp * wx + WX_FIT.coldCmp * cold, cmpDeep: WX_FIT.cmpDeep * wx, pass: WX_FIT.pass * wx + WX_FIT.coldPass * cold,
-    puntRy: WX_FIT.coldPunt * cold,
+    puntRy: WX_FIT.coldPunt * cold, sack: 0, yac: 0, wet: false,
   };
+  const sn = ptype === 'snow';
+  const wetW = {
+    ...dry, wet: true,
+    cmp: dry.cmp + (sn ? WX_FIT.snowCmp : WX_FIT.rainCmp), pass: dry.pass + (sn ? WX_FIT.snowPass : WX_FIT.rainPass),
+    fg: dry.fg + (sn ? WX_FIT.snowFg : WX_FIT.rainFg), puntRy: dry.puntRy + (sn ? WX_FIT.snowPunt : WX_FIT.rainPunt),
+    sack: sn ? WX_FIT.snowSack : 0, yac: sn ? 0 : WX_FIT.rainYac,
+  };
+  const W = { on: true, key: `w${wind}|t${temp}|p${pPct}${ptype[0]}`, ...dry, p, ptype, dry, wetW };
   const pp = (lo, p0) => +(100 * (sigm(logit(p0) + lo) - p0)).toFixed(1); // percentage-point change at a typical base rate
   W.info = {
     on: true, wind, gust: Number.isFinite(+src.gust) ? +src.gust : null, temp, precip: Number.isFinite(+src.precip) ? +src.precip : null,
@@ -207,6 +240,11 @@ function resolveWeather(o) {
       fg_40yd_pp: pp(W.fg, 0.89), fg_50yd_pp: pp(W.fg, 0.74), xp_pp: pp(W.xp, 0.94), completion_pp: pp(W.cmp, 0.64), deep_completion_pp: pp(W.cmp + W.cmpDeep, 0.36),
       dropback_rate_pp: pp(W.pass, 0.54), fg_try_53yd_pp: pp(W.fgChoice * 1.3, 0.42), punt_gross_yds: +W.puntRy.toFixed(1),
     },
+    precip_pct: pPct, precip_type: p > 0 ? ptype : null,
+    wet_effects: p > 0 ? { // in the share of games that play wet, change v a calm dry game
+      completion_pp: pp(wetW.cmp, 0.64), dropback_rate_pp: pp(wetW.pass, 0.54), fg_40yd_pp: pp(wetW.fg, 0.89),
+      yac_yds: +wetW.yac.toFixed(2), sack_pp: pp(wetW.sack, 0.065), punt_gross_yds: +wetW.puntRy.toFixed(1),
+    } : null,
   };
   return W;
 }
@@ -469,7 +507,7 @@ function kickoff(S) {
 
 function fgProb(S, ti, yl) {
   const c = S.L.fg_coef, z = (yl + 18 - 40) / 10;
-  return sigm(c[0] + c[1] * z + c[2] * z * z + (S.T[ti].k.fg_lo || 0) + S.ctx.W.fg);
+  return sigm(c[0] + c[1] * z + c[2] * z * z + (S.T[ti].k.fg_lo || 0) + S.wx.fg);
 }
 function fieldGoal(S) {
   const ti = S.pos, O = S.T[ti], D = S.T[1 - ti], rng = S.rng;
@@ -519,7 +557,7 @@ function punt(S) {
   // receiving team yardline_100
   const E = L.punt_edges; let b = 0; while (b < E.length - 2 && S.yl > E[b + 1]) b++;
   let q = L.punt_recv_q[b]; for (let k = 1; !q && k < 6; k++) q = L.punt_recv_q[b - k] || L.punt_recv_q[b + k];
-  let ry = Math.round(qs(q, rng()) + S.ctx.W.puntRy); // weather: shorter punts in the cold (receiving team starts nearer the kicker's goal)
+  let ry = Math.round(qs(q, rng()) + S.wx.puntRy); // weather: shorter punts in the cold (receiving team starts nearer the kicker's goal)
   ry = clamp(ry, 1, 99);
   const net = ry + S.yl - 100;
   let res, txt;
@@ -561,7 +599,7 @@ function pat(S) {
     if (S.rec) rec(S, { q: S.q, clk, pos: O.team, d: null, tg: 2, yl: 2, type: '2PT', qb: O.qb.id, player: who.id, name: who.short, ppos: who.pos, yds: ok ? 2 : 0, res: ok ? 'GOOD' : 'NOGOOD', td: 0, to: 0, pen: null, scoring: ok ? '2PT' : null, desc: `(${fmtClock(clk)}) ${txt}`, spec: null });
   } else {
     S.tm[ti].xpa++;
-    const ok = rng() < sigm(logit(L.xp_rate) + (O.k.xp_lo || 0) + S.ctx.W.xp);
+    const ok = rng() < sigm(logit(L.xp_rate) + (O.k.xp_lo || 0) + S.wx.xp);
     if (ok) { S.tm[ti].xpm++; score(S, ti, 1, 'XP', 'extra point'); }
     if (S.rec) rec(S, { q: S.q, clk, pos: O.team, d: null, tg: null, yl: 15, type: 'XP', qb: null, player: O.k.id, name: O.k.short, ppos: 'K', yds: 33, res: ok ? 'GOOD' : 'NOGOOD', td: 0, to: 0, pen: null, scoring: ok ? 'XP' : null, desc: `(${fmtClock(clk)}) ${O.k.short} extra point is ${ok ? 'GOOD' : 'No Good, wide ' + (rng() < 0.5 ? 'right' : 'left')}.`, spec: null });
   }
@@ -612,7 +650,7 @@ function passProb(S, O) {
     + c.big_trail * (q >= 3 && sd <= -14) + c.big_lead * (q >= 3 && sd >= 14)
     + (c.tg1 || 0) * (tg === 1) + (c.tg1_d34 || 0) * (tg === 1 && d >= 3) + (c.short_d34 || 0) * (tg <= 3 && d >= 3) + (c.ltg || 0) * Math.log(tg);
   x += O.off.proe || 0;
-  x += S.ctx.W.pass; // weather: fewer dropbacks in wind and cold
+  x += S.wx.pass; // weather: fewer dropbacks in wind and cold
   return sigm(x);
 }
 
@@ -726,7 +764,7 @@ function fourthDecision(S, sd, g) {
   const lo = O.off.fourth_lo || 0;
   if (lo) { const ng = sigm(logit(clamp(pg, 0.005, 0.995)) + lo); const r = (1 - ng) / Math.max(1e-6, pf + pp); pf *= r; pp *= r; pg = ng; }
   // weather: in wind, teams try fewer long kicks (the shift grows with distance beyond 40 yards); the share moves to go/punt
-  const wch = S.ctx.W.fgChoice * Math.max(0, (fgDist - 40) / 10);
+  const wch = S.wx.fgChoice * Math.max(0, (fgDist - 40) / 10);
   if (wch && pf > 0) {
     const tot = pg + pf + pp, nf = sigm(logit(clamp(pf / tot, 0.001, 0.999)) + wch) * tot, cut = pf - nf;
     if (pg + pp > 0) { const k = cut / (pg + pp); pg += pg * k; pp += pp * k; } else if (yl > 40) pp += cut; else pg += cut;
@@ -921,7 +959,7 @@ function passPlay(S, O, D) {
   const pre = S.rec ? `(${fmtClock(clkAt)}) ${dist(d, tg, yl)} ${spotText(O.team, D.team, yl)}: (Shotgun)` : '';
   S.tm[ti].db++;
   const b = bucketOf(d, tg);
-  let pSack = sigm(logit(L.sack_rate[b]) + (qb.sack_lo || 0) + (D.def.sack_lo || 0)); // sacks: QB + defence effects only (not the scoring offset)
+  let pSack = sigm(logit(L.sack_rate[b]) + (qb.sack_lo || 0) + (D.def.sack_lo || 0) + S.wx.sack); // sacks: QB + defence effects only (not the scoring offset); more in snow
   if (yl >= 93 && L.backed) pSack *= L.backed.sack_mult;
   const pScr = sigm(logit(L.scr_rate[b]) + (qb.scr_lo || 0));
   const forcedSaf = yl >= 80 && rng() < safetyRate(S, 'pass');
@@ -1002,7 +1040,7 @@ function passPlay(S, O, D) {
   const pInt = L.int_bin[ab] * (qb.int_mult || 1) * (D.def.int_mult || 1) * Math.exp(-0.3 * z);
   const base = ez ? L.cp_ez_bin[ab] : L.cp_bin[ab];
   const pc = sigm(logit(base) + ((qb.cpoe || 0) + (D.def.cpoe || 0)) / 100 / Math.max(0.12, base * (1 - base)) + (r.catch_lo || 0) + 0.25 * z
-    + S.ctx.W.cmp + (ay >= 20 ? S.ctx.W.cmpDeep : 0)); // weather: lower completion in wind, more so deep, and in the cold
+    + S.wx.cmp + (ay >= 20 ? S.wx.cmpDeep : 0)); // weather: lower completion in wind, more so deep, and in the cold
   const pen = inPlayPenalty(S, O, D, 'pass');
   const u2 = rng();
   st.pa[qb.gi]++; st.tg[r.gi]++;
@@ -1047,6 +1085,7 @@ function passPlay(S, O, D) {
     yac = ds(L.yac_d[ab], Math.min(uq, 0.99999));
     const shift = ((r.yac_oe || 0) + (D.def.yac_oe || 0)) * (0.5 + uq);
     if (yac > 0) yac = Math.max(0, Math.round(yac + shift)); // receiver/defence YAC-over-expected shifts positive YAC only
+    if (S.wx.yac && yac > 0) { const f = Math.floor(S.wx.yac); yac = Math.max(0, yac + f + (rng() < S.wx.yac - f ? 1 : 0)); } // rain: shorter YAC (wet games only, so dry games keep their random stream)
     if (yl <= 20 && yac > 0) yac = Math.round(yac * (S.L.rz_yac_scale || 1));
     yds = ay + yac;
     if (yds > yl) { yds = yl; yac = yl - ay; }
@@ -1195,6 +1234,7 @@ function wpAfter(S) {
 function playGame(ctx, seed, record) {
   const rng = makeRng(seed >>> 0);
   const S = newState(ctx, rng, record);
+  const W = ctx.W; S.wx = W.p > 0 && wetDraw(seed >>> 0) < W.p ? W.wetW : (W.dry || W);
   S.recv1 = rng() < 0.5 ? 0 : 1;
   S.kicker = 1 - S.recv1; S.pending = 'KO'; S.running = false;
   let guard = 0;

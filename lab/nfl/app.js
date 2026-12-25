@@ -303,6 +303,8 @@ function fig(text, cls = '') { return h('span', { class: `fig ${cls}`.trim(), te
 function pick(o, keys, dflt = null) { if (!o) return dflt; for (const k of keys) { const v = o[k]; if (v !== undefined && v !== null) return v; } return dflt; }
 function teamName(t) { return TEAMS[t] || t || ''; }
 function windShort(w) { return `wind ${w.wind} mph${w.gust ? `, gusts ${w.gust}` : ''}`; }
+// wind plus the chance of rain or snow, which the engine plays out in that share of simulated games
+function wxShort(w) { const p = isNum(+w.precip) ? +w.precip : 0; return `${windShort(w)}${p > 0 ? `, ${/snow/i.test(w.label || '') ? 'snow' : 'rain'} ${Math.round(p)}%` : ''}`; }
 function teamShort(t) { const n = teamName(t); return n.split(' ').pop() || t; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function bucketOf(id) { let n = 0; for (const c of String(id)) n += c.charCodeAt(0); return n % 16; }
@@ -1815,9 +1817,10 @@ function gameMeta() {
   const str = (v) => (typeof v === 'string' ? v : null);
   return {
     ...g, home: str(pg.home) || str(P.home) || (P.home && P.home.team) || g.home, away: str(pg.away) || str(P.away) || (P.away && P.away.team) || g.away,
-    stadium: g.stadium || pg.stadium, spread_line: isNum(g.spread_line) ? g.spread_line : mk.spread_home, total_line: isNum(g.total_line) ? g.total_line : mk.total,
-    home_implied: isNum(g.home_implied) ? g.home_implied : mk.home_implied, away_implied: isNum(g.away_implied) ? g.away_implied : mk.away_implied,
-    home_ml: isNum(g.home_ml) ? g.home_ml : mk.home_ml, away_ml: isNum(g.away_ml) ? g.away_ml : mk.away_ml,
+    // the game file's market is rebuilt at each refresh, so it is newer than the schedule loaded with the lab
+    stadium: g.stadium || pg.stadium, spread_line: isNum(mk.spread_home) ? mk.spread_home : g.spread_line, total_line: isNum(mk.total) ? mk.total : g.total_line,
+    home_implied: isNum(mk.home_implied) ? mk.home_implied : g.home_implied, away_implied: isNum(mk.away_implied) ? mk.away_implied : g.away_implied,
+    home_ml: isNum(mk.home_ml) ? mk.home_ml : g.home_ml, away_ml: isNum(mk.away_ml) ? mk.away_ml : g.away_ml,
   };
 }
 const mmss = (c) => { if (!isNum(c)) return ''; c = Math.max(0, Math.round(c)); return `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}`; };
@@ -1943,7 +1946,7 @@ function viewGame(main, opt = {}) {
     loading.el.remove();
     const m = gameMeta();
     const wx = GS.params && GS.params.weather;
-    head.firstChild.append(h('p', { class: 'g-meta' }, [kickoffText(m), m.stadium, wx && wx.label ? `Forecast ${windShort(wx)}, ${wx.temp}°F` : null, isNum(m.spread_line) ? `Market ${m.spread_line >= 0 ? m.home : m.away} −${fmt.num(Math.abs(m.spread_line), 1)}, total ${fmt.num(m.total_line, 1)}` : null].filter(Boolean).join(' · ')));
+    head.firstChild.append(h('p', { class: 'g-meta' }, [kickoffText(m), m.stadium, wx && wx.label ? `Forecast ${wxShort(wx)}, ${wx.temp}°F` : null, isNum(m.spread_line) ? `Market ${m.spread_line >= 0 ? m.home : m.away} −${fmt.num(Math.abs(m.spread_line), 1)}, total ${fmt.num(m.total_line, 1)}` : null].filter(Boolean).join(' · ')));
     buildGamePage(main, opt);
   }).catch((e) => {
     if (killed) return;
@@ -2043,7 +2046,7 @@ function buildGamePage(main, opt) {
       qbs.length > 1 ? selectCtl(GSTR.neQb(teams.away), qbs.map((q) => [q.id, `${q.name}${/^Q/i.test(q.status || '') ? ' (questionable)' : ''}`]), GState.qb, (v) => { GState.qb = v; resim(); }) : null,
       h('div', { class: 'ctl ctl-check' }, checkCtl(qs.length ? GSTR.sitQ(qs.length) : GSTR.sitQNone, GState.sit, (v) => { GState.sit = v; resim(); })),
       h('div', { class: 'ctl ctl-check' }, checkCtl(GSTR.anchor, GState.anchor, (v) => { GState.anchor = v; resim(); })),
-      P.weather && P.weather.label ? h('div', { class: 'ctl ctl-check' }, checkCtl(GSTR.windOn(windShort(P.weather)), !GState.calm, (v) => { GState.calm = !v; resim(); })) : null),
+      P.weather && P.weather.label ? h('div', { class: 'ctl ctl-check' }, checkCtl(GSTR.windOn(wxShort(P.weather)), !GState.calm, (v) => { GState.calm = !v; resim(); })) : null),
     P.weather && P.weather.label ? h('p', { class: 'sec-note small', text: GSTR.windNote }) : null,
     qs.length ? h('p', { class: 'sec-note small', text: `Questionable, playing unless sat: ${qs.map((q) => `${q.name} (${q.team}${q.pos ? ` ${q.pos}` : ''})`).join(', ')}.` }) : null,
     h('p', { class: 'sec-note small', text: GSTR.anchorNote(meta.home_implied, meta.away_implied, teams.home, teams.away) }),
@@ -2151,7 +2154,7 @@ function buildGamePage(main, opt) {
     return {
       away: side(teams.away), home: side(teams.home), winner, ot, wp, tEnd,
       status: winner ? (ot ? 'Final, overtime' : 'Final') : 'Final, tie',
-      venue: `${(meta.stadium || '').replace(/^GEHA Field at /, '')}${GS.params && GS.params.weather ? (GState.calm ? ', calm' : `, ${windShort(GS.params.weather)}`) : ''}`, kicker: `NFL ${meta.season || 2026}, week ${meta.week || 15}`,
+      venue: `${(meta.stadium || '').replace(/^GEHA Field at /, '')}${GS.params && GS.params.weather ? (GState.calm ? ', calm' : `, ${wxShort(GS.params.weather)}`) : ''}`, kicker: `NFL ${meta.season || 2026}, week ${meta.week || 15}`,
       leaders, tds, seedLine: `Seed ${GState.seed}${optsTxt.length ? `, ${optsTxt.join(', ')}` : ''}`,
       url: 'lathesports.com/nfl', credit: 'Data: nflverse, FTN Data via nflverse',
     };
@@ -2953,9 +2956,9 @@ function viewSlate(main) {
       const sp = isNum(M.spread_home) ? M.spread_home : null; // positive: home favoured by sp
       const mk = sp != null && isNum(M.total) ? SSTR.market(sp >= 0 ? g.home : g.away, fmt.num(Math.abs(sp), 1), fmt.num(M.total, 1)) : null;
       const roof = String(g.roof || '').toLowerCase(); const precip = g.weather && /[^,;.]*(rain|snow|sleet)[^,;.]*/i.exec(g.weather.label || '');
-      const wx = g.weather && (g.weather.label || isNum(g.weather.wind)) ? `Forecast ${windShort(g.weather)}${isNum(g.weather.temp) ? `, ${g.weather.temp}°F` : ''}${precip ? `, ${precip[0].trim()} (${SSTR.notModelled})` : ''}`
+      const wx = g.weather && (g.weather.label || isNum(g.weather.wind)) ? `Forecast ${windShort(g.weather)}${isNum(g.weather.temp) ? `, ${g.weather.temp}°F` : ''}${precip || +g.weather.precip > 0 ? `, ${precip ? precip[0].trim() : 'rain'}${+g.weather.precip > 0 ? ` (${Math.round(+g.weather.precip)}%)` : ''}` : ''}`
         : roof === 'dome' || roof === 'closed' ? SSTR.indoor : roof === 'retractable' ? SSTR.roofClosed : roof === 'outdoors' || roof === 'open' ? SSTR.noForecast : null;
-      const notes = (g.notes || []).filter((t) => !/^(indoors\.?|forecast:|outdoor game, no forecast|retractable roof|rain and snow are not modelled)/i.test(String(t).trim()));
+      const notes = (g.notes || []).filter((t) => !/^(indoors\.?|forecast:|outdoor game, no forecast|retractable roof|rain and snow are not modelled|rain modelled|snow modelled)/i.test(String(t).trim()));
       const started = d && Date.now() > d.getTime();
       return h('a', { class: 'sl-card', href: `#${slugOf(g.id)}` },
         h('span', { class: 'sl-top' }, flag(g.away), flag(g.home),
