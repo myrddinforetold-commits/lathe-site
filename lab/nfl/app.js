@@ -413,7 +413,7 @@ function gamesThisWeek() {
   if (ids.size) return [...ids].map((id) => byId.get(id) || gameFromId(id)).filter(Boolean).sort((a, b) => (kickoffDate(a) || 0) - (kickoffDate(b) || 0));
   const w = thisWeek(); return store.schedule.filter((g) => w == null || g.week === w);
 }
-function gameFromId(id) { const m = /^(\d{4})_(\d+)_([A-Z]+)_([A-Z]+)$/.exec(id || ''); return m ? { game_id: id, season: +m[1], week: +m[2], away: m[3], home: m[4] } : null; }
+function gameFromId(id) { const m = /^(\d{4})_(\d+)_([A-Z]+)_([A-Z]+)(?:_(V\d))?$/.exec(id || ''); return m ? { game_id: id, season: +m[1], week: +m[2], away: m[3], home: m[4], variant: m[5] ? m[5].toLowerCase() : null } : null; }
 function gameFor(team) { return gamesThisWeek().find((g) => g.home === team || g.away === team) || null; }
 function oppFor(team) { const g = gameFor(team); return g ? (g.home === team ? g.away : g.home) : null; }
 // Position medians across the players in this app (2026), with a volume floor so part-timers do not drag them.
@@ -1679,7 +1679,8 @@ const FIRST_GAME = '2026_15_NE_KC';
 let GAME_ID = FIRST_GAME;
 const WEEK_FILE = 'data/games/week16.json';
 let WEEK = null; // { season, week, games: [...] } from WEEK_FILE
-const slugOf = (id) => { const m = /^\d{4}_\d{1,2}_([A-Z]{2,3})_([A-Z]{2,3})$/.exec(id || ''); return m ? `${m[1]}-${m[2]}`.toLowerCase() : null; };
+// 2026_16_CIN_IND -> cin-ind; a model variant 2026_16_CIN_IND_V2 -> cin-ind-v2
+const slugOf = (id) => { const m = /^\d{4}_\d{1,2}_([A-Z]{2,3})_([A-Z]{2,3})(?:_(V\d))?$/.exec(id || ''); return m ? `${m[1]}-${m[2]}${m[3] ? '-' + m[3] : ''}`.toLowerCase() : null; };
 function gameIdOfSlug(slug) {
   const s = String(slug || '').toLowerCase(); if (s === slugOf(FIRST_GAME)) return FIRST_GAME;
   const g = WEEK && Array.isArray(WEEK.games) ? WEEK.games.find((x) => slugOf(x.id) === s) : null; return g ? g.id : null;
@@ -1693,7 +1694,7 @@ let urlGame = null;
 try {
   const q = new URLSearchParams(location.search); const g = q.get('g'); const o = q.get('o') || ''; const slug = (q.get('game') || '').toLowerCase();
   const seed = g && /^[0-9a-z]{1,8}$/.test(g) ? parseInt(g, 36) : null;
-  if (seed != null || /^[a-z]{2,3}-[a-z]{2,3}$/.test(slug)) urlGame = { slug: /^[a-z]{2,3}-[a-z]{2,3}$/.test(slug) ? slug : null, seed, flags: seed != null && /^[a-z0-9]{0,8}$/.test(o) ? o : null };
+  if (seed != null || /^[a-z]{2,3}-[a-z]{2,3}(-v\d)?$/.test(slug)) urlGame = { slug: /^[a-z]{2,3}-[a-z]{2,3}(-v\d)?$/.test(slug) ? slug : null, seed, flags: seed != null && /^[a-z0-9]{0,8}$/.test(o) ? o : null };
 } catch { /* ignore */ }
 const TEAM_COLORS = {
   ARI: ['#97233F', '#FFB612'], ATL: ['#A71930', '#A5ACAF'], BAL: ['#241773', '#9E7C0C'], BUF: ['#00338D', '#C60C30'],
@@ -1812,7 +1813,8 @@ function loadGame() {
   return GS.p;
 }
 function gameMeta() {
-  const g = store.schedule.find((x) => x.game_id === GAME_ID) || gameFromId(GAME_ID) || {};
+  const baseId = String(GAME_ID).replace(/_V\d$/, ''); // a model variant (v2) shares its game's schedule row
+  const g = { ...(store.schedule.find((x) => x.game_id === baseId) || gameFromId(GAME_ID) || {}), game_id: GAME_ID };
   const P = GS.params || {}; const pg = P.game || {}; const mk = P.market || {};
   const str = (v) => (typeof v === 'string' ? v : null);
   return {
@@ -1946,7 +1948,7 @@ function viewGame(main, opt = {}) {
     loading.el.remove();
     const m = gameMeta();
     const wx = GS.params && GS.params.weather;
-    head.firstChild.append(h('p', { class: 'g-meta' }, [kickoffText(m), m.stadium, wx && wx.label ? `Forecast ${wxShort(wx)}, ${wx.temp}°F` : null, isNum(m.spread_line) ? `Market ${m.spread_line >= 0 ? m.home : m.away} −${fmt.num(Math.abs(m.spread_line), 1)}, total ${fmt.num(m.total_line, 1)}` : null].filter(Boolean).join(' · ')));
+    head.firstChild.append(h('p', { class: 'g-meta' }, [(GS.params && GS.params.game && GS.params.game.variant) ? `${GS.params.game.variant} form model` : null, kickoffText(m), m.stadium, wx && wx.label ? `Forecast ${wxShort(wx)}, ${wx.temp}°F` : null, isNum(m.spread_line) ? `Market ${m.spread_line >= 0 ? m.home : m.away} −${fmt.num(Math.abs(m.spread_line), 1)}, total ${fmt.num(m.total_line, 1)}` : null].filter(Boolean).join(' · ')));
     buildGamePage(main, opt);
   }).catch((e) => {
     if (killed) return;
@@ -2962,7 +2964,7 @@ function viewSlate(main) {
       const started = d && Date.now() > d.getTime();
       return h('a', { class: 'sl-card', href: `#${slugOf(g.id)}` },
         h('span', { class: 'sl-top' }, flag(g.away), flag(g.home),
-          h('span', { class: 'sl-name', text: `${teamShort(g.away)} at ${teamShort(g.home)}` }),
+          h('span', { class: 'sl-name', text: `${teamShort(g.away)} at ${teamShort(g.home)}${g.variant ? ` · ${g.variant} form model` : ''}` }),
           started ? h('span', { class: 'sl-badge', text: SSTR.started }) : null),
         h('span', { class: 'sl-when', text: [d ? timeFmt.format(d) : null, g.stadium].filter(Boolean).join(' · ') }),
         isNum(fp) ? h('span', { class: 'sl-big', text: SSTR.win(fav, fmt.pct(fp, 0)) }) : null,
@@ -2986,7 +2988,7 @@ function parseHash() {
   }
   const gm = /^g-([^~]+)(?:~(\d+))?(?:~([a-z0-9]*))?$/.exec(raw);
   if (gm) return { v: 'game', id: gm[1], seed: gm[2] ? +gm[2] : null, flags: gm[2] ? (gm[3] || '') : null };
-  const sm = /^([a-z]{2,3}-[a-z]{2,3})(?:~(\d+)(?:~([a-z0-9]*))?)?$/.exec(raw);
+  const sm = /^([a-z]{2,3}-[a-z]{2,3}(?:-v\d)?)(?:~(\d+)(?:~([a-z0-9]*))?)?$/.exec(raw);
   if (sm && gameIdOfSlug(sm[1])) return { v: 'game', id: gameIdOfSlug(sm[1]), seed: sm[2] ? +sm[2] : null, flags: sm[2] ? (sm[3] || '') : null };
   if (PUBLIC || raw === 'games') return { v: 'games' };
   if (!raw || raw === 'week') return { v: 'week' };
@@ -3030,8 +3032,8 @@ async function route() {
     window.__lathe.ready = 'error';
   }
   const t = { week: 'This week', player: store.P.get(r.id)?.name, matchup: store.P.get(r.id)?.name ? `${store.P.get(r.id).name} matchup` : 'Matchup', defences: 'Defences', defence: `${r.team} defence`, about: 'About', game: 'Patriots at Chiefs game simulator' }[r.v];
-  const gm = r.v === 'game' ? /_([A-Z]{2,3})_([A-Z]{2,3})$/.exec(GAME_ID) : null;
-  const gTitle = gm ? `${teamShort(gm[1])} at ${teamShort(gm[2])}, simulated snap by snap` : null;
+  const gm = r.v === 'game' ? /_([A-Z]{2,3})_([A-Z]{2,3})(?:_(V\d))?$/.exec(GAME_ID) : null;
+  const gTitle = gm ? `${teamShort(gm[1])} at ${teamShort(gm[2])}${gm[3] ? ` (${gm[3].toLowerCase()} form model)` : ''}, simulated snap by snap` : null;
   const sTitle = `NFL week ${(WEEK && WEEK.week) || ''}: every game, simulated snap by snap`;
   document.title = PUBLIC ? `${gTitle || sTitle} | Lathe Sports` : `${gTitle || (r.v === 'games' ? sTitle : t) ? `${gTitle || (r.v === 'games' ? sTitle : t)} | ` : ''}Lathe Sports · NFL touchdown matchups`;
   if (!firstRoute) { main.focus({ preventScroll: true }); window.scrollTo(0, 0); }

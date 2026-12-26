@@ -105,6 +105,8 @@ function compile(opts) {
   const L = PAR.league;
   const all = [];
   const T = [PAR.home, PAR.away].map((tp, ti) => {
+    // v2 game files carry the opponent defence's position tilt: how much more (or less) it is targeted by WR/TE/RB
+    const oppDef = (ti === 0 ? PAR.away : PAR.home).def || {}; const pt = oppDef.pos_tgt || null;
     // QB
     let qbId = null;
     if (typeof qbOpt === 'string') { if (tp.qbs.some((q) => q.id === qbOpt)) qbId = qbOpt; }
@@ -136,7 +138,7 @@ function compile(opts) {
     const covOf = (m) => (m ? m : { C1: 0.25, C2: 0.2, C3: 0.3, C4: 0.12, C6: 0.05, C0: 0.03, '2M': 0.02, OTH: 0.03 });
     return {
       ti, team: tp.team, off: tp.off, def: d, qb: qbo, players: pl, rec, rus: rusAll, k: tp.k, p: tp.p, form: tp.form || {},
-      recW: cumOf(rec, (p) => p.tgt), recWrz: cumOf(rec, (p) => p.rz_tgt + 0.15 * p.tgt),
+      recW: cumOf(rec, (p) => p.tgt * (pt ? (pt[p.pos] || 1) : 1)), recWrz: cumOf(rec, (p) => (p.rz_tgt + 0.15 * p.tgt) * (pt ? (pt[p.pos] || 1) : 1)),
       rusW: cumOf(rusAll, (p) => p.car), rusWrz: cumOf(rusAll, (p) => p.rz_car + 0.1 * p.car), rusWgl: cumOf(rusAll, (p) => p.gl_car + 0.1 * p.rz_car),
       cov: covOf(d.cov), rzcov: covOf(d.rz_cov || d.cov), mz: d.mz || { M: 0.4, Z: 0.6 },
       defenders: tp.defenders || [], ret: tp.ret || {},
@@ -1039,7 +1041,7 @@ function passPlay(S, O, D) {
   const ab = ayBin(ay);
   const pInt = L.int_bin[ab] * (qb.int_mult || 1) * (D.def.int_mult || 1) * Math.exp(-0.3 * z);
   const base = ez ? L.cp_ez_bin[ab] : L.cp_bin[ab];
-  const pc = sigm(logit(base) + ((qb.cpoe || 0) + (D.def.cpoe || 0)) / 100 / Math.max(0.12, base * (1 - base)) + (r.catch_lo || 0) + 0.25 * z
+  const pc = sigm(logit(base) + ((qb.cpoe || 0) + (D.def.cpoe || 0)) / 100 / Math.max(0.12, base * (1 - base)) + (r.catch_lo || 0) + ((D.def.pos_cmp && D.def.pos_cmp[r.pos]) || 0) + 0.25 * z
     + S.wx.cmp + (ay >= 20 ? S.wx.cmpDeep : 0)); // weather: lower completion in wind, more so deep, and in the cold
   const pen = inPlayPenalty(S, O, D, 'pass');
   const u2 = rng();
